@@ -22,10 +22,8 @@ public sealed class StockPrefs
     public Dictionary<string, int> Targets { get; set; } = new();
 }
 
-public sealed record StockRow(
-    string Name, string Category, int Total, int Bag, int Storage, int Account,
-    IReadOnlyList<StockHolder> Holders, DateTime? OldestUtc);
-public sealed record StockHolder(string Character, int Bag, int Storage, DateTime AtUtc);
+public sealed record StockRow(string Name, string Category, int Total, int Account, IReadOnlyList<StockHolder> Holders);
+public sealed record StockHolder(string Character, int Bag, int Storage);
 
 /// <summary>
 /// 계정 전체 보유량 저장소 (account_stock.json, 웹앱 전용). CLI는 지금 접속한 캐릭터의 가방·캐릭터 창고와 계정 창고만 알려 주므로,
@@ -91,8 +89,6 @@ public sealed class StockStore
     private static bool Same(Dictionary<string, int> a, Dictionary<string, int> b) =>
         a.Count == b.Count && a.All(kv => b.TryGetValue(kv.Key, out var v) && v == kv.Value);
 
-    public IReadOnlyList<string> Keys() { lock (_lock) return _data.Characters.Keys.ToList(); }
-
     public void Flush() { lock (_lock) if (_dirty) SaveLocked(); }
 
     private void SaveLocked()
@@ -116,26 +112,22 @@ public sealed class StockStore
             foreach (var n in names)
             {
                 var holders = new List<StockHolder>();
-                int bag = 0, sto = 0;
                 foreach (var (key, s) in chars)
                 {
                     var b = s!.Bag.GetValueOrDefault(n); var st = s.Storage.GetValueOrDefault(n);
-                    if (b + st == 0) continue;
-                    bag += b; sto += st;
-                    holders.Add(new StockHolder(key, b, st, s.AtUtc));
+                    if (b + st > 0) holders.Add(new StockHolder(key, b, st));
                 }
                 var acc = accountSrc?.Account.GetValueOrDefault(n) ?? 0;
-                rows.Add(new StockRow(n, _data.Categories.GetValueOrDefault(n, ""), bag + sto + acc, bag, sto, acc,
-                    holders.OrderByDescending(h => h.Bag + h.Storage).ToList(), chars.Count == 0 ? null : chars.Min(x => x.S!.AtUtc)));
+                rows.Add(new StockRow(n, _data.Categories.GetValueOrDefault(n, ""), holders.Sum(h => h.Bag + h.Storage) + acc, acc, holders));
             }
             return rows.OrderByDescending(r => r.Total).ThenBy(r => r.Name, StringComparer.Ordinal).ToList();
         }
     }
 
-    /// <summary>계정에 속한 캐릭터별로 마지막으로 읽은 시각 (오래된 값은 화면이 알린다)</summary>
-    public IReadOnlyDictionary<string, DateTime> ReadTimes(IEnumerable<string> characterKeys)
+    /// <summary>보유량을 읽은 캐릭터마다 마지막으로 읽은 시각 (오래된 값은 화면이 알린다)</summary>
+    public IReadOnlyDictionary<string, DateTime> ReadTimes()
     {
-        lock (_lock) return characterKeys.Where(_data.Characters.ContainsKey).ToDictionary(k => k, k => _data.Characters[k].AtUtc);
+        lock (_lock) return _data.Characters.ToDictionary(kv => kv.Key, kv => kv.Value.AtUtc);
     }
 
     public StockPrefs Prefs() { lock (_lock) return new StockPrefs { Targets = new(_prefs.Targets) }; }

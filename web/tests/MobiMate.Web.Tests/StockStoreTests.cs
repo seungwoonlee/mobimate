@@ -21,8 +21,8 @@ public class StockStoreTests : IDisposable
         _now += TimeSpan.FromMinutes(10);
         s.Observe("몰리_궁수", [It("inventory", "철괴", 7), It("account_storage", "철괴", 100)], _now);   // 같은 계정 창고를 또 본 것: 더하면 안 된다
         var row = s.Aggregate(["몰리_힐러", "몰리_궁수"]).Single(r => r.Name == "철괴");
-        Assert.Equal(12, row.Bag);
-        Assert.Equal(10, row.Storage);
+        Assert.Equal(12, row.Holders.Sum(h => h.Bag));
+        Assert.Equal(10, row.Holders.Sum(h => h.Storage));
         Assert.Equal(100, row.Account);
         Assert.Equal(122, row.Total);
         Assert.Equal(2, row.Holders.Count);
