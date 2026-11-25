@@ -5,7 +5,6 @@ namespace MobiMate.Web.Services;
 
 public sealed record MarketPricesResponse([property: JsonPropertyName("Results")] List<MarketQueryResult>? Results);
 public sealed record MarketQueryResult(
-    [property: JsonPropertyName("Query")] string? Query,
     [property: JsonPropertyName("Matched")] bool Matched,
     [property: JsonPropertyName("Rows")] List<MarketRow>? Rows);
 public sealed record MarketRow(

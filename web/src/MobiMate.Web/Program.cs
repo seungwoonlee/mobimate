@@ -154,6 +154,7 @@ builder.Services.AddHostedService<TrayHost>();
 builder.Services.Configure<HostOptions>(o => o.ShutdownTimeout = TimeSpan.FromSeconds(5));   // 종료가 오래 걸리면 기다리지 않는다
 
 var app = builder.Build();
+app.Lifetime.ApplicationStopping.Register(() => app.Services.GetRequiredService<StockStore>().Flush());   // 30초 저장 주기 사이에 꺼져도 잃지 않게
 
 app.Use(async (ctx, next) =>
 {

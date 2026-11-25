@@ -12,8 +12,8 @@ const STALE_HOURS = 72;
 const SORTS: [string, string][] = [['price', '거래소 가격 높은 순'], ['short', '부족 많은 순'], ['total', '합계 많은 순'], ['group', '묶음 순'], ['name', '이름순']];
 
 /** "3시간 전" 같은 짧은 경과 표현 */
-function ago(iso: string, now = Date.now()): string {
-  const m = Math.max(0, Math.round((now - new Date(iso).getTime()) / 60_000));
+function ago(iso: string): string {
+  const m = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60_000));
   if (m < 1) return '방금';
   if (m < 60) return `${m}분 전`;
   const h = Math.round(m / 60);
