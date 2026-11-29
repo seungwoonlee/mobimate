@@ -32,9 +32,10 @@ export function cellsOf(c: Pick<CharacterCard, 'homework' | 'fieldBoss'> & Parti
     if (why != null) return { key: x.id, label: x.label, state: 'locked', note: why } as Cell;
     const state = h?.state ?? 'unknown';
     const steps = STEP_GOALS[x.id];
+    // 단계 칸의 현재 단계는 남은 횟수 그대로 쓴다(남은 1회=13/14를 0으로 읽으면 안 된다). 아래 left는 칩 표시용이라 1회는 뺀다
     const left = state === 'todo' && h?.remaining != null && h.remaining > 1 ? h.remaining : undefined;   // "남은 1회"는 보이지 않는다
     const unit = VALUE_UNITS[x.id];
-    return { key: x.id, label: x.label, state, left, guess: h?.guess, toggleId: x.id, steps, step: steps ? stepOf(steps, state === 'done', left) : undefined, unit, value: unit ? (h?.value ?? 0) : undefined } as Cell;
+    return { key: x.id, label: x.label, state, left, guess: h?.guess, toggleId: x.id, steps, step: steps ? stepOf(steps, state === 'done', state === 'todo' ? h?.remaining : undefined) : undefined, unit, value: unit ? (h?.value ?? 0) : undefined } as Cell;
   }));
   cells.push({ key: 'field_boss', label: '필드보스', state: c.fieldBoss.state, note: c.fieldBoss.item ?? undefined, guess: c.fieldBoss.guess, boss: true });
   return cells;

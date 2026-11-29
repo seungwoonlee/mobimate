@@ -1,4 +1,5 @@
 import { entryShort, nextStep, prevStep, STEP_GOALS, stepOf, TABLE_ONLY_IDS } from './homeworkSteps';
+import { cellsOf } from '../features/homework';
 
 describe('숙제 수동 횟수 순환', () => {
   it('0 → 1 → 2 → 3(완료) → 0으로 돈다', () => {
@@ -60,5 +61,17 @@ describe('게임의 잠금 안내가 입장 불가 이유가 된다', () => {
   });
   it('잠금 안내가 없으면 기존 전투력 기준으로 간다', () => {
     expect(entryShort(card(null), 'abyss_madness_cave')).toBeNull();
+  });
+});
+
+describe('cellsOf 단계 칸', () => {
+  it('남은 1회(13/14)도 13단계로 보인다 (2026-11-30: 0/14로 떨어지던 버그)', () => {
+    const cell = (remaining: number | null, state: 'todo' | 'done' | 'unknown') =>
+      cellsOf({ homework: [{ id: 'weekly_black_hole_1_7', state, remaining } as never], fieldBoss: { state: 'unknown' } as never })
+        .find(x => x.key === 'weekly_black_hole_1_7')!;
+    expect(cell(1, 'todo').step).toBe(13);
+    expect(cell(2, 'todo').step).toBe(12);
+    expect(cell(null, 'done').step).toBe(14);
+    expect(cell(null, 'unknown').step).toBe(0);
   });
 });
