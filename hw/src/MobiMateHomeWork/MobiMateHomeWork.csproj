@@ -31,12 +31,15 @@
 
   <!--
     배포: `dotnet publish hw/src/MobiMateHomeWork -c Release -o hw/dist` 한 번으로
-    단일 exe(.NET 8 데스크톱 런타임 필요, 기호 파일 없음)와 전달용 zip(exe만)을 만든다.
+    단일 exe(런타임 내장 — .NET 설치 불필요, 기호 파일 없음)와 전달용 zip(exe만)을 만든다.
   -->
   <PropertyGroup Condition="'$(Configuration)' == 'Release'">
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
-    <SelfContained>false</SelfContained>
+    <SelfContained>true</SelfContained>
     <PublishSingleFile>true</PublishSingleFile>
+    <!-- WPF 네이티브 dll(wpfgfx 등)까지 exe 하나에 넣고, 커진 exe를 압축한다 -->
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
     <DebugType>none</DebugType>
     <CopyOutputSymbolsToPublishDirectory>false</CopyOutputSymbolsToPublishDirectory>
   </PropertyGroup>
