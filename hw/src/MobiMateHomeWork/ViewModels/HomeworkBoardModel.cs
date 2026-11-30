@@ -14,7 +14,7 @@ public sealed record CellDef(string Id, string Label, string Short, string Line1
     /// <summary>여러 번 해야 끝나는 숙제의 수동 단계 카운터(소환의 결계 7단계·검은 구멍 14회): 누를 때마다 0 → 1 → … → 목표 → 0.</summary>
     public bool IsStep => StepGoal > 0 && !IsSeason;
 
-    public bool IsSeason => Id is "weekly_nightmare_drill" or "weekly_nightmare_rank" or "weekly_memorial_saga";
+    public bool IsSeason => Id is "weekly_nightmare_drill" or "weekly_nightmare_rank";
 }
 
 public sealed record GroupDef(string Title, IReadOnlyList<CellDef> Cells);
@@ -64,7 +64,6 @@ public static class HomeworkBoardLayout
         new("시즌 기록 · 누르면 숫자 입력", [
             new("weekly_nightmare_drill", "나이트메어 드릴 구역", "구역", "드릴", "구역"),
             new("weekly_nightmare_rank", "나이트메어 드릴 랭킹", "순위", "드릴", "순위"),
-            new("weekly_memorial_saga", "메모리얼 사가 층", "사가", "메모리얼", "사가"),
         ]),
     ];
     public static readonly IReadOnlyList<CellDef> SeasonCells = [.. SeasonGroups.SelectMany(g => g.Cells)];

@@ -171,7 +171,6 @@ public static class SnapshotRenderer
             }
             l.Items["weekly_nightmare_drill"] = new HomeworkItemState { Count = 22, Goal = 30 };
             l.Items["weekly_nightmare_rank"] = new HomeworkItemState { Count = 119, Completed = true };
-            l.Items["weekly_memorial_saga"] = new HomeworkItemState { Count = 42, Completed = true };
             file.Characters[key] = l;
         }
         File.WriteAllText(path, JsonSerializer.Serialize(file));

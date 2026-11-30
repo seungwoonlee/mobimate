@@ -169,15 +169,12 @@ public partial class MainWindow : Window
 
     // ── 필드 보스 팝업 ────────────────────────────────────────
 
-    /// <summary>시즌 기록 초기화: 확인을 받은 뒤 모든 캐릭터에서 지운다 (드릴과 메모리얼 사가는 따로).</summary>
+    /// <summary>시즌 기록 초기화: 확인을 받은 뒤 모든 캐릭터의 나이트메어 드릴 구역·랭킹을 지운다.</summary>
     private async void OnResetSeasonClicked(object sender, RoutedEventArgs e)
     {
         if (DataContext is not MainViewModel vm) return;
-        var saga = sender is FrameworkElement { Tag: "saga" };
-        var what = saga ? "메모리얼 사가 층 수" : "나이트메어 드릴 구역과 랭킹";
-        var keep = saga ? "다른 숙제와 나이트메어 드릴" : "다른 숙제와 메모리얼 사가";
-        var ok = MessageBox.Show(this, $"모든 캐릭터의 {what}을(를) 지웁니다. 되돌릴 수 없습니다.\n{keep}은(는) 그대로입니다.", saga ? "메모리얼 사가 초기화" : "나이트메어 드릴 초기화", MessageBoxButton.OKCancel, MessageBoxImage.Warning, MessageBoxResult.Cancel);
-        if (ok == MessageBoxResult.OK) await vm.Board.ResetSeasonAllAsync(saga);
+        var ok = MessageBox.Show(this, "모든 캐릭터의 나이트메어 드릴 구역과 랭킹을 지웁니다. 되돌릴 수 없습니다.\n다른 숙제는 그대로입니다.", "나이트메어 드릴 초기화", MessageBoxButton.OKCancel, MessageBoxImage.Warning, MessageBoxResult.Cancel);
+        if (ok == MessageBoxResult.OK) await vm.Board.ResetSeasonAllAsync();
     }
 
     private void OnBossScrimPressed(object sender, System.Windows.Input.MouseButtonEventArgs e)

@@ -236,7 +236,7 @@ public sealed class HomeworkService
         }
     }
 
-    /// <summary>나이트메어 드릴 시즌 초기화에 쓰는 항목 (구역 횟수와 랭킹). 메모리얼 사가 등 다른 시즌 항목은 건드리지 않는다.</summary>
+    /// <summary>나이트메어 드릴 시즌 초기화에 쓰는 항목 (구역 횟수와 랭킹).</summary>
     public static readonly IReadOnlyList<string> DrillIds = new[] { "weekly_nightmare_drill", "weekly_nightmare_rank" };
 
     /// <summary>
@@ -244,11 +244,6 @@ public sealed class HomeworkService
     /// 되돌릴 수 없으므로 호출 전에 사용자 확인을 받는다. 지운 캐릭터 수를 돌려준다.
     /// </summary>
     public (int Characters, HomeworkChange? Change) ResetDrillAllCharacters(string currentKey) => ResetSeasonAllCharacters(DrillIds, currentKey);
-
-    /// <summary>메모리얼 사가 층 수 초기화에 쓰는 항목 (드릴과 따로 지운다)</summary>
-    public static readonly IReadOnlyList<string> SagaIds = new[] { "weekly_memorial_saga" };
-
-    public (int Characters, HomeworkChange? Change) ResetSagaAllCharacters(string currentKey) => ResetSeasonAllCharacters(SagaIds, currentKey);
 
     private (int Characters, HomeworkChange? Change) ResetSeasonAllCharacters(IReadOnlyList<string> ids, string currentKey)
     {

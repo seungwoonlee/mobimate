@@ -46,7 +46,7 @@ public sealed partial class CellViewModel : ObservableObject
     public string Line2 => Def.Line2;
     public bool IsBoss => Def.IsBoss;
 
-    public bool IsSeason => Id is "weekly_nightmare_drill" or "weekly_nightmare_rank" or "weekly_memorial_saga";
+    public bool IsSeason => Id is "weekly_nightmare_drill" or "weekly_nightmare_rank";
     public bool IsStep => Def.IsStep;
     /// <summary>상태 기호 대신 글(숫자)을 칸에 쓰는 칸: 시즌 숫자·단계 카운터</summary>
     public bool ShowsText => IsSeason || IsStep;

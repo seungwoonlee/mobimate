@@ -57,13 +57,13 @@ public sealed partial class HomeworkBoardViewModel : ObservableObject
     [ObservableProperty] private bool _showSeason;
     public event Action<CellViewModel>? SeasonEditRequested;
 
-    /// <summary>시즌 기록(드릴·메모리얼 사가)을 모든 캐릭터에서 지운다. 확인은 호출하는 쪽(창)이 이미 받았다.</summary>
-    public async Task ResetSeasonAllAsync(bool saga)
+    /// <summary>시즌 기록(나이트메어 드릴)을 모든 캐릭터에서 지운다. 확인은 호출하는 쪽(창)이 이미 받았다.</summary>
+    public async Task ResetSeasonAllAsync()
     {
         SeasonResetResult r;
-        try { r = await Task.Run(() => _actions.ResetSeasonAll(saga)); }
+        try { r = await Task.Run(() => _actions.ResetSeasonAll()); }
         catch (Exception ex) { r = new SeasonResetResult(CommandError.StorageUnavailable, ex.Message, 0); }
-        var what = saga ? "메모리얼 사가" : "나이트메어 드릴";
+        var what = "나이트메어 드릴";
         _post(() => ShowNotice(r.Ok ? (r.Characters > 0 ? $"{what} 기록을 {r.Characters}명에게서 지웠습니다." : $"지울 {what} 기록이 없습니다.") : Describe(r.Error, r.Message)));
         if (r.Ok && _refresh != null) await _refresh();
     }

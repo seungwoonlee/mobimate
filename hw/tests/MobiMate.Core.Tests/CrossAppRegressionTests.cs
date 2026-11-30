@@ -18,7 +18,7 @@ public class CrossAppRegressionTests : IDisposable
         var file = new HomeworkFile();
         file.Characters["c"] = new HomeworkLedger { LastWeeklyResetUtc = old, LastDailyResetUtc = KstClock.LastDailyReset(now), Items = new() {
             ["raid_scars"] = new() { Completed = true }, ["weekly_nightmare_drill"] = new() { Count = 22 },
-            ["weekly_nightmare_rank"] = new() { Count = 119, Completed = true }, ["weekly_memorial_saga"] = new() { Count = 8, Completed = true } } };
+            ["weekly_nightmare_rank"] = new() { Count = 119, Completed = true } } };
         Assert.True(store.Lock.Run(() => store.Save(file)));
         now = now.AddDays(2);
         Service().GetBoard("c");
@@ -26,7 +26,6 @@ public class CrossAppRegressionTests : IDisposable
         Assert.False(items.ContainsKey("raid_scars"));
         Assert.Equal(22, items["weekly_nightmare_drill"].Count);
         Assert.Equal(119, items["weekly_nightmare_rank"].Count);
-        Assert.Equal(8, items["weekly_memorial_saga"].Count);
         var config = new DirectoryInfo(AppContext.BaseDirectory).Parent!.Name;
         var exe = Path.Combine(Root(), "web", "tools", "SharedStorageHarness", "bin", config, "net8.0", "SharedStorageHarness.exe");
         using var process = new System.Diagnostics.Process { StartInfo = new System.Diagnostics.ProcessStartInfo(exe) { UseShellExecute = false, CreateNoWindow = true } };
@@ -42,12 +41,11 @@ public class CrossAppRegressionTests : IDisposable
     {
         var store = new HomeworkStore(dir);
         var file = new HomeworkFile();
-        file.Characters["c"] = new HomeworkLedger { Items = new() { ["weekly_nightmare_drill"] = new() { Count = 22 }, ["weekly_memorial_saga"] = new() { Count = 8 }, ["raid_scars"] = new() { Completed = true } } };
+        file.Characters["c"] = new HomeworkLedger { Items = new() { ["weekly_nightmare_drill"] = new() { Count = 22 }, ["raid_scars"] = new() { Completed = true } } };
         Assert.True(store.Lock.Run(() => store.Save(file)));
         Service().ResetAll("c", false);
         var items = store.Load().Characters["c"].Items;
         Assert.Equal(22, items["weekly_nightmare_drill"].Count);
-        Assert.Equal(8, items["weekly_memorial_saga"].Count);
         Assert.False(items.ContainsKey("raid_scars"));
     }
 
@@ -120,7 +118,6 @@ public class CrossAppRegressionTests : IDisposable
         svc.Set("c", "raid_scars", true);
         svc.Set("c", "weekly_nightmare_drill", count: 22);
         svc.Set("c", "weekly_nightmare_rank", count: 99999);
-        svc.Set("c", "weekly_memorial_saga", count: 42);
         var current = svc.GetAutoStatuses(["c"])["c"].ToDictionary(x => x.Id);
         Assert.Equal("done", current["raid_scars"].State);
         Assert.Equal(22, current["weekly_nightmare_drill"].Value);
@@ -130,18 +127,17 @@ public class CrossAppRegressionTests : IDisposable
         Assert.Equal("unknown", next["raid_scars"].State);
         Assert.Equal(22, next["weekly_nightmare_drill"].Value);
         Assert.Equal(99999, next["weekly_nightmare_rank"].Value);
-        Assert.Equal(42, next["weekly_memorial_saga"].Value);
     }
 
     [Fact]
     public void SeasonEditRejectsStaleValueAndKeepsOtherAppsChange()
     {
         var a = Service(); var b = Service();
-        a.Set("c", "weekly_memorial_saga", count: 5);
-        b.Set("c", "weekly_memorial_saga", count: 8);
-        Assert.Throws<InvalidOperationException>(() => a.SetSeasonIfUnchanged("c", "weekly_memorial_saga", 6, 5));
-        Assert.Equal(8, new HomeworkStore(dir).Load().Characters["c"].Items["weekly_memorial_saga"].Count);
-        a.SetSeasonIfUnchanged("c", "weekly_memorial_saga", 9, 8);
-        Assert.Equal(9, new HomeworkStore(dir).Load().Characters["c"].Items["weekly_memorial_saga"].Count);
+        a.Set("c", "weekly_nightmare_rank", count: 5);
+        b.Set("c", "weekly_nightmare_rank", count: 8);
+        Assert.Throws<InvalidOperationException>(() => a.SetSeasonIfUnchanged("c", "weekly_nightmare_rank", 6, 5));
+        Assert.Equal(8, new HomeworkStore(dir).Load().Characters["c"].Items["weekly_nightmare_rank"].Count);
+        a.SetSeasonIfUnchanged("c", "weekly_nightmare_rank", 9, 8);
+        Assert.Equal(9, new HomeworkStore(dir).Load().Characters["c"].Items["weekly_nightmare_rank"].Count);
     }
 }

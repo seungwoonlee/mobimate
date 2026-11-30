@@ -3,7 +3,7 @@ import { useCharacters, useHomework } from '../api/queries';
 import type { AccountGroup, CharacterCard, HomeworkAuto } from '../api/types';
 import { Dialog, ErrorCard, Fresh, Icon, JobIcon, Pill, Skeleton, Tip } from '../components/ui';
 import { useNow } from '../hooks/layout';
-import { resetDrillAll, resetSagaAll, setHomework } from '../lib/actions';
+import { resetDrillAll, setHomework } from '../lib/actions';
 import { entryShort, MAX_VALUE, nextStep, prevStep, SEASON_IDS, SEASON_NOTE, STEP_GOALS, STEP_UNITS, stepOf, VALUE_UNITS } from '../lib/homeworkSteps';
 import { until } from '../lib/format';
 import { charName } from './characters';
@@ -14,7 +14,7 @@ import { charName } from './characters';
  * 칸을 누르면 미완료 ↔ 완료를 수동으로 바꾼다(캐릭터마다, 자동 판정이 놓친 경우). 접속 안 한 캐릭터는 마지막으로 본 값에 수동 체크가 겹친다.
  */
 export const HW_GROUPS: { title: string; cells: { id: string; label: string }[] }[] = [
-  { title: '일일·주간', cells: [{ id: 'daily_day_dungeon', label: '요일던전' }, { id: 'weekly_guild_regular', label: '길드의뢰' }, { id: 'weekly_vanguard_breach', label: '뱅가드' }, { id: 'weekly_barrier_1_7', label: '소환의 결계' }, { id: 'weekly_black_hole_1_7', label: '검은 구멍' }, { id: 'weekly_nightmare_drill', label: '나이트메어 드릴' }, { id: 'weekly_nightmare_rank', label: '드릴 랭킹' }, { id: 'weekly_memorial_saga', label: '메모리얼 사가' }] },
+  { title: '일일·주간', cells: [{ id: 'daily_day_dungeon', label: '요일던전' }, { id: 'weekly_guild_regular', label: '길드의뢰' }, { id: 'weekly_vanguard_breach', label: '뱅가드' }, { id: 'weekly_barrier_1_7', label: '소환의 결계' }, { id: 'weekly_black_hole_1_7', label: '검은 구멍' }, { id: 'weekly_nightmare_drill', label: '나이트메어 드릴' }, { id: 'weekly_nightmare_rank', label: '드릴 랭킹' }] },
   { title: '레이드', cells: [{ id: 'raid_scars', label: '적월의 스카스' }, { id: 'raid_cavrak', label: '카브락' }, { id: 'raid_airel', label: '에이렐' }, { id: 'raid_white_succubus', label: '화이트 서큐버스' }] },
   { title: '어비스', cells: [{ id: 'abyss_illusory_anchorage', label: '허상의 정박지' }, { id: 'abyss_madness_cave', label: '광기의 동굴' }, { id: 'abyss_scattered_waterway', label: '흩어진 물길' }] },
 ];
@@ -51,15 +51,10 @@ const BOSSES: { id: string; title: string }[] = [
 
 /**
  * 나이트메어 드릴 머리글의 작은 초기화 버튼: 확인 대화상자를 거쳐 **드릴 점수(구역·랭킹)만** 모든 캐릭터에서 지운다.
- * 다른 숙제와 메모리얼 사가는 건드리지 않는다.
+ * 다른 숙제는 건드리지 않는다.
  */
 function DrillResetButton() {
-  return <SeasonResetButton label="나이트메어 드릴 전체 초기화" title="나이트메어 드릴 초기화" what="나이트메어 드릴 구역과 드릴 랭킹" keep="다른 숙제와 메모리얼 사가" run={resetDrillAll} />;
-}
-
-/** 메모리얼 사가 층 수만 모든 캐릭터에서 지운다 (드릴과 따로) */
-function SagaResetButton() {
-  return <SeasonResetButton label="메모리얼 사가 전체 초기화" title="메모리얼 사가 초기화" what="메모리얼 사가 층 수" keep="다른 숙제와 나이트메어 드릴" run={resetSagaAll} />;
+  return <SeasonResetButton label="나이트메어 드릴 전체 초기화" title="나이트메어 드릴 초기화" what="나이트메어 드릴 구역과 드릴 랭킹" keep="다른 숙제" run={resetDrillAll} />;
 }
 
 function SeasonResetButton({ label, title, what, keep, run }: { label: string; title: string; what: string; keep: string; run: () => Promise<void> }) {
@@ -118,8 +113,8 @@ export function HomeworkView() {
           <p className="faint small m0">
             칸을 누르면 <b>미완료 ↔ 완료</b>가 바뀝니다(수동 체크).<br />
             횟수 칸(소환의 결계 7단계, 검은 구멍 14회, 나이트메어 드릴 30구역)은 누를 때마다 <b>0 → 1 → 2 → … → 완료 → 0</b>으로 돕니다. 한 단계 뒤로는 Shift+클릭이나 우클릭입니다.<br />
-            메모리얼 사가는 끝 층을 몰라 <b>누르면 +1층, 우클릭(Shift+클릭)이면 −1층</b>이고 0층이면 <b>-</b>입니다. 드릴 랭킹 칸은 처음엔 <b>-</b>이고, 누르면 순위를 직접 입력합니다(Enter나 다른 곳을 누르면 저장, 비우면 다시 -).<br />
-            <b>나이트메어 드릴·드릴 랭킹·메모리얼 사가</b>는 <b>{SEASON_NOTE}</b>입니다. 주간 리셋으로 지우지 않으니 시즌이 바뀌면 직접 돌려 주세요시즌이 바뀌면 <DrillResetButton /> <SagaResetButton />로 모든 캐릭터를 한 번에 지울 수 있습니다.<br />
+            드릴 랭킹 칸은 처음엔 <b>-</b>이고, 누르면 순위를 직접 입력합니다(Enter나 다른 곳을 누르면 저장, 비우면 다시 -).<br />
+            <b>나이트메어 드릴·드릴 랭킹</b>은 <b>{SEASON_NOTE}</b>입니다. 주간 리셋으로 지우지 않으니 시즌이 바뀌면 <DrillResetButton />로 모든 캐릭터를 한 번에 지울 수 있습니다.<br />
             <span className="hw-legend done">✓ 완료</span> <span className="hw-legend todo">○ 미완료(이번 주기에 확인)</span> <span className="hw-legend unknown">· 미확인(아직 확인 전, 미완료로 봅니다)</span> ·
             지금 접속한 캐릭터만 실시간이고, 다른 캐릭터는 마지막으로 접속했을 때 본 값입니다.
           </p>
@@ -233,23 +228,7 @@ function BossDialog({ c, onClose }: { c: CharacterCard; onClose: () => void }) {
  * Enter나 다른 곳을 누르면 저장해 `✓ N위`(완료)로 보이고, 비우거나 0이면 다시 `-`이다. Esc는 입력을 버린다.
  */
 function ValueCell({ x, c }: { x: Cell; c: CharacterCard }) {
-  if (x.unit === '층') return <FloorCell x={x} c={c} />;
   return <RankCell x={x} c={c} />;
-}
-
-/** 메모리얼 사가: 끝 층을 몰라 상한 없이, 드릴 구역과 같은 방식으로 누르면 +1, 우클릭(Shift+클릭)이면 −1. 0이면 `-`. */
-function FloorCell({ x, c }: { x: Cell; c: CharacterCard }) {
-  const characterKey = c.isCurrent ? undefined : c.key;
-  const value = x.value ?? 0;
-  const set = (n: number) => void setHomework(x.toggleId!, { count: Math.min(MAX_VALUE, Math.max(0, n)), characterKey });
-  return (
-    <button type="button" className={`hw-cell ${value > 0 ? 'done' : 'unknown'} season btn-cell value-cell`} title={`${SEASON_NOTE} · 클릭 +1 · 우클릭 −1`}
-      aria-label={`${x.label} ${value > 0 ? `${value}${x.unit}` : '입력 전'} — 누르면 1층 올림, 우클릭하면 1층 내림`}
-      onClick={e => set(e.shiftKey ? value - 1 : value + 1)} onContextMenu={e => { e.preventDefault(); set(value - 1); }}>
-      <span className="hw-cell-name">{x.label}</span>
-      <span className="hw-cell-state">{value > 0 ? <><Icon name="check" size={13} /> {value}{x.unit}</> : '-'}</span>
-    </button>
-  );
 }
 
 /** 드릴 랭킹: 눌러서 순위를 직접 입력한다 */

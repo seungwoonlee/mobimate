@@ -18,7 +18,7 @@ if (args[1] == "verify-reset")
     checkService.Set("c", "weekly_guild_regular", completed: true);
     var items = checkStore.Load().Characters["c"].Items;
     return !items.ContainsKey("raid_scars") && items["weekly_nightmare_drill"].Count == 22
-        && items["weekly_nightmare_rank"].Count == 119 && items["weekly_memorial_saga"].Count == 8 ? 0 : 4;
+        && items["weekly_nightmare_rank"].Count == 119 ? 0 : 4;
 }
 var dir = args[0];
 var role = args[1];

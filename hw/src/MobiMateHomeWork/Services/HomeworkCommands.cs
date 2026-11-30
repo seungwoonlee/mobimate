@@ -34,8 +34,8 @@ public interface IHomeworkActions
     CommandResult RenameCharacter(string characterKey, string? nickname);
     HomeworkCommandResult SetSeasonValue(string id, int count, int expected, string characterKey);
 
-    /// <summary>시즌 기록을 모든 캐릭터에서 지운다(되돌릴 수 없다: 호출 전에 확인을 받는다). saga=false면 나이트메어 드릴(구역·랭킹), true면 메모리얼 사가 층.</summary>
-    SeasonResetResult ResetSeasonAll(bool saga);
+    /// <summary>시즌 기록을 모든 캐릭터에서 지운다(되돌릴 수 없다: 호출 전에 확인을 받는다). 나이트메어 드릴(구역·랭킹)을 지운다.</summary>
+    SeasonResetResult ResetSeasonAll();
 }
 
 public sealed record SeasonResetResult(CommandError Error, string? Message, int Characters)
@@ -92,12 +92,12 @@ public sealed class HomeworkCommands(HomeworkWatcher homework, CharacterSession 
         catch (IOException ex) { return HomeworkCommandResult.Fail(CommandError.StorageUnavailable, ex.Message); }
     }
 
-    public SeasonResetResult ResetSeasonAll(bool saga)
+    public SeasonResetResult ResetSeasonAll()
     {
         try
         {
             var currentKey = state.CurrentKey ?? (state.Character != null ? CharacterSession.CharacterKey(state.Character) : "");
-            var (count, change) = saga ? homework.Service.ResetSagaAllCharacters(currentKey) : homework.Service.ResetDrillAllCharacters(currentKey);
+            var (count, change) = homework.Service.ResetDrillAllCharacters(currentKey);
             if (change != null) homework.Notify(change);
             return new SeasonResetResult(CommandError.None, null, count);
         }
