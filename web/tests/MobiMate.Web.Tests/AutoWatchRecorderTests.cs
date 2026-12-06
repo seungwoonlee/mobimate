@@ -58,12 +58,12 @@ public class AutoWatchRecorderTests : IDisposable
     }
 
     [Fact]
-    public void FilesOlderThanTwoWeeks_AreDeleted()
+    public void FilesOlderThanSixtyDays_AreDeleted()
     {
         Directory.CreateDirectory(_dir);
         var old = Path.Combine(_dir, "watch-20260101.jsonl");
         File.WriteAllText(old, "{}\n");
-        File.SetLastWriteTimeUtc(old, T0.UtcDateTime - TimeSpan.FromDays(20));
+        File.SetLastWriteTimeUtc(old, T0.UtcDateTime - TimeSpan.FromDays(70));
         var keep = Path.Combine(_dir, "watch-20261024.jsonl");
         File.WriteAllText(keep, "{}\n");
         File.SetLastWriteTimeUtc(keep, T0.UtcDateTime - TimeSpan.FromDays(1));

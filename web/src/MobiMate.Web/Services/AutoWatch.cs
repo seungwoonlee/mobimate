@@ -17,6 +17,10 @@ public sealed class AutoWatch
     private bool _inInstance;
     private DateTimeOffset _instanceAt = DateTimeOffset.MinValue;
     private string? _space;
+    private DateTimeOffset _enteredAt = DateTimeOffset.MinValue;
+
+    /// <summary>들어온 직후 이 시간 동안은 의심 조건이 없어도 1초마다 읽는다: 파티원이 로딩되는 대로 바로 잡고, 처음 보인 때(합류 시각)를 정확히 남긴다.</summary>
+    public static readonly TimeSpan EntryBurst = TimeSpan.FromSeconds(20);
     private readonly AutoWatchRecorder? _recorder;
 
     private readonly AutoHistoryStore? _history;
@@ -39,11 +43,14 @@ public sealed class AutoWatch
     {
         lock (_lock)
         {
-            _inInstance = inside; _instanceAt = now ?? DateTimeOffset.UtcNow;
+            var at = now ?? DateTimeOffset.UtcNow;
+            var wasInside = _inInstance && at - _instanceAt < InstanceFreshFor;
+            _inInstance = inside; _instanceAt = at;
             var s = space?.Trim();
             if (!inside) { _space = null; return; }
+            if (!wasInside) _enteredAt = at;   // 막 들어왔다
             if (string.IsNullOrEmpty(s)) return;
-            if (_space != null && _space != s) _tracker.Reset();
+            if (_space != null && _space != s) { _tracker.Reset(); _enteredAt = at; }
             _space = s;
         }
     }
@@ -71,7 +78,7 @@ public sealed class AutoWatch
     public void Reset() { lock (_lock) _tracker.Reset(); }
 
     /// <summary>의심 조건이 시작되어 1초 간격으로 읽어야 하는가(아니면 평소의 드문 간격).</summary>
-    public bool NeedsFast() { lock (_lock) return _tracker.NeedsFastSampling; }
+    public bool NeedsFast(DateTimeOffset? now = null) { lock (_lock) return _tracker.NeedsFastSampling || (now ?? DateTimeOffset.UtcNow) - _enteredAt < EntryBurst; }
 
     public IReadOnlyList<AutoSuspect> Suspects() { lock (_lock) return _tracker.Suspects; }
 }

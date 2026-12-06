@@ -88,12 +88,14 @@ public sealed class CharacterWatcher(GameQueries q, GameViews views, StatusMonit
     /// </summary>
     private async Task WatchNearbyAsync(DungeonClearDetector dungeon, CancellationToken ct)
     {
-        var map = state.Environment?.GameSpaceDisplayName;
+        // 맵은 마지막 헤더 값이 아니라 이 틱에 새로 읽는다(결과 캐시 3초): 헤더는 화면 갱신(최대 30초)·기록 주기(60초)에야 바뀌어 들어온 걸 늦게 알았다.
+        var env = await q.Get<EnvironmentInfo>("get_current_environment", ct);
+        var map = env.Ok ? env.Value?.GameSpaceDisplayName : state.Environment?.GameSpaceDisplayName;
         var inside = homework.Service.Catalog.IsAutoWatchArea(map);
         var now = DateTimeOffset.UtcNow;
         auto.SetInstance(inside, now, map);
         if (!inside) { auto.Observe(now, false, null); return; }
-        if (auto.NeedsFast()) return;
+        if (auto.NeedsFast(now)) return;   // 1초 읽기(AutoWatcher)가 맡는다
         q.Invalidate("get_near_pcs");
         var near = await q.Get<List<NearPcItem>>("get_near_pcs", ct);
         if (near.Ok && near.Value != null) auto.Observe(now, true, near.Value);   // 내 위치는 넣지 않는다: 감시의 위치는 몇 초 묵은 값이라 삼각측량이 틀어진다(1초 읽기만 위치를 함께 읽는다)
