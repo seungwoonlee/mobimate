@@ -1,3 +1,5 @@
+using MobiMate.Web.Hosting;
+
 namespace MobiMate.Web.Services;
 
 /// <summary>
@@ -17,7 +19,16 @@ public sealed class AutoWatch
     private string? _space;
     private readonly AutoWatchRecorder? _recorder;
 
-    public AutoWatch(AutoWatchRecorder? recorder = null) => _recorder = recorder;
+    private readonly AutoHistoryStore? _history;
+
+    public AutoWatch(AutoWatchRecorder? recorder = null, AutoHistoryStore? history = null)
+    {
+        _recorder = recorder; _history = history;
+        if (history != null) _tracker.KnownAuto = history.IsAuto;
+    }
+
+    /// <summary>오토 이력(없으면 null)</summary>
+    public AutoHistoryStore? History => _history;
 
     /// <summary>
     /// 감시가 던전·레이드 안인지 알린다(4초마다). space는 지금 맵 이름.
@@ -49,7 +60,10 @@ public sealed class AutoWatch
         var list = (players ?? Enumerable.Empty<NearPcItem>()).ToList();
         lock (_lock)
         {
-            _tracker.Observe(now, inInstance, list.Select(WatchedPlayer.From).ToList(), me);
+            var watched = list.Select(WatchedPlayer.From).ToList();
+            if (inInstance && _history != null)   // 같은 "서버|직업|칭호"가 동시에 둘 이상: 이력으로 구분할 수 없다
+                _history.NoteAmbiguous(watched.Select(w => w.HistoryKeyOf).Where(k => k != null).GroupBy(k => k!).Where(g => g.Count() > 1).Select(g => g.Key!));
+            _tracker.Observe(now, inInstance, watched, me);
             if (inInstance) _recorder?.Record(now, _space, me, list, _tracker.Suspects);   // 판이 끝난 뒤 기준을 다시 돌려 볼 수 있게 늘 남긴다
         }
     }

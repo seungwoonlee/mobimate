@@ -113,7 +113,8 @@ export interface NearPlayer {
   living: number; attract: number;
   /** 입은 옷 수·옷 색 수, 로브·후드·무기 숨김 */ clothes: number; colors: number; robe: boolean; hood: boolean; weaponHidden: boolean;
   /** 연주 중이면 곡·남은 초·채널 수 */ performing: { title: string | null; remaining: number | null; channels: number | null } | null;
-  /** 오토 의심 표식: 던전·레이드 안에서 다른 사람은 모두 전투 중인데 혼자 오래 전투하지 않는 사람 */ autoSuspect?: { reason: 'lying' | 'idle' | 'playing' | 'far' | 'frozen' | 'relative'; seconds: number; intensity: number } | null;
+  /** 오토 의심 표식: 던전·레이드 안에서 다른 사람은 모두 전투 중인데 혼자 오래 전투하지 않는 사람 */ /** 오토 이력(서버·직업·칭호가 예전에 오토로 확인된 표식)에 있는가 / 이력 버튼을 쓸 수 있는가(칭호 있고 한 화면에 같은 표식이 하나뿐) */ autoHistory?: boolean; markable?: boolean;
+  autoSuspect?: { reason: 'lying' | 'idle' | 'playing' | 'far' | 'frozen' | 'relative' | 'history'; seconds: number; intensity: number } | null;
 }
 /** 함께 보이다가 던전·레이드 안인데 주변에서 오래 보이지 않는 사람(목록에 없어 따로 온다) */
 export interface MissingPlayer { /** missing = 안 보임, deserter = 4인 파티에서 싸우는 도중 나감(탈주) */ reason?: string; job: string; realm?: string; level: number; combatScore: number; title: string | null; seconds: number; intensity: number }

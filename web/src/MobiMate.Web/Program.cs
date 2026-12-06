@@ -53,6 +53,7 @@ builder.Services.AddSingleton(sp => new AccountStore(Dir(sp)));
 builder.Services.AddSingleton(sp => new AccountWalletStore(Dir(sp)));
 builder.Services.AddSingleton(sp => new CharacterWalletStore(Dir(sp)));
 builder.Services.AddSingleton(sp => new CustomHomeworkStore(Dir(sp)));
+builder.Services.AddSingleton(sp => new AutoHistoryStore(Dir(sp)));
 builder.Services.AddSingleton(sp => new IdentityFingerprintStore(Dir(sp)));
 builder.Services.AddSingleton(sp => new StockStore(Dir(sp)));
 builder.Services.AddSingleton(sp => new MarketPriceService(Dir(sp), sp.GetRequiredService<IGameCli>(), sp.GetRequiredService<ILogger<MarketPriceService>>()));

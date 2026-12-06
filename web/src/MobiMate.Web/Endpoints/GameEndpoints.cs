@@ -10,6 +10,7 @@ public sealed record GatherQueueRequest(List<GatherRequest>? Items);
 public sealed record CollectRequest(string? DisplayName);
 /// <summary>CharacterKey가 없으면 지금 접속한 캐릭터. 있으면 알려진 다른 캐릭터의 숙제를 수동으로 고친다(숙제 화면의 캐릭터별 칸).</summary>
 public sealed record CustomColumnRequest(string? Title);
+public sealed record AutoHistoryRequest(string? Realm, string? Job, string? Title, bool On);
 public sealed record CustomCheckRequest(string? CharacterKey, string? Id, bool On);
 public sealed record HomeworkSetRequest(bool? Completed, int? Count, string? CharacterKey = null);
 public sealed record HomeworkResetRequest(string? Scope);
@@ -248,6 +249,14 @@ public static class GameEndpoints
         api.MapPut("/custom-homework/columns/{id}", (string id, CustomColumnRequest req, CustomHomeworkStore c) => c.Rename(id, req.Title ?? "") ? ApiResults.Ok(c.Snapshot()) : ApiResults.Error(400, "VALIDATION", "이름이 비었거나 없는 칸입니다."));
         api.MapDelete("/custom-homework/columns/{id}", (string id, CustomHomeworkStore c) => c.Remove(id) ? ApiResults.Ok(c.Snapshot()) : ApiResults.Error(400, "VALIDATION", "마지막 한 칸은 지울 수 없습니다."));
         api.MapPut("/custom-homework/checks", (CustomCheckRequest req, CustomHomeworkStore c) => c.Set(req.CharacterKey ?? "", req.Id ?? "", req.On) ? ApiResults.Ok(c.Snapshot()) : ApiResults.Error(400, "VALIDATION", "캐릭터나 칸을 찾을 수 없습니다."));
+
+        // 오토 이력: 주변 탭 버튼이 "서버|직업|칭호"를 이력에 넣고 뺀다
+        api.MapPut("/auto-history", (AutoHistoryRequest req, AutoWatch w) =>
+        {
+            var h = w.History;
+            var ok = h != null && (req.On ? h.Mark(req.Realm, req.Job, req.Title) : h.Unmark(req.Realm, req.Job, req.Title));
+            return ok ? ApiResults.Ok(new { on = req.On }) : ApiResults.Error(400, "VALIDATION", "칭호가 없거나 같은 칭호의 사람이 여럿이라 이력으로 남길 수 없습니다.");
+        });
 
         api.MapGet("/homework", async (string? category, GameViews v, HomeworkWatcher hw, GameStateCache state, CancellationToken ct) =>
         {

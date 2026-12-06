@@ -12,6 +12,12 @@ public sealed record WatchedPlayer(string Key, string Realm, string Job, int Lev
             p.IsRobeWeared, p.IsHoodOn, p.IsWeaponHidden, p.ClothesCount);
 
     /// <summary>화면을 직접 만져야 바뀌는 상태(로브·후드·무기 숨김·연주·옷)가 지난 관찰과 달라졌는가 — 사람이 조작했다는 가장 확실한 증거.</summary>
+    /// <summary>오토 이력 대조용 임시 식별표(서버·직업·칭호). 전투력·레벨은 변해서 뺐다. 칭호가 없으면 null(구분 불가).</summary>
+    public static string? HistoryKey(string? realm, string? job, string? title)
+        => string.IsNullOrWhiteSpace(title) ? null : $"{realm?.Trim()}|{job?.Trim()}|{title.Trim()}";
+
+    public string? HistoryKeyOf => HistoryKey(Realm, Job, Title);
+
     public bool ToggledSince(WatchedPlayer before) => Robe != before.Robe || Hood != before.Hood || WeaponHidden != before.WeaponHidden || Playing != before.Playing || Clothes != before.Clothes;
 }
 
@@ -34,6 +40,8 @@ public enum AutoSuspicionReason
     Frozen,
     /// <summary>상대 의심 점수(시범, 2026-10-24): 파티 안에서 뒤처지는 모습 — 전투가 시작될 때 가장 늦게 합류하는 일이 반복되거나, 한 자리 최장 시간이 파티에서 두드러진다. 확정이 아니라 의심 단계다.</summary>
     Relative,
+    /// <summary>오토 이력: 예전에 오토로 확인된 "서버·직업·칭호"와 같다. 지금 행동 증거가 없어도 옅게 표시하고, 의심 행동이 보이면 더 짙게 한다.</summary>
+    History,
 }
 
 /// <param name="For">그 증상이 이어진 시간(1초 단위 카운터)</param>
@@ -83,6 +91,10 @@ public sealed class AutoSuspicionTracker
     /// 레이드는 15% 둔하게(기준 시간 ×1.15), 어비스는 15% 예민하게(×0.85).
     /// </summary>
     public const double RaidScale = 1.15, SmallPartyScale = 0.85;
+    /// <summary>오토 이력 사전 짙기(옅게 시작)와, 이번 판에서도 의심 행동이 있을 때 더하는 짙기.</summary>
+    public const double HistoryBase = 0.25, HistoryBoost = 0.3;
+    /// <summary>"서버|직업|칭호"가 오토 이력에 있는가. 설정하지 않으면 이력을 쓰지 않는다.</summary>
+    public Func<string, bool>? KnownAuto { get; set; }
     /// <summary>의심 잔상(2026-10-25 승운): 한 번 걸린 사람은 조건이 풀려도(전투를 시작해도) 쉽게 풀어 주지 않는다. 검술사 오토가 5초 만에, 암흑술사 오토가 확정(짙기 1.0) 뒤 120초 만에 풀린 일이 있어
     /// 풀리는 조건을 엄격하게 했다: 한 번 걸리면 LingerSeconds(15분) 동안 표시를 남기고 짙기는 최고점의 40%까지만 서서히 줄인다(바닥 LingerFloor).
     /// 확정(짙기 1.0)까지 갔던 사람은 바닥을 LingerConfirmedFloor(매우 유력)로 둔다. 풀리는 길은 화면을 직접 만져야 바뀌는 상태 변화(로브·후드·무기 숨김·연주·옷)가 보일 때와 던전을 나갈 때뿐이다.
@@ -408,6 +420,11 @@ public sealed class AutoSuspicionTracker
         // 4) 표시 기준을 넘은 증상 중 가장 짙은 것 하나
         var kScale = _recentCounts.Count > 0 && _recentCounts.Max(c => c.Count) > DeserterMaxOthers ? RaidScale : SmallPartyScale;
         var suspects = new List<AutoSuspect>();
+        // 오토 이력: 같은 표식이 한 화면에 둘 이상이면 누구인지 알 수 없어 뺀다
+        var histKeys = new HashSet<string>();
+        if (KnownAuto is { } known)
+            foreach (var g in list.Where(p => p.HistoryKeyOf != null).GroupBy(p => p.HistoryKeyOf!))
+                if (g.Count() == 1 && known(g.Key)) histKeys.Add(g.First().Key);
         foreach (var (key, t) in _tracks)
         {
             var candidates = new List<(AutoSuspicionReason Reason, double Seconds, (TimeSpan Show, TimeSpan Full) Scale)>
@@ -448,6 +465,9 @@ public sealed class AutoSuspicionTracker
                 best = new AutoSuspect(key, lg.Reason, TimeSpan.FromSeconds(lg.Seconds), t.Last, Math.Max(floor, lg.Peak * (1 - 0.6 * k)));
             }
             else if (best == null) t.Linger = null;
+            if (histKeys.Contains(key))
+                best = best != null ? best with { Intensity = Math.Min(1, best.Intensity + HistoryBoost) }
+                                    : new AutoSuspect(key, AutoSuspicionReason.History, TimeSpan.Zero, t.Last, HistoryBase);
             if (best != null) suspects.Add(best);
         }
         Suspects = suspects;

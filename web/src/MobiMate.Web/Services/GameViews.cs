@@ -389,6 +389,8 @@ public sealed class GameViews(GameQueries q, GameStateCache state, SnapshotManag
         var suspects = autoWatch.Suspects();
         var absent = (Func<AutoSuspect, bool>)(x => x.Reason is AutoSuspicionReason.Missing or AutoSuspicionReason.Deserter);   // 안 보이는 사람(탈주 포함)은 목록에 없어 따로 보인다
         var present = suspects.Where(x => !absent(x)).ToDictionary(x => x.Key);
+        var hist = autoWatch.History;
+        var sameCount = ranked.Select(e => WatchedPlayer.HistoryKey(e.Pc.RealmName, e.Pc.JobName, e.Pc.Title)).Where(k => k != null).GroupBy(k => k!).ToDictionary(g => g.Key, g => g.Count());
         return new CliData<object>(new
         {
             count = ranked.Count,
@@ -405,6 +407,9 @@ public sealed class GameViews(GameQueries q, GameStateCache state, SnapshotManag
             players = ranked.Select(e => new
             {
                 autoSuspect = present.TryGetValue(WatchedPlayer.KeyOf(e.Pc), out var sus) ? new { reason = sus.Reason.ToString().ToLowerInvariant(), seconds = (int)sus.For.TotalSeconds, intensity = Math.Round(sus.Intensity, 2) } : null,
+                // 오토 이력 버튼: markable = 칭호가 있고 한 화면에 같은 표식이 하나뿐이라 구분 가능, history = 이미 이력에 있음
+                autoHistory = WatchedPlayer.HistoryKey(e.Pc.RealmName, e.Pc.JobName, e.Pc.Title) is { } hk && hist != null && hist.Has(hk),
+                markable = hist != null && WatchedPlayer.HistoryKey(e.Pc.RealmName, e.Pc.JobName, e.Pc.Title) is { } mk && sameCount.GetValueOrDefault(mk) == 1,
                 title = e.Pc.Title, realm = e.Pc.RealmName, job = e.Pc.JobName, level = e.Pc.Level, combatScore = e.Pc.CombatScore,
                 distance = Math.Round(e.Pc.Distance, 1), inCombat = e.Pc.IsInCombat, relation = e.Relation, relationLabel = e.RelationLabel,
                 isStronger = e.IsStronger,

@@ -24,7 +24,7 @@ export function autoLevel(intensity: number): { label: string; dots: string } {
 }
 
 /** 오토 의심 배지(2026-10-22): 글자와 단계 점으로 알리고, 이유·시간은 설명으로 둔다. 짙을수록 점이 채워진다. */
-export type AutoReason = 'lying' | 'idle' | 'playing' | 'far' | 'missing' | 'deserter' | 'frozen' | 'relative';
+export type AutoReason = 'lying' | 'idle' | 'playing' | 'far' | 'missing' | 'deserter' | 'frozen' | 'relative' | 'history';
 
 /** 이유별 설명(시간은 "N분째"). 모르는 이유는 일반 문구로 보인다. */
 function autoWhy(reason: string, t: string): string {
@@ -35,6 +35,7 @@ function autoWhy(reason: string, t: string): string {
     case 'far': return `다른 사람들은 모여 있는데 ${t} 혼자 멀리 떨어져 있어요`;
     case 'deserter': return `4인 파티가 싸우는 도중 ${t} 안 보여요: 완전히 나가 버린 것 같아요 (탈주 의심)`;
     case 'relative': return `전투가 시작될 때 가장 늦게 합류하고 한 자리에 오래 머무는 모습이에요 (파티 다른 사람과 비교한 의심, 확정 아님, 시범 기준)`;
+    case 'history': return '예전에 오토로 확인된 같은 서버·직업·칭호예요 (이번 판의 행동 증거는 아직 없어요. 칭호를 바꿨거나 같은 칭호의 다른 사람이면 틀릴 수 있어요)';
     case 'frozen': return `${t} 한 자리에서 움직이지 않았어요 (죽은 채 부활을 안 눌렀거나 자동전투가 멈춘 모습. 전투 중으로 읽혀도 위치로 판단, 시범 기준)`;
     default: return `함께 보이다가 던전·레이드 안에서 ${t} 주변에 보이지 않아요`;
   }
@@ -45,7 +46,7 @@ export function AutoBadge({ reason, seconds, intensity }: { reason: AutoReason |
   const why = autoWhy(reason, t);
   const lv = autoLevel(intensity);
   // 혼자 전투 안 함·누워 있음·혼자 연주가 가장 짙은 단계(8초 등)에 닿으면 "확정"으로 보인다(2026-10-25 승운). 나머지는 확정이 아니라 의심이다.
-  const head = reason === 'deserter' ? '탈주 의심' : intensity >= 0.99 && (reason === 'idle' || reason === 'lying' || reason === 'playing') ? '오토 확정' : '오토 의심';
+  const head = reason === 'deserter' ? '탈주 의심' : reason === 'history' ? '오토 이력' : intensity >= 0.99 && (reason === 'idle' || reason === 'lying' || reason === 'playing') ? '오토 확정' : '오토 의심';
   return <span className="auto-badge" title={`${why} (${lv.label})`} aria-label={`${head} ${lv.label}: ${why}`}>{head} <span className="auto-dots" aria-hidden="true">{lv.dots}</span></span>;
 }
 

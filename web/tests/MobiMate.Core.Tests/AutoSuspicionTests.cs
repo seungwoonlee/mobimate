@@ -674,4 +674,22 @@ public class DeserterTests
         t.Observe(T0.AddSeconds(s), true, new List<WatchedPlayer> { P("A", true, 4), P("B", true, 5), P("C", true, 6) });
         Assert.DoesNotContain(t.Suspects, x => x.Reason == AutoSuspicionReason.Deserter);
     }
+
+    private static WatchedPlayer Titled(string job, bool combat, string title, double distance = 5) =>
+        new($"아이라|{job}|100|100000|{title}", "아이라", job, 100, 100000, title, combat, distance);
+
+    [Fact]
+    public void History_KnownAutoStartsFaintAndBoostsWhenSuspicious_AmbiguousIsSkipped()
+    {
+        var t = new AutoSuspicionTracker { KnownAuto = k => k == "아이라|마법사|냉혈" };
+        t.Observe(T0, true, new[] { Titled("마법사", true, "냉혈"), Titled("전사", true, "A", 4), Titled("궁수", true, "B", 6) });
+        var s = t.Suspects.Single();
+        Assert.Equal(AutoSuspicionReason.History, s.Reason);
+        Assert.Equal(AutoSuspicionTracker.HistoryBase, s.Intensity, 3);
+
+        // 같은 표식이 둘 보이면 구분 불가: 이력을 쓰지 않는다(그 둘은 판정에서도 빠진다)
+        var u = new AutoSuspicionTracker { KnownAuto = k => k == "아이라|마법사|냉혈" };
+        u.Observe(T0, true, new[] { Titled("마법사", true, "냉혈"), new WatchedPlayer("아이라|마법사|100|90000|냉혈", "아이라", "마법사", 100, 90000, "냉혈", true, 8), Titled("전사", true, "A", 4) });
+        Assert.Empty(u.Suspects);
+    }
 }

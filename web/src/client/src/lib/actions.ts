@@ -261,3 +261,15 @@ export function setCustomCheck(characterKey: string, id: string, on: boolean) {
   queryClient.setQueryData<Envelope<CustomHomework>>(keys.customHomework, old => old && ({ ...old, data: { ...old.data, checks: { ...old.data.checks, [characterKey]: [...(old.data.checks[characterKey] ?? []).filter(x => x !== id), ...(on ? [id] : [])] } } }));
   return customCall(() => api.put<CustomHomework>('/api/custom-homework/checks', { characterKey, id, on }), '저장하지 못했습니다');
 }
+
+/** 주변 탭: 이 사람(서버·직업·칭호)을 오토 이력에 넣거나 뺀다 */
+export async function setAutoHistory(p: { realm: string; job: string; title: string }, on: boolean) {
+  if (blockedOffline()) return;
+  try {
+    await api.put('/api/auto-history', { realm: p.realm, job: p.job, title: p.title, on });
+    toast(on ? '오토 이력에 넣었어요. 다음 판부터 옅게 표시해요' : '오토 이력에서 뺐어요', 'info');
+  } catch (e) {
+    toast(`오토 이력을 바꾸지 못했습니다: ${msg(e)}`, 'warn');
+  }
+  void queryClient.invalidateQueries({ queryKey: keys.nearby });
+}

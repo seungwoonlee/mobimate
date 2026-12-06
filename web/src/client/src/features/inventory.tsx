@@ -2,7 +2,7 @@ import { useDeferredValue, useMemo, useState } from 'react';
 import { useCharacters, useCharacterWallets, useCurrencies, useHeader, useInventory, useNearby } from '../api/queries';
 import type { InvItem, NearPlayer } from '../api/types';
 import { Delta, ErrorCard, Fresh, Gauge, Icon, JobIcon, LevelState, Pill, Skeleton } from '../components/ui';
-import { setFavorite } from '../lib/actions';
+import { setAutoHistory, setFavorite } from '../lib/actions';
 import { accountColumns, buildCharacterTable } from '../lib/currencyTable';
 import { ago, fmt, plain } from '../lib/format';
 import { useRouter } from '../state/router';
@@ -286,13 +286,17 @@ export function CurrenciesView() {
  */
 const mmss = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 
-function Status({ p }: { p: NearPlayer }) {
+function Status({ p, inDungeon }: { p: NearPlayer; inDungeon?: boolean }) {
   const perf = p.performing;
   return (
     <span className="nb-c nb-st" data-label="상태">
       {p.inCombat && <span className="pl-combat">전투 중</span>}
       {perf && <span className="nb-play" title={perf.title ?? undefined}>연주 중{perf.title ? ` · ${perf.title}` : ''}{perf.remaining != null ? ` (${mmss(perf.remaining)})` : ''}</span>}
       {p.autoSuspect && <AutoBadge reason={p.autoSuspect.reason} seconds={p.autoSuspect.seconds} intensity={p.autoSuspect.intensity} />}
+      {inDungeon && (p.autoHistory || p.markable) && (
+        <button type="button" className="chip hist-btn" aria-pressed={!!p.autoHistory} title="이름을 알 수 없어 서버·직업·칭호로 기억해요. 칭호를 바꾸면 알아보지 못해요"
+          onClick={() => void setAutoHistory(p, !p.autoHistory)}>{p.autoHistory ? '오토 이력 빼기' : '오토로 표시'}</button>
+      )}
     </span>
   );
 }
@@ -327,7 +331,7 @@ export function NearbyView() {
                 <span className={`nb-c nb-title pl ${p.relation}`} data-label="칭호"><span className="pl-title">{p.title?.trim() || <span className="faint">–</span>}</span></span>
                 <span className={`nb-c nb-n num pl-cs ${p.isStronger ? 'stronger' : ''}`} data-label="전투력">{fmt(p.combatScore)}{p.isStronger && <span className="sr-only"> (나보다 강함)</span>}</span>
                 <span className="nb-c nb-n num nb-dist" data-label="거리">{p.distance.toFixed(1)}m</span>
-                <Status p={p} />
+                <Status p={p} inDungeon={d.inDungeon} />
                 <span className="nb-c nb-n nb-lo num" data-label="레벨">{p.level}</span>
                 <span className="nb-c nb-n nb-lo num" data-label="생활력">{p.living > 0 ? fmt(p.living) : '–'}</span>
                 <span className="nb-c nb-n nb-lo num" data-label="매력">{p.attract > 0 ? fmt(p.attract) : '–'}</span>
