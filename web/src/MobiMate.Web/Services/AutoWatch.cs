@@ -21,8 +21,8 @@ public sealed class AutoWatch
 
     /// <summary>들어온 직후 이 시간 동안은 의심 조건이 없어도 1초마다 읽는다: 파티원이 로딩되는 대로 바로 잡고, 처음 보인 때(합류 시각)를 정확히 남긴다.</summary>
     public static readonly TimeSpan EntryBurst = TimeSpan.FromSeconds(40);   // 레이드 파티원은 입장 후 30초 가까이 늦게 보이기도 한다(2026-12-07 실측)
-    /// <summary>들어온 직후 이 시간은 읽지 않는다: 로딩 중이라 거의 0명이다(경험칙 2초, 2026-12-07 승운 — 실제로 보며 조정). 이 뒤로 1초 읽기가 시작된다.</summary>
-    public static readonly TimeSpan EntryDelay = TimeSpan.FromSeconds(2);
+    /// <summary>들어온 직후 이 시간은 읽지 않는다: 로딩 중이라 거의 0명이다(2초로 해 보니 너무 늦다는 승운 말에 0으로: 로딩 중 읽기는 0명이 올 뿐 해롭지 않다. 값은 경험칙으로 조정). 이 뒤로 1초 읽기가 시작된다.</summary>
+    public static readonly TimeSpan EntryDelay = TimeSpan.Zero;
 
     /// <summary>들어온 직후 로딩을 기다리는 구간인가</summary>
     public bool EntryQuiet(DateTimeOffset? now = null) { lock (_lock) return (now ?? DateTimeOffset.UtcNow) - _enteredAt < EntryDelay; }
@@ -44,8 +44,12 @@ public sealed class AutoWatch
     /// 어비스에서 어비스로 옮기면 "밖으로 나갔다 들어옴"이 없어 이전 방 파티원이 "안 보임"으로 남았다(2026-10-23): 맵이 바뀌면 처음부터 다시 쌓는다.
     /// 맵 이름이 비는 로딩 중에는 바뀐 것으로 보지 않는다.
     /// </summary>
+    /// <summary>던전·레이드에 막 들어왔다(화면 상단 바를 바로 갱신하게 알린다)</summary>
+    public event Action? Entered;
+
     public void SetInstance(bool inside, DateTimeOffset? now = null, string? space = null)
     {
+        var entered = false;
         lock (_lock)
         {
             var at = now ?? DateTimeOffset.UtcNow;
@@ -53,11 +57,12 @@ public sealed class AutoWatch
             _inInstance = inside; _instanceAt = at;
             var s = space?.Trim();
             if (!inside) { _space = null; return; }
-            if (!wasInside) _enteredAt = at;   // 막 들어왔다
+            if (!wasInside) { _enteredAt = at; entered = true; }   // 막 들어왔다
             if (string.IsNullOrEmpty(s)) return;
             if (_space != null && _space != s) { _tracker.Reset(); _enteredAt = at; }
             _space = s;
         }
+        if (entered) Entered?.Invoke();
     }
 
     public bool InInstance(DateTimeOffset? now = null)

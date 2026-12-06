@@ -129,6 +129,8 @@ export function useServerEvents() {
           const k = (data as { keys?: string[] })?.keys ?? [];
           if (k.includes('lan') || k.includes('settings')) void queryClient.invalidateQueries({ queryKey: keys.meta });
           if (k.includes('settings')) void queryClient.invalidateQueries({ queryKey: keys.settings });
+          if (k.includes('header')) void queryClient.invalidateQueries({ queryKey: keys.header });
+          if (k.includes('nearby')) void queryClient.invalidateQueries({ queryKey: keys.nearby });
           if (k.includes('profile')) { void queryClient.invalidateQueries({ queryKey: keys.header }); void queryClient.invalidateQueries({ queryKey: keys.characters }); }
           if (k.includes('accounts')) void queryClient.invalidateQueries({ queryKey: keys.characters });
           if (k.includes('rankings')) { void queryClient.invalidateQueries({ queryKey: keys.rankings }); void queryClient.invalidateQueries({ queryKey: keys.header }); void queryClient.invalidateQueries({ queryKey: keys.characters }); }

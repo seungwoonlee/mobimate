@@ -57,10 +57,9 @@ public class AutoWatchTests
         Assert.False(w.NeedsFast(T0));                                  // 밖: 읽지 않는다
         w.SetInstance(true, T0, "먼 바다의 바위 협곡");
         Assert.True(w.NeedsFast(T0.AddSeconds(1)));                     // 막 들어옴: 바로 1초 읽기
-        Assert.True(w.EntryQuiet(T0.AddSeconds(1)));                    // 처음 2초는 로딩이라 읽지 않는다
-        Assert.False(w.EntryQuiet(T0.AddSeconds(2)));
-        Assert.True(w.NeedsFast(T0.AddSeconds(41)));
-        Assert.False(w.NeedsFast(T0.AddSeconds(43)));                   // 그 뒤 40초가 지나면 평소 주기
+        Assert.False(w.EntryQuiet(T0.AddSeconds(1)));                   // 기다리지 않고 바로 읽는다(EntryDelay 0)
+        Assert.True(w.NeedsFast(T0.AddSeconds(39)));
+        Assert.False(w.NeedsFast(T0.AddSeconds(41)));                   // 그 뒤 40초가 지나면 평소 주기
         for (var t = 4; t <= 60; t += 4) w.SetInstance(true, T0.AddSeconds(t), "먼 바다의 바위 협곡");   // 감시 틱(4초)마다 같은 맵
         Assert.False(w.NeedsFast(T0.AddSeconds(61)));                   // 같은 맵을 계속 읽는 중이라 다시 켜지지 않는다
         w.SetInstance(true, T0.AddSeconds(64), "광기의 동굴");
