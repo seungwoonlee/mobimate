@@ -692,4 +692,14 @@ public class DeserterTests
         u.Observe(T0, true, new[] { Titled("마법사", true, "냉혈"), new WatchedPlayer("아이라|마법사|100|90000|냉혈", "아이라", "마법사", 100, 90000, "냉혈", true, 8), Titled("전사", true, "A", 4) });
         Assert.Empty(u.Suspects);
     }
+
+    [Fact]
+    public void Relative_AloneNeverShows_AndFrozenIsSlowerInRaids()
+    {
+        Assert.True(AutoSuspicionTracker.FrozenRaidScale > AutoSuspicionTracker.RaidScale);
+        // 정상 3명만 싸우는 동안은 어느 쪽에도 표시가 없다(상대 점수만으로는 켜지지 않는다)
+        var t = new AutoSuspicionTracker();
+        Run(t, T0, 120, Fighters);
+        Assert.Empty(t.Suspects);
+    }
 }

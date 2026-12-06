@@ -91,6 +91,8 @@ public sealed class AutoSuspicionTracker
     /// 레이드는 15% 둔하게(기준 시간 ×1.15), 어비스는 15% 예민하게(×0.85).
     /// </summary>
     public const double RaidScale = 1.15, SmallPartyScale = 0.85;
+    /// <summary>레이드(4명 초과)에서 한 자리 고정(Frozen)은 정상 플레이어도 오래 서서 싸워 오탐이 많았다(2026-12-06 카브락 5명 전원 오탐): 기준을 더 늘린다.</summary>
+    public const double FrozenRaidScale = 1.6;
     /// <summary>오토 이력 사전 짙기(옅게 시작)와, 이번 판에서도 의심 행동이 있을 때 더하는 짙기.</summary>
     public const double HistoryBase = 0.25, HistoryBoost = 0.3;
     /// <summary>"서버|직업|칭호"가 오토 이력에 있는가. 설정하지 않으면 이력을 쓰지 않는다.</summary>
@@ -444,16 +446,14 @@ public sealed class AutoSuspicionTracker
             foreach (var (reason, seconds, scale) in candidates)
             {
                 var count = TimeSpan.FromSeconds(seconds);
-                var i = IntensityOf(count, scale.Show * kScale, scale.Full * kScale);
+                var k = reason == AutoSuspicionReason.Frozen && kScale == RaidScale ? FrozenRaidScale : kScale;
+                var i = IntensityOf(count, scale.Show * k, scale.Full * k);
                 if (i <= 0) continue;
                 maxI = Math.Max(maxI, i);
                 if (best == null) best = new AutoSuspect(key, reason, count, t.Last, i);   // 후보는 확실한 순서로 늘어서 있다
             }
-            if (relative.TryGetValue(key, out var relI))
-            {
-                maxI = Math.Max(maxI, relI);
-                best ??= new AutoSuspect(key, AutoSuspicionReason.Relative, TimeSpan.Zero, t.Last, relI);   // 다른 이유가 없을 때만 이 이유로 보인다
-            }
+            // 상대 점수는 혼자서는 표시하지 않는다(2026-12-06 카브락: 정상 3명이 이것만으로 오탐). 다른 증상이 있을 때 짙기만 보탠다.
+            if (best != null && relative.TryGetValue(key, out var relI)) maxI = Math.Max(maxI, relI);
             if (best != null) best = best with { Intensity = maxI };
             // 의심 잔상: 걸렸던 사람은 조건이 풀려도 오래 표시를 남긴다(안 보임·탈주는 제외: 돌아오면 바로 풀린다)
             if (best != null && best.Reason is not (AutoSuspicionReason.Missing or AutoSuspicionReason.Deserter))
