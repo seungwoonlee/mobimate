@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useCharacter, useHomework, useInventory, useOverview } from '../api/queries';
+import { useCharacter, useHeader, useHomework, useInventory, useNearby, useOverview } from '../api/queries';
 import type { CutoffContent, Header, HomeworkCard, InvItem, Life, Nearby, Overview as OverviewData } from '../api/types';
 import { CardHead, Delta, Dialog, ErrorCard, Fresh, Gauge, Icon, JobIcon, LevelState, LinkCard, Pill, Ring, Skeleton } from '../components/ui';
 import { useLayout, useNow } from '../hooks/layout';
@@ -246,7 +246,11 @@ function WorksCard({ life, at }: { life: Life | null; at: number }) {
   );
 }
 
-function NearbyCard({ nearby }: { nearby: Nearby | null }) {
+function NearbyCard({ nearby: overviewNearby }: { nearby: Nearby | null }) {
+  // 레이드·어비스 안에서는 개요가 15~30초에 한 번만 갱신돼 파티가 한참 늦게 보였다: 이때만 파티 화면과 같은 자료(서버가 초마다 밀어 줌)를 쓴다
+  const watching = useHeader().data?.data.autoWatching === true;
+  const live = useNearby(watching).data?.data;
+  const nearby = watching && live ? live : overviewNearby;
   const p = nearby?.players ?? [];
   const shown = p.slice(0, 6);
   return (

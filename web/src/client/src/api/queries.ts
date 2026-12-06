@@ -40,9 +40,9 @@ export const useCharacterWallets = () => q<{ characters: CharWallets; storage: C
 export const useMissions = () => q<Missions>(keys.missions, '/api/missions');
 export const useLife = () => q<Life>(keys.life, '/api/life');
 /** 레이드·어비스 안(오토 의심 감시 중)이면 2초마다 새로 받는다: 그 밖에는 화면의 적응형 갱신(15~30초)에 맡긴다. 상단 바는 서버가 밀어 줘서 빨리 바뀌는데 파티만 한참 뒤에 갱신되던 것을 맞춘다. */
-export const useNearby = () => {
+export const useNearby = (enabled = true) => {
   const watching = useHeader().data?.data.autoWatching === true;
-  return q<Nearby>(keys.nearby, '/api/nearby', { refetchInterval: watching ? 2000 : false });
+  return q<Nearby>(keys.nearby, '/api/nearby', { enabled, refetchInterval: watching ? 2000 : false });
 };
 export const useCutoffs = () => q<Cutoffs>(keys.cutoffs, '/api/cutoffs');
 export const useCustomHomework = () => q<CustomHomework>(keys.customHomework, '/api/custom-homework');
