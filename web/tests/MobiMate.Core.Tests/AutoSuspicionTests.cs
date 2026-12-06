@@ -699,7 +699,8 @@ public class DeserterTests
         Assert.True(AutoSuspicionTracker.FrozenRaidScale > AutoSuspicionTracker.RaidScale);
         // 정상 3명만 싸우는 동안은 어느 쪽에도 표시가 없다(상대 점수만으로는 켜지지 않는다)
         var t = new AutoSuspicionTracker();
-        Run(t, T0, 120, Fighters);
+        for (var s = 0; s <= 120; s++)
+            t.Observe(T0.AddSeconds(s), true, new[] { Titled("전사", true, "A", 4 + s % 2), Titled("궁수", true, "B", 6 - s % 3 * 0.5), Titled("힐러", true, "C", 7 + s % 2) });
         Assert.Empty(t.Suspects);
     }
 }
