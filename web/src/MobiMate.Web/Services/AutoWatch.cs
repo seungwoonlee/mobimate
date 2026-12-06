@@ -20,7 +20,7 @@ public sealed class AutoWatch
     private DateTimeOffset _enteredAt = DateTimeOffset.MinValue;
 
     /// <summary>들어온 직후 이 시간 동안은 의심 조건이 없어도 1초마다 읽는다: 파티원이 로딩되는 대로 바로 잡고, 처음 보인 때(합류 시각)를 정확히 남긴다.</summary>
-    public static readonly TimeSpan EntryBurst = TimeSpan.FromSeconds(20);
+    public static readonly TimeSpan EntryBurst = TimeSpan.FromSeconds(40);   // 레이드 파티원은 입장 후 30초 가까이 늦게 보이기도 한다(2026-12-07 실측)
     /// <summary>들어온 직후 이 시간은 읽지 않는다: 로딩 중이라 거의 0명이다(경험칙 2초, 2026-12-07 승운 — 실제로 보며 조정). 이 뒤로 1초 읽기가 시작된다.</summary>
     public static readonly TimeSpan EntryDelay = TimeSpan.FromSeconds(2);
 

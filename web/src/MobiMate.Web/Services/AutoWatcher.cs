@@ -9,7 +9,7 @@ namespace MobiMate.Web.Services;
 /// 이 서비스가 그때부터 <b>1초마다</b> get_near_pcs를 읽어 초 단위로 센다. 조건이 풀리면 멈추고 다시 평소 주기로 돌아간다.
 /// 게임 CLI를 계속 두드리지 않으려는 목적이라 의심 조건이 없을 때는 아무것도 읽지 않는다.
 /// </summary>
-public sealed class AutoWatcher(GameQueries q, StatusMonitor status, MobiMateOptions options, AutoWatch auto, ILogger<AutoWatcher> log) : BackgroundService
+public sealed class AutoWatcher(GameQueries q, StatusMonitor status, MobiMateOptions options, AutoWatch auto, HomeworkWatcher homework, ILogger<AutoWatcher> log) : BackgroundService
 {
     public static readonly TimeSpan FastInterval = TimeSpan.FromSeconds(1);
 
@@ -32,8 +32,19 @@ public sealed class AutoWatcher(GameQueries q, StatusMonitor status, MobiMateOpt
         catch (OperationCanceledException) { }
     }
 
+    /// <summary>던전 밖에서 진입을 살피는 간격: 캐릭터 감시(4초, get_my_info·활동을 먼저 읽느라 로딩 중엔 더 걸린다)에만 맡기면 들어온 걸 늦게 알았다(2026-12-07 승운).</summary>
+    public static readonly TimeSpan EntryProbe = TimeSpan.FromSeconds(2);
+    private DateTimeOffset _probedAt = DateTimeOffset.MinValue;
+
     internal async Task TickAsync(DateTimeOffset now, CancellationToken ct)
     {
+        if (status.State == GameConnection.Connected && !auto.InInstance(now) && now - _probedAt >= EntryProbe)
+        {
+            _probedAt = now;
+            q.Invalidate("get_current_environment");
+            var e = await q.Get<EnvironmentInfo>("get_current_environment", ct);
+            if (e.Ok && homework.Service.Catalog.IsAutoWatchArea(e.Value?.GameSpaceDisplayName)) auto.SetInstance(true, now, e.Value?.GameSpaceDisplayName);
+        }
         if (!ShouldRead(status.State == GameConnection.Connected, auto.InInstance(now), auto.NeedsFast(now))) return;
         if (auto.EntryQuiet(now)) return;   // 들어온 직후 로딩 구간
         q.Invalidate("get_current_environment"); q.Invalidate("get_near_pcs");   // 캐시를 쓰지 않고 새로 읽는다
