@@ -53,9 +53,10 @@ public class AutoSuspicionTests
             seen[s] = Of(t, "마법사")?.Intensity ?? 0;
         }
         Assert.Equal(0, seen[4]);                                     // 5초 전: 속으로만 관찰
-        Assert.InRange(seen[5], 0.1, 0.2);                            // 전원 전투 중인데 혼자 안 함: 5초에 의심(2026-10-25 승운: 10초에서 5초로)
-        Assert.True(seen[7] > seen[5]);
-        Assert.Equal(1.0, seen[8]);                                   // 8초면 가장 짙다(오토 확정으로 보인다)
+        Assert.Equal(0, seen[5]);                                     // 5초×1.15=5.75초부터 켜진다: 이 장면은 한 번에 4명이 보여 레이드 크기(12-06 승운: 레이드는 15% 둔하게)
+        Assert.InRange(seen[6], 0.1, 0.3);                            // 전원 전투 중인데 혼자 안 함: 의심(2026-10-25 승운: 10초에서 5초로)
+        Assert.True(seen[8] > seen[6]);
+        Assert.Equal(1.0, seen[10]);                                  // 8초×1.15=9.2초면 가장 짙다(오토 확정으로 보인다)
         Assert.Equal(AutoSuspicionReason.Idle, Of(t, "마법사")!.Reason);
     }
 
@@ -69,10 +70,10 @@ public class AutoSuspicionTests
             t.Observe(T0.AddSeconds(s), true, Mostly(s).Append(P("마법사", false, 9 + (s % 4) * 0.7)).ToList());
             seen[s] = Of(t, "마법사")?.Intensity ?? 0;
         }
-        Assert.Equal(0, seen[9]);                                     // 9초: 카운터만 쌓인 상태
-        Assert.InRange(seen[10], 0.1, 0.2);                           // 10초에 옅게 켜진다(2026-10-25 승운: 30초에서 10초로)
-        Assert.True(seen[40] > seen[10] && seen[60] > seen[40]);      // 점점 짙어진다
-        Assert.Equal(1.0, seen[100]);                                 // 75초에 만점
+        Assert.Equal(0, seen[11]);                                    // 11초: 카운터만 쌓인 상태
+        Assert.InRange(seen[12], 0.1, 0.3);                           // 10초×1.15=11.5초부터 옅게 켜진다(2026-10-25 승운: 30초에서 10초로, 12-06 레이드 크기는 15% 둔하게)
+        Assert.True(seen[40] > seen[12] && seen[60] > seen[40]);      // 점점 짙어진다
+        Assert.Equal(1.0, seen[100]);                                 // 75초×1.15=약 86초에 만점
     }
 
     // ───── 2026-10-24 모델: 처음부터 모두 의심, 사람다운 행동이 보이면 무활동 시계를 0으로 ─────
@@ -305,8 +306,8 @@ public class AutoSuspicionTests
         var seen = new Dictionary<int, double>();
         for (var s = 1; s <= 200; s++) { t.Observe(end.AddSeconds(s), true, Fighters(20 + s)); seen[s] = Of(t, "도적")?.Intensity ?? 0; }
         Assert.Equal(0, seen[5]);                                                           // 안 보인 지 얼마 안 됨
-        Assert.True(seen[30] > 0);                                                          // 기준(탈주 10초·안 보임 22초)을 넘으면 켜진다
-        Assert.True(seen[60] >= seen[30]);
+        Assert.True(seen[45] > 0);                                                          // 기준(탈주 10초·안 보임 33초, 이 장면은 레이드 크기라 ×1.15)을 넘으면 켜진다
+        Assert.True(seen[60] >= seen[45]);
         Assert.Equal(1.0, seen[200]);
         Assert.True(Of(t, "도적")!.Reason is AutoSuspicionReason.Missing or AutoSuspicionReason.Deserter);   // 4인 이하 파티가 싸우는 중이면 탈주(2026-10-25), 아니면 안 보임
 
@@ -627,7 +628,7 @@ public class DeserterTests
     public void AMemberWhoLeavesWhileThePartyFights_IsADeserterAfterTwelveSeconds()
     {
         var names = new[] { "A", "B", "C" };   // 나 포함 4인 파티
-        Assert.DoesNotContain(Run(40 + 8, 40, names).Suspects, x => x.Reason == AutoSuspicionReason.Deserter);   // 아직 8초
+        Assert.DoesNotContain(Run(40 + 6, 40, names).Suspects, x => x.Reason == AutoSuspicionReason.Deserter);   // 아직 6초(탈주 10초×어비스 0.85=8.5초부터)
         var s = Run(40 + 40, 40, names).Suspects.FirstOrDefault(x => x.Player.Job == "A");
         Assert.NotNull(s);
         Assert.Equal(AutoSuspicionReason.Deserter, s!.Reason);

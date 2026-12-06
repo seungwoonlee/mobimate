@@ -70,12 +70,19 @@ public sealed class AutoSuspicionTracker
     /// 가장 늦은 사람이 2등보다 LateGap초 이상 늦으면 "늦게 합류" 한 번. 한 자리 최장(RelStayWindow초 안)이 2등의 RelStayRatio배 이상이고 RelStayMin초 이상이면 두드러짐.</summary>
     public const double QuietBeforeOnset = 8, OnsetWindow = 30, LateGap = 1, RelStayWindow = 120, RelStayMin = 8, RelStayRatio = 1.1, RelShow = 0.1, RelAloneShow = 0.2;
     public const int OnsetMinPlayers = 3;
-    public static readonly (TimeSpan Show, TimeSpan Full) FarScale = (TimeSpan.FromSeconds(22), TimeSpan.FromSeconds(90));
-    public static readonly (TimeSpan Show, TimeSpan Full) MissingScale = (TimeSpan.FromSeconds(22), TimeSpan.FromSeconds(90));
+    // 2026-12-06 승운: 감지 범위가 생각보다 좁아 지금 안 보여도 곧 보일 수 있다 → 멀리·안 보임은 기준을 1.5배로 늘렸다(22→33초, 90→135초). 돌아오면 바로 풀리는 것은 그대로.
+    public static readonly (TimeSpan Show, TimeSpan Full) FarScale = (TimeSpan.FromSeconds(33), TimeSpan.FromSeconds(135));
+    public static readonly (TimeSpan Show, TimeSpan Full) MissingScale = (TimeSpan.FromSeconds(33), TimeSpan.FromSeconds(135));
     /// <summary>탈주 기준: 4인 파티(한 번에 보이는 다른 사람이 DeserterMaxOthers명 이하)에서 다른 사람이 FightRecent초 안에 싸운 동안 DeserterMinSeen초 이상 함께 있던 사람이 안 보인 시간.
     /// 기록(2026-10-25 광기의 동굴): 빙결술사가 중간에 나가 안 보임 147초로 잡혔다. 파티가 싸우는 중에만 센다(판이 끝나 다 같이 나가는 것은 탈주가 아니다).</summary>
     public static readonly (TimeSpan Show, TimeSpan Full) DeserterScale = (TimeSpan.FromSeconds(10), TimeSpan.FromSeconds(15));
     public const int DeserterMaxOthers = 3;
+    /// <summary>
+    /// 콘텐츠별 민감도(2026-12-06 승운 "느낌상 레이드는 오토가 아닌데 심하게 잡고, 어비스는 오토인데 못 잡는다"): 표시·만점 기준 시간에 곱한다.
+    /// 최근 60초 안에 한 번에 보인 사람이 <see cref="DeserterMaxOthers"/>명 이하면 어비스(4인 파티), 넘으면 레이드로 본다.
+    /// 레이드는 15% 둔하게(기준 시간 ×1.15), 어비스는 15% 예민하게(×0.85).
+    /// </summary>
+    public const double RaidScale = 1.15, SmallPartyScale = 0.85;
     /// <summary>의심 잔상(2026-10-25 승운): 한 번 걸린 사람은 조건이 풀려도(전투를 시작해도) 쉽게 풀어 주지 않는다. 검술사 오토가 5초 만에, 암흑술사 오토가 확정(짙기 1.0) 뒤 120초 만에 풀린 일이 있어
     /// 풀리는 조건을 엄격하게 했다: 한 번 걸리면 LingerSeconds(15분) 동안 표시를 남기고 짙기는 최고점의 40%까지만 서서히 줄인다(바닥 LingerFloor).
     /// 확정(짙기 1.0)까지 갔던 사람은 바닥을 LingerConfirmedFloor(매우 유력)로 둔다. 풀리는 길은 화면을 직접 만져야 바뀌는 상태 변화(로브·후드·무기 숨김·연주·옷)가 보일 때와 던전을 나갈 때뿐이다.
@@ -399,6 +406,7 @@ public sealed class AutoSuspicionTracker
         }
 
         // 4) 표시 기준을 넘은 증상 중 가장 짙은 것 하나
+        var kScale = _recentCounts.Count > 0 && _recentCounts.Max(c => c.Count) > DeserterMaxOthers ? RaidScale : SmallPartyScale;
         var suspects = new List<AutoSuspect>();
         foreach (var (key, t) in _tracks)
         {
@@ -419,7 +427,7 @@ public sealed class AutoSuspicionTracker
             foreach (var (reason, seconds, scale) in candidates)
             {
                 var count = TimeSpan.FromSeconds(seconds);
-                var i = IntensityOf(count, scale.Show, scale.Full);
+                var i = IntensityOf(count, scale.Show * kScale, scale.Full * kScale);
                 if (i <= 0) continue;
                 maxI = Math.Max(maxI, i);
                 if (best == null) best = new AutoSuspect(key, reason, count, t.Last, i);   // 후보는 확실한 순서로 늘어서 있다
