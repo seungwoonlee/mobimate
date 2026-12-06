@@ -23,7 +23,7 @@ export const jobIconName = (job: string | null | undefined) => `job-${jobKind(jo
 /**
  * 직업별 이미지: 넥슨 메인 페이지 클래스 카드의 상반신 그림(2026-10-24 교체). 모든 직업이 같은 비율·같은 배율이라 크기가 들쭉날쭉하지 않다.
  * 이미지는 서버가 첫 실행 때 내려받아 둔 것이고, 없으면 SVG 아이콘으로 대신한다.
- * 이름 → 이미지 id (서버 ClassImages.Known과 같은 id). 공백은 무시하고 비교한다. 견습 클래스는 그림이 없어 SVG 아이콘으로 보인다.
+ * 이름 → 이미지 id (서버 ClassImages.Known과 같은 id). 공백은 무시하고 비교한다. 견습 클래스는 그림이 없어 기본 클래스 그림을 대신 쓴다.
  */
 const CLASS_IMAGE_BY_NAME: Record<string, string> = {
   '기사': 'warrior_2', '전사': 'warrior_3', '대검전사': 'warrior_4', '검술사': 'warrior_5',
@@ -37,7 +37,12 @@ const norm = (s: string) => s.replace(/\s+/g, '');
 const IMAGE_ID = new Map(Object.entries(CLASS_IMAGE_BY_NAME).map(([k, v]) => [norm(k), v]));
 
 /** 직업 이름의 이미지 id. 모르는 직업이면 null */
-export const classImageId = (job: string | null | undefined): string | null => (job ? IMAGE_ID.get(norm(job)) ?? null : null);
+export const classImageId = (job: string | null | undefined): string | null => {
+  if (!job) return null;
+  const n = norm(job);
+  // 견습전사·견습궁수 같은 견습 클래스는 그림이 없어서 기본 클래스(전사·궁수…) 그림을 쓴다
+  return IMAGE_ID.get(n) ?? (n.startsWith('견습') ? IMAGE_ID.get(n.slice(2)) ?? null : null);
+};
 
 /** 카드 그림(가로로 긴 932×378)의 인물이 있는 부분을 정사각형 칸에 맞춰 보여 주는 배경 스타일. */
 export const figureStyle = (id: string) => ({ backgroundImage: `url(/api/class-image/${id}?v=main)` });

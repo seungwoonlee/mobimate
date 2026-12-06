@@ -35,8 +35,17 @@ describe('직업별 이미지', () => {
     expect(classImageId('격투가')).toBe('thief_3');
     expect(classImageId('대검전사')).toBe('warrior_4');
     expect(classImageId('음유시인')).toBe('bard_2');
-    expect(classImageId('견습전사')).toBeNull();   // 견습 클래스는 그림이 없다(숙제가 의미 없는 단계)
     expect(classImageId(' 화염술사 ')).toBe('mage_4');
+  });
+
+  it('견습 클래스는 기본 클래스 그림을 쓴다', () => {
+    expect(classImageId('견습전사')).toBe('warrior_3');
+    expect(classImageId('견습 궁수')).toBe('archer_2');
+    expect(classImageId('견습힐러')).toBe('healer_3');
+    expect(classImageId('견습마법사')).toBe('mage_3');
+    expect(classImageId('견습도적')).toBe('thief_2');
+    expect(classImageId('견습음유시인')).toBe('bard_2');
+    expect(classImageId('견습')).toBeNull();
   });
 
   it('모르는 직업·값 없음은 null (SVG 아이콘으로 대신)', () => {
