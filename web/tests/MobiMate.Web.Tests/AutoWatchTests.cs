@@ -65,4 +65,16 @@ public class AutoWatchTests
         w.SetInstance(true, T0.AddSeconds(64), "광기의 동굴");
         Assert.True(w.NeedsFast(T0.AddSeconds(65)));                    // 맵이 바뀌면 다시 들어온 것
     }
+
+    [Fact]
+    public void EmptyListsRightAfterEntering_DoNotMakeLaterArrivalsSuspicious()
+    {
+        // 게임이 입장 뒤 10초 가까이 주변 0명을 돌려주는 일이 있다(2026-12-07 에이렐 레이드): 그 뒤 나타난 사람을 의심하면 안 된다
+        var w = new AutoWatch();
+        for (var s = 0; s < 12; s++) { w.SetInstance(true, T0.AddSeconds(s), "먼 바다의 춤추는 바람"); w.Observe(T0.AddSeconds(s), true, new List<NearPcItem>()); }
+        Assert.Empty(w.Suspects());
+        var party = new[] { ("전사", 100000L), ("궁수", 110000L), ("힐러", 90000L) };
+        for (var s = 12; s <= 60; s++) { w.SetInstance(true, T0.AddSeconds(s), "먼 바다의 춤추는 바람"); w.Observe(T0.AddSeconds(s), true, Party(s, party)); }
+        Assert.Empty(w.Suspects());
+    }
 }
