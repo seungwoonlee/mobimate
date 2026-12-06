@@ -9,6 +9,8 @@ public sealed record GatherRequest(string? DisplayName, int? Count);
 public sealed record GatherQueueRequest(List<GatherRequest>? Items);
 public sealed record CollectRequest(string? DisplayName);
 /// <summary>CharacterKey가 없으면 지금 접속한 캐릭터. 있으면 알려진 다른 캐릭터의 숙제를 수동으로 고친다(숙제 화면의 캐릭터별 칸).</summary>
+public sealed record CustomColumnRequest(string? Title);
+public sealed record CustomCheckRequest(string? CharacterKey, string? Id, bool On);
 public sealed record HomeworkSetRequest(bool? Completed, int? Count, string? CharacterKey = null);
 public sealed record HomeworkResetRequest(string? Scope);
 public sealed record NicknameRequest(string? Nickname);
@@ -44,6 +46,7 @@ public static class GameEndpoints
         api.MapGet("/character", (GameViews v, CancellationToken ct) => Respond(v.CharacterAsync(ct)));
         api.MapGet("/inventory", (GameViews v, CancellationToken ct) => Respond(v.InventoryAsync(ct)));
         api.MapGet("/currencies", (GameViews v, CancellationToken ct) => Respond(v.CurrenciesAsync(ct)));
+        api.MapGet("/currencies/by-character", (GameViews v) => ApiResults.Ok(v.CharacterWallets()));
         api.MapGet("/missions", (GameViews v, CancellationToken ct) => Respond(v.MissionsAsync(ct)));
         api.MapGet("/life", (GameViews v, CancellationToken ct) => Respond(v.LifeAsync(ct)));
         api.MapGet("/nearby", (GameViews v, CancellationToken ct) => Respond(v.NearbyAsync(ct)));
@@ -239,6 +242,13 @@ public static class GameEndpoints
         });
 
         // ── 숙제 (FR-HW) ──
+        // 숙제 탭의 사용자지정 칸(웹앱 전용): 칸 목록·이름은 공통, 켜짐은 캐릭터별
+        api.MapGet("/custom-homework", (CustomHomeworkStore c) => ApiResults.Ok(c.Snapshot()));
+        api.MapPost("/custom-homework/columns", (CustomHomeworkStore c) => c.Add() ? ApiResults.Ok(c.Snapshot()) : ApiResults.Error(400, "VALIDATION", $"사용자지정은 {CustomHomeworkStore.MaxColumns}개까지 만들 수 있습니다."));
+        api.MapPut("/custom-homework/columns/{id}", (string id, CustomColumnRequest req, CustomHomeworkStore c) => c.Rename(id, req.Title ?? "") ? ApiResults.Ok(c.Snapshot()) : ApiResults.Error(400, "VALIDATION", "이름이 비었거나 없는 칸입니다."));
+        api.MapDelete("/custom-homework/columns/{id}", (string id, CustomHomeworkStore c) => c.Remove(id) ? ApiResults.Ok(c.Snapshot()) : ApiResults.Error(400, "VALIDATION", "마지막 한 칸은 지울 수 없습니다."));
+        api.MapPut("/custom-homework/checks", (CustomCheckRequest req, CustomHomeworkStore c) => c.Set(req.CharacterKey ?? "", req.Id ?? "", req.On) ? ApiResults.Ok(c.Snapshot()) : ApiResults.Error(400, "VALIDATION", "캐릭터나 칸을 찾을 수 없습니다."));
+
         api.MapGet("/homework", async (string? category, GameViews v, HomeworkWatcher hw, GameStateCache state, CancellationToken ct) =>
         {
             // 헤더를 새로 고쳐 두면 수동 체크(PUT)·초기화가 지금 캐릭터를 쓴다. 판정 키는 관측 묶음의 캐릭터로 정한다.

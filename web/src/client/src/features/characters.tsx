@@ -284,6 +284,7 @@ function CharacterCardView({ c, now }: { c: CharacterCard; now: number }) {
           <span className="cc-right">
             <span className="coins"><CoinChip label="은동전" c={c.silver} /><CoinChip label="마족공물" c={c.tribute} /></span>
             <span className="cc-gold" title="골드"><Icon name="coins" size={14} /><b className="num gold-text">{fmt(c.gold)}</b> G</span>
+            {c.weight && <span className={`cc-wt small ${c.weight.level === 'danger' ? 'danger-text' : c.weight.level === 'warn' ? 'warn-text' : 'faint'}`} title="가방 무게">{c.weight.current}/{c.weight.max} <b className="num">{c.weight.pct}%</b></span>}
           </span>
         }
       />

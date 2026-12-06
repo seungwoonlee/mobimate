@@ -4,7 +4,7 @@ import { queryClient } from './queryClient';
 import { isOffline, useUi } from '../state/ui';
 import { runExclusive } from './busy';
 import { STEP_GOALS, VALUE_UNITS, MAX_VALUE } from './homeworkSteps';
-import type { Characters, Envelope, HomeworkBoard, Inventory, Life } from '../api/types';
+import type { Characters, CustomHomework, Envelope, HomeworkBoard, Inventory, Life } from '../api/types';
 
 const toast = (m: string, l?: 'ok' | 'warn' | 'danger' | 'info') => useUi.getState().toast(m, l);
 
@@ -241,4 +241,23 @@ export async function setStockTarget(name: string, target: number): Promise<void
   } catch (e) {
     toast(`목표를 저장하지 못했습니다: ${msg(e)}`, 'warn');
   }
+}
+
+/** 숙제 탭 사용자지정 칸: 서버가 돌려준 최신 목록으로 바로 바꿔 보인다 */
+async function customCall(run: () => Promise<{ data: CustomHomework }>, fail: string) {
+  if (blockedOffline()) return;
+  try {
+    queryClient.setQueryData(keys.customHomework, await run().then(r => ({ data: r.data, fetchedAt: new Date().toISOString() })));
+  } catch (e) {
+    toast(`${fail}: ${msg(e)}`, 'warn');
+    void queryClient.invalidateQueries({ queryKey: keys.customHomework });
+  }
+}
+export const addCustomColumn = () => customCall(() => api.post<CustomHomework>('/api/custom-homework/columns'), '추가하지 못했습니다');
+export const renameCustomColumn = (id: string, title: string) => customCall(() => api.put<CustomHomework>(`/api/custom-homework/columns/${id}`, { title }), '이름을 바꾸지 못했습니다');
+export const removeCustomColumn = (id: string) => customCall(() => api.del<CustomHomework>(`/api/custom-homework/columns/${id}`), '지우지 못했습니다');
+export function setCustomCheck(characterKey: string, id: string, on: boolean) {
+  // 낙관적 갱신: 켜짐을 바로 보이고, 실패하면 다시 읽는다
+  queryClient.setQueryData<Envelope<CustomHomework>>(keys.customHomework, old => old && ({ ...old, data: { ...old.data, checks: { ...old.data.checks, [characterKey]: [...(old.data.checks[characterKey] ?? []).filter(x => x !== id), ...(on ? [id] : [])] } } }));
+  return customCall(() => api.put<CustomHomework>('/api/custom-homework/checks', { characterKey, id, on }), '저장하지 못했습니다');
 }

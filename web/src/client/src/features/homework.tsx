@@ -1,9 +1,9 @@
 import { useRef, useState, type CSSProperties, type MouseEvent } from 'react';
-import { useCharacters, useHomework } from '../api/queries';
-import type { AccountGroup, CharacterCard, HomeworkAuto } from '../api/types';
+import { useCharacters, useCustomHomework, useHomework } from '../api/queries';
+import type { AccountGroup, CharacterCard, CustomHomework, HomeworkAuto } from '../api/types';
 import { Dialog, ErrorCard, Fresh, Icon, JobIcon, Pill, Skeleton, Tip } from '../components/ui';
 import { useNow } from '../hooks/layout';
-import { resetDrillAll, setHomework } from '../lib/actions';
+import { addCustomColumn, removeCustomColumn, renameCustomColumn, resetDrillAll, setCustomCheck, setHomework } from '../lib/actions';
 import { entryShort, MAX_VALUE, nextStep, prevStep, SEASON_IDS, SEASON_NOTE, STEP_GOALS, STEP_UNITS, stepOf, VALUE_UNITS } from '../lib/homeworkSteps';
 import { until } from '../lib/format';
 import { charName } from './characters';
@@ -81,6 +81,8 @@ export function HomeworkView() {
   const hw = useHomework();
   const now = useNow(30_000);
   const [bossFor, setBossFor] = useState<CharacterCard | null>(null);
+  const custom = useCustomHomework().data?.data ?? { columns: [], checks: {} };
+  const [renaming, setRenaming] = useState<{ id: string; title: string } | null>(null);
 
   const accounts: AccountGroup[] = q.data ? [...q.data.data.accounts].sort((a, b) => Number(b.hasCurrent) - Number(a.hasCurrent)) : [];
   const total = accounts.reduce((n, a) => n + a.members.length, 0);
@@ -102,16 +104,26 @@ export function HomeworkView() {
       ) : (
         <>
           <section className="card hw-table" aria-label="캐릭터별 숙제">
-            <div className="hw-all" style={{ '--hwcols': orderedCells(cellsOf(accounts[0].members[0])).length } as CSSProperties}>
+            <div className="hw-all" style={{ '--hwcols': orderedCells(cellsOf(accounts[0].members[0])).length + custom.columns.length + 1 } as CSSProperties}>
               <div className="hw-row hw-head">
                 <span>캐릭터</span>
                 {orderedCells(cellsOf(accounts[0].members[0])).map(x => <span key={x.key}>{x.label}</span>)}
+                {custom.columns.map(col => (
+                  <span key={col.id}><button type="button" className="hw-custom-title" title="눌러서 이름 바꾸기" onClick={() => setRenaming(col)}>{col.title}</button></span>
+                ))}
+                <span><button type="button" className="hw-custom-add" aria-label="사용자지정 칸 추가" title="사용자지정 칸 추가" onClick={() => void addCustomColumn()}>＋</button></span>
               </div>
-              {accounts.map(a => <AccountBoard key={a.id} a={a} onBoss={setBossFor} showName={accounts.length > 1} />)}
+              {accounts.map(a => <AccountBoard key={a.id} a={a} onBoss={setBossFor} showName={accounts.length > 1} custom={custom} />)}
             </div>
+            <p className="hw-custom-manage small" aria-label="사용자지정 관리">
+              <span className="muted">사용자지정</span>
+              {custom.columns.map(col => <button key={col.id} type="button" className="btn" title="눌러서 이름 바꾸기" onClick={() => setRenaming(col)}>{col.title}</button>)}
+              <button type="button" className="btn" onClick={() => void addCustomColumn()}>＋ 추가</button>
+            </p>
           </section>
           <p className="faint small m0">
             칸을 누르면 <b>미완료 ↔ 완료</b>가 바뀝니다(수동 체크).<br />
+            <b>사용자지정</b> 칸은 내가 정하는 숙제입니다. 머리글을 누르면 이름을 바꾸고, ＋로 칸을 더합니다. 누르면 켜짐/꺼짐이 바뀌고, <b>매주 월요일 06시</b>에 모두 꺼집니다{custom.nextResetUtc && <> (리셋까지 {until(custom.nextResetUtc, now)})</>}.<br />
             횟수 칸(소환의 결계 7단계, 검은 구멍 14회, 나이트메어 드릴 30구역)은 누를 때마다 <b>0 → 1 → 2 → … → 완료 → 0</b>으로 돕니다. 한 단계 뒤로는 Shift+클릭이나 우클릭입니다.<br />
             드릴 랭킹 칸은 처음엔 <b>-</b>이고, 누르면 순위를 직접 입력합니다(Enter나 다른 곳을 누르면 저장, 비우면 다시 -).<br />
             <b>나이트메어 드릴·드릴 랭킹</b>은 <b>{SEASON_NOTE}</b>입니다. 주간 리셋으로 지우지 않으니 시즌이 바뀌면 <DrillResetButton />로 모든 캐릭터를 한 번에 지울 수 있습니다.<br />
@@ -121,11 +133,12 @@ export function HomeworkView() {
         </>
       )}
       {bossFor && <BossDialog c={bossFor} onClose={() => setBossFor(null)} />}
+      {renaming && <CustomTitleDialog col={renaming} canRemove={custom.columns.length > 1} onClose={() => setRenaming(null)} />}
     </>
   );
 }
 
-function AccountBoard({ a, onBoss, showName }: { a: AccountGroup; onBoss: (c: CharacterCard) => void; showName: boolean }) {
+function AccountBoard({ a, onBoss, showName, custom }: { a: AccountGroup; onBoss: (c: CharacterCard) => void; showName: boolean; custom: CustomHomework }) {
   const left = a.members.reduce((n, m) => n + cellsOf(m).filter(c => c.unit == null && c.state !== 'done' && c.state !== 'locked').length, 0);
   return (
     <section className="hw-acct" aria-label={`${a.name} 계정 숙제`}>
@@ -136,7 +149,7 @@ function AccountBoard({ a, onBoss, showName }: { a: AccountGroup; onBoss: (c: Ch
         </div>
       )}
       <div className="hw-rows">
-        {a.members.map(m => <CharacterRow key={m.key} c={m} onBoss={onBoss} />)}
+        {a.members.map(m => <CharacterRow key={m.key} c={m} onBoss={onBoss} custom={custom} />)}
       </div>
     </section>
   );
@@ -147,7 +160,7 @@ function orderedCells(cells: Cell[]): Cell[] {
   return [...HW_GROUPS.flatMap(g => cells.filter(x => g.cells.some(y => y.id === x.key))), ...cells.filter(x => x.boss)];
 }
 
-function CharacterRow({ c, onBoss }: { c: CharacterCard; onBoss: (c: CharacterCard) => void }) {
+function CharacterRow({ c, onBoss, custom }: { c: CharacterCard; onBoss: (c: CharacterCard) => void; custom: CustomHomework }) {
   const cells = cellsOf(c);
   const counted = cells.filter(x => x.unit == null && x.state !== 'locked');   // 수치 입력 칸(랭킹)은 완료 수에 넣지 않는다
   const done = counted.filter(x => x.state === 'done').length;
@@ -165,6 +178,16 @@ function CharacterRow({ c, onBoss }: { c: CharacterCard; onBoss: (c: CharacterCa
       </div>
       <div className="hw-cells">
         {orderedCells(cells).map(x => <CellView key={x.key} x={x} c={c} onBoss={onBoss} />)}
+        {custom.columns.map(col => {
+          const on = custom.checks[c.key]?.includes(col.id) ?? false;
+          return (
+            <button key={col.id} type="button" className={`hw-cell ${on ? 'done' : 'unknown'} btn-cell`} aria-pressed={on} aria-label={`${col.title} ${on ? '켜짐' : '꺼짐'} — 눌러서 ${on ? '끄기' : '켜기'}`} onClick={() => void setCustomCheck(c.key, col.id, !on)}>
+              <span className="hw-cell-name">{col.title}</span>
+              <span className="hw-cell-state">{on ? <><Icon name="check" size={13} /> 켜짐</> : '○ 꺼짐'}</span>
+            </button>
+          );
+        })}
+        <span className="hw-add-spacer" aria-hidden="true" />
       </div>
     </div>
   );
@@ -204,6 +227,24 @@ function CellView({ x, c, onBoss }: { x: Cell; c: CharacterCard; onBoss: (c: Cha
       <span className="hw-cell-name">{x.label}</span>
       <span className="hw-cell-state">{done ? <Icon name="check" size={13} /> : x.state === 'todo' ? '○' : '·'} {x.note && done ? x.note : text}</span>
     </button>
+  );
+}
+
+/** 사용자지정 칸 이름 바꾸기(와 지우기) */
+function CustomTitleDialog({ col, canRemove, onClose }: { col: { id: string; title: string }; canRemove: boolean; onClose: () => void }) {
+  const [title, setTitle] = useState(col.title);
+  const save = () => { if (title.trim()) void renameCustomColumn(col.id, title); onClose(); };
+  return (
+    <Dialog title="사용자지정 이름" onClose={onClose}
+      actions={<>
+        {canRemove && <button type="button" className="btn danger" onClick={() => { void removeCustomColumn(col.id); onClose(); }}>이 칸 지우기</button>}
+        <button type="button" className="btn" onClick={onClose}>취소</button>
+        <button type="button" className="btn primary" onClick={save} disabled={!title.trim()}>저장</button>
+      </>}>
+      <input type="text" className="hw-custom-input" autoFocus maxLength={12} value={title} aria-label="사용자지정 이름" onChange={e => setTitle(e.target.value)}
+        onKeyDown={e => { if (e.key === 'Enter') save(); }} />
+      <p className="small muted m0">모든 캐릭터에 같은 이름으로 보입니다(최대 12자). 지우면 켜 둔 기록도 함께 지워집니다.</p>
+    </Dialog>
   );
 }
 

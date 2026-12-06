@@ -5,14 +5,14 @@ public sealed record SharedCurrencyView(string Name, string Label, string? Sub, 
 
 /// <summary>
 /// 계정 공통 재화 (승운 확인 2026-11-13, 게임 "보유한 재화" 화면의 [서버] 표시와 같다):
-/// M캐시·데카·길드 토큰·패키지 포인트·캐시샵 포인트·환생석·웨카. 캐릭터마다 다른 재화(골드·은동전·정령의 날개 …)는 넣지 않는다.
+/// M캐시·데카·길드 토큰·패키지 포인트·캐시샵 포인트·환생석·웨카·에린의 정수(2026-11-30 추가). 캐릭터마다 다른 재화(골드·은동전·정령의 날개 …)는 넣지 않는다.
 /// 클래스 마스터 메달처럼 공유 창고에 모아 둔 탓에 같아 보이는 것도 넣지 않는다.
 /// <see cref="Order"/>가 곧 화면에 보이는 우선순위다(좁으면 뒤쪽이 잘린다).
 /// </summary>
 public static class SharedCurrencies
 {
     /// <summary>우선순위(앞이 먼저 보인다): 승운이 정한 순서(2026-11-13)</summary>
-    public static readonly string[] Order = { "M캐시", "데카", "길드 토큰", "패키지 포인트", "캐시샵 포인트", "환생석", "웨카" };
+    public static readonly string[] Order = { "M캐시", "데카", "길드 토큰", "패키지 포인트", "캐시샵 포인트", "환생석", "웨카", "에린의 정수" };
 
     private const string Package = "패키지 포인트";
 

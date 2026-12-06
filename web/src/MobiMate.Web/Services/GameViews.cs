@@ -9,7 +9,7 @@ namespace MobiMate.Web.Services;
 /// 헤더를 읽을 때마다 GameStateCache·SnapshotManager(세션 변화량)를 갱신하고 SSE "header"로 다른 기기에도 알린다.
 /// </summary>
 public sealed class GameViews(GameQueries q, GameStateCache state, SnapshotManager snapshots, SseHub hub, CutoffCatalog cutoffs,
-    FavoritesStore favorites, AccountStore accounts, HomeworkService homework, WorkCategoryCatalog workKinds, CombatScoreGuard guard, MobiMateOptions options, IHostApplicationLifetime life, ILogger<GameViews> log, RankingService rankings, AutoWatch autoWatch, AccountWalletStore wallet, CoinPhaseStore coinPhase)
+    FavoritesStore favorites, AccountStore accounts, HomeworkService homework, WorkCategoryCatalog workKinds, CombatScoreGuard guard, MobiMateOptions options, IHostApplicationLifetime life, ILogger<GameViews> log, RankingService rankings, AutoWatch autoWatch, AccountWalletStore wallet, CharacterWalletStore charWallet, CoinPhaseStore coinPhase)
 {
     private readonly ConcurrentDictionary<string, Dictionary<string, int>> _bagBaselines = new(StringComparer.OrdinalIgnoreCase);
     private readonly ConcurrentDictionary<string, byte> _unclassifiedWorks = new();   // 분류표에 없는 가공품은 한 번만 기록한다 (FR-DT-20)
@@ -143,6 +143,7 @@ public sealed class GameViews(GameQueries q, GameStateCache state, SnapshotManag
             state.ClearPerCharacter();
         }
         state.UpdateHeader(ch.Value, act.Value, env.Value);
+        if (state.CurrentKey != null && state.CurrentKey != key) CaptureLoginBaseline(key);   // 접속 직후 몇 분은 게임이 은동전·마족 공물을 덜 알려 준다: 접속 전 기록을 기준으로 남긴다
         state.SetCurrentKey(key);
         if (!switched && IsMixedRead(key))
         {
@@ -156,6 +157,32 @@ public sealed class GameViews(GameQueries q, GameStateCache state, SnapshotManag
         var dto = BuildHeader(ch.Value!, key, act.Value, env.Value, delta);
         hub.Broadcast("header", dto);
         return new CliData<object>(dto, null, ch.FetchedAt);
+    }
+
+    /// <summary>접속 직후의 은동전·마족 공물 기준: 접속 시각과 접속 전 마지막 기록(보유량·본 시각)</summary>
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<string, (DateTime Since, long Silver, long Tribute, DateTime LastSeenUtc)> _login = new();
+    /// <summary>게임은 접속 후 몇 분 동안(관찰: 최대 약 3분) 오프라인 충전분이 아직 반영되지 않은 은동전·마족 공물을 준다. 이 시간 동안은 예상값이 더 크면 그것을 쓴다.</summary>
+    private static readonly TimeSpan LoginGrace = TimeSpan.FromMinutes(10);
+
+    private void CaptureLoginBaseline(string key)
+    {
+        var p = snapshots.GetAllProfiles().FirstOrDefault(x => x.CharacterKey == key);
+        if (p?.History.LastOrDefault() is not { } last) { _login.TryRemove(key, out _); return; }
+        _login[key] = (DateTime.UtcNow, last.SilverCoin, last.DemonTribute, p.LastSeen.ToUniversalTime());
+        _graceFirst.Keys.Where(k => k.StartsWith(key + "|")).ToList().ForEach(k => _graceFirst.TryRemove(k, out _));
+    }
+
+    /// <summary>접속한 지 얼마 안 된 캐릭터면, 접속 전 기록으로 예상한 값이 지금 읽은 값보다 클 때 그 예상값을 쓴다.</summary>
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<string, long> _graceFirst = new();
+
+    private CoinState WithLoginGrace(CoinState read, string key, string kind, DateTime nowUtc, Func<long, DateTime, CoinState> forecast, Func<(DateTime Since, long Silver, long Tribute, DateTime LastSeenUtc), long> held)
+    {
+        if (!_login.TryGetValue(key, out var lg) || nowUtc - lg.Since > LoginGrace) return read;
+        // 읽은 값이 접속 직후 첫 값에서 달라졌으면(쓰거나, 게임이 충전분을 반영했으면) 이제 게임 값이 정확하다
+        var first = _graceFirst.GetOrAdd(key + "|" + kind, read.Held);
+        if (first != read.Held) return read;
+        var f = forecast(held(lg), lg.LastSeenUtc);
+        return f.Expected > read.Expected ? f : read;
     }
 
     /// <summary>캐시된 재화가 지금 캐릭터(key)가 아니라 다른 캐릭터의 것으로 보이면 true. 캐릭터 정보·재화 캐시를 비워 다시 읽게 한다.</summary>
@@ -291,6 +318,7 @@ public sealed class GameViews(GameQueries q, GameStateCache state, SnapshotManag
         }
         state.UpdateCurrencies(r.Value);
         ObserveWallet(r.Value);   // 계정 공통 재화(데카·M캐시·길드 토큰 …)의 최신 값을 그 계정에 기록한다
+        _ = ObserveStorageAsync(r.Value);   // 계정 창고에 든 재화(응답이 커서 기다리지 않고 따로 읽는다)
         var delta = snapshots.UpdateSnapshot(state.Character, r.Value, state.DailyMissions?.ToList(), state.CurrentKey);
         return new CliData<object>(new
         {
@@ -411,7 +439,36 @@ public sealed class GameViews(GameQueries q, GameStateCache state, SnapshotManag
         var profile = snapshots.GetAllProfiles().FirstOrDefault(p => p.CharacterKey == key);
         var by = string.IsNullOrWhiteSpace(profile?.CustomName) ? $"{ch.RealmName} {ch.JobName}" : profile!.CustomName;
         wallet.Observe(AccountGrouper.AccountOf(accounts.Snapshot(), key), currencies, by);
+        if (ch.Vitals is { } vit && vit.IsWeightSane()) charWallet.ObserveWeightMax(key, vit.WeightMax);   // 전체 탭 카드의 가방 무게 %
+        charWallet.Observe(key, currencies, by);   // 캐릭터마다 다른 재화(골드·은동전·토큰 …)는 그 캐릭터의 값으로
     }
+
+    private long _storageTick;
+    private async Task ObserveStorageAsync(IReadOnlyList<CurrencyItem>? currencies)
+    {
+        if (currencies == null || state.Character is not { } ch || !SnapshotManager.IsRealCharacter(ch)) return;
+        var now = Environment.TickCount64;
+        if (now - Interlocked.Read(ref _storageTick) < 60_000) return;   // get_items는 응답이 커서 1분에 한 번만
+        Interlocked.Exchange(ref _storageTick, now);
+        try
+        {
+            var key = state.CurrentKey ?? CharacterKey(ch);
+            var r = await q.Get<List<ItemData>>("get_items", CancellationToken.None);
+            if (!r.Ok || r.Value is not { Count: > 0 } items) return;
+            var names = currencies.Select(c => c.DisplayName?.Trim() ?? "").Where(n => n.Length > 0).ToHashSet(StringComparer.Ordinal);
+            var profile = snapshots.GetAllProfiles().FirstOrDefault(p => p.CharacterKey == key);
+            var by = string.IsNullOrWhiteSpace(profile?.CustomName) ? $"{ch.RealmName} {ch.JobName}" : profile!.CustomName;
+            charWallet.ObserveStorage(AccountGrouper.AccountOf(accounts.Snapshot(), key), StorageCurrencies.Compute(items, names), by);
+        }
+        catch (Exception ex) { log.LogDebug(ex, "창고 재화 읽기 실패 (이전 값으로 보여 줍니다)"); }
+    }
+
+    /// <summary>모든 캐릭터가 마지막으로 읽은 캐릭터별 재화 (캐릭터 키 → 읽은 시각·재화 이름과 보유량). 재화 탭이 계정 표와 합쳐 보인다.</summary>
+    public object CharacterWallets() => new
+    {
+        characters = charWallet.Snapshot().ToDictionary(kv => kv.Key, kv => new { at = new DateTimeOffset(DateTime.SpecifyKind(kv.Value.AtUtc, DateTimeKind.Utc)), items = kv.Value.Items }),
+        storage = charWallet.StorageSnapshot().ToDictionary(kv => kv.Key, kv => new { at = new DateTimeOffset(DateTime.SpecifyKind(kv.Value.AtUtc, DateTimeKind.Utc)), items = kv.Value.Items }),
+    };
 
     /// <summary>지금 접속 중인 캐릭터를 읽어 기록에 남긴다(헤더 + 재화). 캐릭터 선택창이면 아무것도 남기지 않는다.</summary>
     public async Task RecordNowAsync(CancellationToken ct)
@@ -485,7 +542,9 @@ public sealed class GameViews(GameQueries q, GameStateCache state, SnapshotManag
                 live?.CombatScore?.Value ?? last?.CombatScore ?? 0, live?.ArcaneResistance?.Value ?? last?.ArcaneResistance ?? 0,
                 ScoreReading.OrLast(live?.LivingScore?.Value, last?.LivingScore), ScoreReading.OrLast(live?.AttractivenessScore?.Value, last?.AttractivenessScore),
                 Cur(new[] { "골드" }, last?.Gold), Cur(new[] { "데카" }, last?.Deca), Cur(new[] { "M캐시", "M캐쉬" }, last?.MCash),
-                Cur(new[] { "은동전" }, last?.SilverCoin), Cur(new[] { "마족 공물", "마족공물" }, last?.DemonTribute), lastSeenUtc, StatsOf(live, p.History));
+                Cur(new[] { "은동전" }, last?.SilverCoin), Cur(new[] { "마족 공물", "마족공물" }, last?.DemonTribute), lastSeenUtc, StatsOf(live, p.History),
+                live?.Vitals is { } lv && lv.IsWeightSane() ? lv.WeightCurrent : last?.WeightCurrent ?? 0,
+                live?.Vitals is { } mv && mv.IsWeightSane() ? mv.WeightMax : charWallet.WeightMaxOf(p.CharacterKey));
         }).ToList();
 
         var groups = cards.GroupBy(c => AccountGrouper.AccountOf(data, c.Key)).Select(g =>
@@ -496,8 +555,15 @@ public sealed class GameViews(GameQueries q, GameStateCache state, SnapshotManag
             data.Accounts.TryGetValue(id, out var info);
             var members = g.OrderByDescending(c => c.Combat).Select(c =>
             {
-                var silver = CoinForecast.Silver(c.Silver, c.LastSeenUtc, nowUtc, member, coinPhase.PhaseOf(c.Key, CoinKind.Silver));
-                var tribute = CoinForecast.Tribute(c.Tribute, c.LastSeenUtc, nowUtc, member, coinPhase.PhaseOf(c.Key, CoinKind.Tribute));
+                var silverPhase = coinPhase.PhaseOf(c.Key, CoinKind.Silver);
+                var tributePhase = coinPhase.PhaseOf(c.Key, CoinKind.Tribute);
+                var silver = CoinForecast.Silver(c.Silver, c.LastSeenUtc, nowUtc, member, silverPhase);
+                var tribute = CoinForecast.Tribute(c.Tribute, c.LastSeenUtc, nowUtc, member, tributePhase);
+                if (c.IsCurrent)
+                {
+                    silver = WithLoginGrace(silver, c.Key, "s", nowUtc, (h, seen) => CoinForecast.Silver(h, seen, nowUtc, member, silverPhase), l => l.Silver);
+                    tribute = WithLoginGrace(tribute, c.Key, "t", nowUtc, (h, seen) => CoinForecast.Tribute(h, seen, nowUtc, member, tributePhase), l => l.Tribute);
+                }
                 var stale = g.Count() > 1 && c.Key != reference.Key && (c.Deca != reference.Deca || c.MCash != reference.MCash);
                 return new
                 {
@@ -513,6 +579,7 @@ public sealed class GameViews(GameQueries q, GameStateCache state, SnapshotManag
                     fieldBoss = bossStatus.GetValueOrDefault(c.Key) ?? new HomeworkPoolStatus("unknown", null),
                     rankBadge = rankings.NameBadgeOf(c.Key),   // 인게임 딱지 예측 (못 받으면 null)
                     stats = c.Stats,
+                    weight = c.WeightMax > 0 && c.Weight > 0 ? new { current = Math.Round(c.Weight, 1), max = c.WeightMax, pct = Math.Round(c.Weight / c.WeightMax * 100, 1), level = WeightLevel(c.Weight / c.WeightMax * 100) } : null,   // 가방 무게(최대치를 아직 못 읽었으면 null)
                     // 어비스·레이드 추천(스탯 탭의 계정 표): 이 캐릭터의 전투력·마도저항 기준. 입장 불가면 tier가 null
                     recommend = CutoffEvaluator.EvaluateAll(cutoffs, c.Combat, c.Mdef).Select(r => new
                     {
@@ -552,7 +619,7 @@ public sealed class GameViews(GameQueries q, GameStateCache state, SnapshotManag
     private static int VariantOf(string key) => key.LastIndexOf('#') is var i and >= 0 && int.TryParse(key[(i + 1)..], out var n) ? n : 1;
 
     private sealed record CharCard(string Key, string Realm, string Job, string? Nickname, bool IsCurrent, int Level, string Title, long Combat, long Mdef, long Living, long Attract,
-        long Gold, long Deca, long MCash, long Silver, long Tribute, DateTime LastSeenUtc, object Stats);
+        long Gold, long Deca, long MCash, long Silver, long Tribute, DateTime LastSeenUtc, object Stats, double Weight, double WeightMax);
 
     /// <summary>스탯 탭용 값: 접속 중이면 지금 값, 아니면 기록에서 0이 아닌 가장 최근 값(0 = 아직 못 받음 → null).</summary>
     private static object StatsOf(CharacterInfo? live, IReadOnlyList<CharacterHistoryRecord> history)

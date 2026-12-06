@@ -150,6 +150,8 @@ export interface CharacterCard {
   key: string; /** 같은 서버·직업의 몇 번째 캐릭터인가 (기본 1) */ variant: number; realm: string; job: string; nickname: string | null; isCurrent: boolean; level: number; title: string;
   combat: number; mdef: number; living: number; attract: number; gold: number; deca: number; mcash: number; lastSeen: string;
   silver: CoinView; tribute: CoinView;
+  /** 가방 무게 (최대치를 아직 못 읽었으면 null) */
+  weight: { current: number; max: number; pct: number; level: 'ok' | 'warn' | 'danger' } | null;
   /** 데카·M캐시가 같은 계정의 최신 값과 다르다 = 마지막 접속 이후 동기화되지 않았다 */
   stale: boolean;
   /** 접속 시급도: 은동전·마족 공물 중 더 찬 쪽의 비율 (0~1) */
@@ -228,3 +230,6 @@ export interface RankView {
 export interface Rankings { rankingUrl: string; freshHours: number; targets: string[]; characters: Record<string, RankView> }
 export interface RankingSetup { rankingUrl: string; bookmarklet: string }
 
+
+/** 숙제 탭 사용자지정 칸: 칸 목록(이름 공통)과 캐릭터별 켜 둔 칸 */
+export interface CustomHomework { columns: { id: string; title: string }[]; checks: Record<string, string[]>; nextResetUtc?: string }

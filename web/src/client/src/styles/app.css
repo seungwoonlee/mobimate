@@ -49,7 +49,7 @@ button.card { cursor: pointer; }
 .cut .card-h { flex-wrap: wrap; }
 .cut-tiers { display: inline-flex; flex-wrap: wrap; gap: 4px; align-items: center; font-size: 0.75rem; }
 .cut-line { margin: 0; font-size: 0.875rem; }
-.cut-next { margin: 6px 0 0; font-size: 0.875rem; font-weight: 700; }
+.cut-next { margin: 6px 0 0; font-size: 0.875rem; font-weight:600; }
 .cut-next.lime { color: var(--lime); }
 .cut-next.violet { color: var(--violet); }
 .cut-next.danger { color: var(--danger); }
@@ -66,7 +66,7 @@ button.card { cursor: pointer; }
 .card.hw.pool { opacity: .6; }
 .card.hw.suggest { border-color: var(--accent); }
 .hw-h { display: flex; align-items: center; gap: 6px; }
-.hw-title { font-weight: 700; font-size: 0.9375rem; }
+.hw-title { font-weight:600; font-size: 0.9375rem; }
 .hw-sub { margin: 0; color: var(--text-2); font-size: 0.7812rem; }
 .hw-foot { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 4px; }
 .hw-suggest { margin: 4px 0 0; display: flex; align-items: center; gap: 4px; flex-wrap: wrap; color: var(--accent); font-size: 0.7812rem; font-weight: 600; }
@@ -120,7 +120,7 @@ button.toast { border: 0; text-align: left; cursor: pointer; }
 .ai-note { margin: 0; display: flex; align-items: center; gap: 6px; font-size: 0.7812rem; font-weight: 600; }
 .ai-note.ok { color: var(--ok); } .ai-note.warn { color: var(--warn); }
 .md p { margin: 0 0 6px; } .md p:last-child { margin-bottom: 0; }
-.md .md-h { font-weight: 700; margin-top: 4px; }
+.md .md-h { font-weight:600; margin-top: 4px; }
 .md .md-list { margin: 0 0 6px; padding-left: 18px; }
 .md code { font-family: ui-monospace, Consolas, monospace; font-size: .92em; background: var(--bg-inset); border-radius: 4px; padding: 0 4px; }
 .md .md-code { margin: 0 0 6px; padding: 8px 10px; background: var(--bg-inset); border: 1px solid var(--line); border-radius: 8px; overflow-x: auto; white-space: pre; }
@@ -151,7 +151,7 @@ button.toast { border: 0; text-align: left; cursor: pointer; }
 .top .hero-scores{grid-area:scores}
 .top .scene{grid-area:scene;justify-self:end}
 .top .top-actions{grid-area:act}
-.who-name{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;white-space:normal;overflow:visible;font-size:calc(26px * var(--scale));font-weight:700;line-height:1.1;letter-spacing:-.01em}
+.who-name{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;white-space:normal;overflow:visible;font-size:calc(26px * var(--scale));font-weight:600;line-height:1.1;letter-spacing:-.01em}
 .who-name .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
 .who-name .job{font-size:calc(16px * var(--scale));font-weight:600;color:var(--text-2)}
 .who-name .who-title{font-size:0.8125rem;margin-left:0}
@@ -218,7 +218,7 @@ button.toast { border: 0; text-align: left; cursor: pointer; }
 .chars-all{display:grid;gap:14px}
 .card.char{display:grid;gap:8px;align-content:start;padding:16px 18px calc(16px + var(--cc-pad,0px));text-decoration:none;color:inherit}   /* --cc-pad: 같은 계정에서 더 큰 카드와 높이를 맞추는 아래 여백 */
 .card.char.cur{border-color:var(--accent)}
-.cc-name{font-size:calc(19px * var(--scale));font-weight:700;color:var(--text-1);letter-spacing:-.01em}
+.cc-name{font-size:calc(19px * var(--scale));font-weight:600;color:var(--text-1);letter-spacing:-.01em}
 .cc-job{font-size:0.8438rem;color:var(--text-2);font-weight:500}
 .cc-title{margin-left:8px;color:var(--text-3);font-weight:400}
 .cc-main{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:2px}
@@ -275,11 +275,11 @@ button.toast { border: 0; text-align: left; cursor: pointer; }
 .pl-sep{color:var(--text-3)}
 .pl-title{color:var(--text-2)}
 .pl-combat{color:var(--danger);font-size:0.75rem}
-.pl.party .pl-job,.pl.party .pl-lv{font-weight:700;color:var(--accent)}
-.pl.friend,.pl.friend .pl-title{font-weight:700;color:var(--cyan)}
-.pl.guild,.pl.guild .pl-title{font-weight:700;color:var(--lime)}
-.pl.party .pl-title{font-weight:700;color:var(--accent)}
-.pl-cs.stronger{color:var(--warn);font-weight:700}
+.pl.party .pl-job,.pl.party .pl-lv{font-weight:600;color:var(--accent)}
+.pl.friend,.pl.friend .pl-title{font-weight:600;color:var(--cyan)}
+.pl.guild,.pl.guild .pl-title{font-weight:600;color:var(--lime)}
+.pl.party .pl-title{font-weight:600;color:var(--accent)}
+.pl-cs.stronger{color:var(--warn);font-weight:600}
 .pl.friend .pl-sep,.pl.guild .pl-sep,.pl.party .pl-sep{color:inherit;opacity:.5}
 
 /* ── 스탯·재화 타일 ── */
@@ -310,7 +310,7 @@ button.toast { border: 0; text-align: left; cursor: pointer; }
 .nm-edit:hover{color:var(--accent);background:var(--bg-3)}
 .nm-edit .ic{width:16px;height:16px}
 .nm-form{display:inline-flex;align-items:center;gap:6px}
-.nm-form input{font:inherit;font-size:calc(22px * var(--scale));font-weight:700;width:min(16ch,50vw);color:var(--text-1);background:var(--bg-2);border:1px solid var(--accent);border-radius:8px;padding:2px 8px}
+.nm-form input{font:inherit;font-size:calc(22px * var(--scale));font-weight:600;width:min(16ch,50vw);color:var(--text-1);background:var(--bg-2);border:1px solid var(--accent);border-radius:8px;padding:2px 8px}
 .nm-hint{position:absolute;left:0;top:calc(100% + 6px);z-index:30;display:flex;align-items:center;gap:8px;width:max-content;max-width:min(320px,80vw);padding:8px 10px;border-radius:10px;background:var(--accent);color:var(--on-accent);font-size:0.7812rem;font-weight:600;line-height:1.35;box-shadow:var(--shadow)}
 .nm-hint button{border:0;background:transparent;color:inherit;padding:0 2px;font-size:1rem;line-height:1}
 .pl-job .ic,.cc-job .ic,.who-name .job .ic{width:1em;height:1em;vertical-align:-.15em}
@@ -361,7 +361,7 @@ button.toast { border: 0; text-align: left; cursor: pointer; }
 [data-tip]:hover::before,[data-tip]:focus-visible::before{opacity:1;transition-delay:.25s}
 
 /* 주변 플레이어 표식 (친구)(파티원)(길드원) */
-.pl-tag{font-weight:700;min-width:3.6em}
+.pl-tag{font-weight:600;min-width:3.6em}
 .pl.other .pl-tag{display:none}
 
 /* 1600px 아래(화면 반쪽 포함)는 점수 카드를 조금 줄여 두 줄 안에 맞춘다 */
@@ -381,7 +381,7 @@ button.toast { border: 0; text-align: left; cursor: pointer; }
 .acct{display:grid;gap:10px}
 .acct+.acct{margin-top:6px}
 .acct-h{display:flex;align-items:baseline;justify-content:space-between;gap:8px 16px;flex-wrap:wrap;padding:0 2px}
-.acct-h h3{margin:0;font-size:0.9375rem;font-weight:700}
+.acct-h h3{margin:0;font-size:0.9375rem;font-weight:600}
 .acct-meta b{color:var(--text-1)}
 /* 계정 공통 재화: 한 줄 고정, 자리가 모자라면 뒤쪽(우선순위 낮은 것)이 잘린다 */
 .skill-list{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:6px 14px;grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}
@@ -401,7 +401,7 @@ button.toast { border: 0; text-align: left; cursor: pointer; }
 .cc-gold{display:inline-flex;align-items:center;gap:4px;font-size:0.7812rem;color:var(--text-2);white-space:nowrap}
 .cc-gold .gold-text{color:var(--gold);font-size:0.875rem}
 .coin.near b,.coin.near{color:var(--warn)}
-.coin.full b,.coin.full{color:var(--danger);font-weight:700}
+.coin.full b,.coin.full{color:var(--danger);font-weight:600}
 .cc-notes{margin:2px 0 0;padding:8px 10px 8px 24px;border-radius:10px;background:rgba(0,0,0,.18);color:var(--text-1);display:grid;gap:3px;line-height:1.4}
 .card.char.tone-red{background:var(--bg-2);background:color-mix(in srgb,var(--danger) 17%,var(--bg-2));border-color:var(--danger)}
 .card.char.tone-yellow{background:var(--bg-2);background:color-mix(in srgb,var(--warn) 15%,var(--bg-2));border-color:var(--warn)}
@@ -506,7 +506,7 @@ button.toast { border: 0; text-align: left; cursor: pointer; }
 
 .who-now{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:4px;font-size:calc(13px * var(--scale));color:var(--text-2);white-space:normal}
 .who-now .now-map{display:inline-flex;align-items:center;gap:4px}
-.who-now .now-progress{font-weight:700;color:var(--accent,var(--text-1));overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.who-now .now-progress{font-weight:600;color:var(--accent,var(--text-1));overflow:hidden;text-overflow:ellipsis;max-width:100%}
 
 /* ── 컴팩트 상단 ────────────────────────────────────────────────────────
    점수·날씨는 모든 화면에서 "라벨 + 값" 한 줄짜리 작은 칩이다 (두 줄 쌓기 없음).
@@ -565,7 +565,7 @@ button.toast { border: 0; text-align: left; cursor: pointer; }
 /* ── 서버 랭킹 뱃지·패널 (v0.3) ── */
 /* 인게임 "딱지"처럼: 등급 색의 팔각 표식 + 순위 종류의 로마숫자(I 전투력·II 매력·III 생활력·IV 종합). 글자 대비 4.5:1 이상 */
 .rank-badge{display:inline-grid;place-items:center;box-sizing:border-box;width:22px;height:22px;padding:0;margin-left:6px;vertical-align:-.32em;
-  font-weight:700;font-size:0.6875rem;line-height:1;letter-spacing:0;white-space:nowrap;overflow:hidden;clip-path:polygon(30% 0,70% 0,100% 30%,100% 70%,70% 100%,30% 100%,0 70%,0 30%)}
+  font-weight:600;font-size:0.6875rem;line-height:1;letter-spacing:0;white-space:nowrap;overflow:hidden;clip-path:polygon(30% 0,70% 0,100% 30%,100% 70%,70% 100%,30% 100%,0 70%,0 30%)}
 .rank-badge.gold{background:#FFC21A;color:#2B1B00}
 .rank-badge.orange{background:#FF7A1A;color:#2B1200}
 .rank-badge.pink{background:#C72F7A;color:#fff}
@@ -574,11 +574,11 @@ button.toast { border: 0; text-align: left; cursor: pointer; }
 .rk-ago{font-weight:400;margin-left:4px}
 /* 순위 숫자 자체를 인게임 딱지 등급 색으로(10위 골드·100위 주황·1000위 핑크·10000위 보라). 등급 밖은 일반 글자색 */
 .rk-n{color:var(--text-1)}
-.rk-n.t-gold,.rk-n.t-orange,.rk-n.t-pink,.rk-n.t-purple{font-weight:800;font-size:1.18em;letter-spacing:.01em}
+.rk-n.t-gold,.rk-n.t-orange,.rk-n.t-pink,.rk-n.t-purple{font-weight:600;font-size:1.18em;letter-spacing:.01em}
 .rk-n.t-gold{color:var(--tier-gold)}.rk-n.t-orange{color:var(--tier-orange)}.rk-n.t-pink{color:var(--tier-pink)}.rk-n.t-purple{color:var(--tier-purple)}
 /* 순위는 값보다 확실히 작게(값 15px 대비 11px) — 값과 같은 등급 색은 유지 */
 .st-rk.rk-n{font-size:0.6875rem;font-weight:500}
-.st-rk.rk-n.t-gold,.st-rk.rk-n.t-orange,.st-rk.rk-n.t-pink,.st-rk.rk-n.t-purple{font-size:0.6875rem;font-weight:700}
+.st-rk.rk-n.t-gold,.st-rk.rk-n.t-orange,.st-rk.rk-n.t-pink,.st-rk.rk-n.t-purple{font-size:0.6875rem;font-weight:600}
 .st-s b.cs-t-gold{color:var(--tier-gold)}
 .st-s b.cs-t-orange{color:var(--tier-orange)}
 .st-s b.cs-t-pink{color:var(--tier-pink)}
@@ -688,30 +688,30 @@ dialog.dlg.wide{width:min(1000px,94vw);max-width:94vw}
 .hw-row.all-done { background: var(--ok-soft); border-radius: 10px; border-bottom-color: transparent; }
 .hw-who { display: flex; align-items: center; gap: 8px; min-width: 0; padding-right: 8px; }
 .hw-who-t { display: grid; min-width: 0; flex: 1; }
-.hw-who-name { font-weight: 700; display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-.hw-count { font-size: 0.9375rem; font-weight: 700; color: var(--text-2); }
+.hw-who-name { font-weight:600; display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.hw-count { font-size: 0.9375rem; font-weight:600; color: var(--text-2); }
 .hw-count.ok { color: var(--ok); }
 .hw-cells { display: contents; }
 .hw-cg { display: contents; }
 .hw-cell { display: grid; gap: 1px; justify-items: center; margin: 0 2px; min-width: 0; align-content: center; padding: 4px 6px; border-radius: 9px; border: 1px solid var(--line); background: var(--bg-1); text-align: left; font: inherit; color: inherit; }
 button.hw-cell { cursor: pointer; }
 button.hw-cell:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.hw-cell-name { display: none; font-weight: 700; font-size: 0.8438rem; line-height: 1.25; white-space: nowrap; }
+.hw-cell-name { display: none; font-weight:600; font-size: 0.8438rem; line-height: 1.25; white-space: nowrap; }
 .hw-cell-state { font-size: 0.7812rem; color: var(--text-2); display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
 .hw-cell.done { background: var(--ok-soft); border-color: transparent; }
 .hw-cell.done .hw-cell-name { color: var(--text-3); text-decoration: line-through; }
-.hw-cell.done .hw-cell-state { color: var(--ok); font-weight: 700; }
+.hw-cell.done .hw-cell-state { color: var(--ok); font-weight:600; }
 .hw-cell.todo { border-color: var(--warn); }
 .hw-cell.todo .hw-cell-state { color: var(--warn); font-weight: 600; }
 .hw-cell.unknown { border-style: dashed; }
 .hw-cell.locked { opacity: .45; border-style: dotted; background: transparent; cursor: not-allowed; }
-.hw-legend.done { color: var(--ok); font-weight: 700; }
+.hw-legend.done { color: var(--ok); font-weight:600; }
 .hw-legend.todo { color: var(--warn); font-weight: 600; }
 .hw-boss-list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 @container main (max-width: 1450px) {
   .hw-table { width: auto; padding: 0; background: none; border: 0; }
   .hw-all, .hw-acct, .hw-rows { display: grid; grid-template-columns: minmax(0, 1fr); width: auto; grid-column: auto; gap: 8px; }
-  .hw-head { display: none; }
+  .hw-row.hw-head { display: none; }
   .hw-row { display: flex; flex-direction: column; align-items: stretch; gap: 8px; grid-column: auto; padding: 10px 14px; background: var(--bg-2); border: 1px solid var(--line); border-radius: 14px; }
   .hw-row.current { border-color: var(--accent); background: var(--bg-2); }
   .hw-row.all-done { background: var(--ok-soft); border-color: transparent; }
@@ -790,9 +790,9 @@ button.hw-cell:focus-visible { outline: 2px solid var(--accent); outline-offset:
 .ov .cut-list li.tone-danger { --tone: var(--danger); --tone-soft: var(--danger-soft); }
 .ov .cut-list .nm { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ov .cut-list .rec { grid-column: 1; display: inline-flex; align-items: baseline; gap: 6px; justify-self: start; min-width: 0; max-width: 100%; padding: 3px 9px; border-radius: 9px; background: var(--tone-soft); color: var(--tone); white-space: nowrap; }
-.ov .cut-list .rec b { font-size: calc(15.5px * var(--scale)); font-weight: 700; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; }
+.ov .cut-list .rec b { font-size: calc(15.5px * var(--scale)); font-weight:600; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; }
 .ov .cut-list .rec-l { font-size: 0.75rem; font-weight: 600; }
-.ov .cut-list .rec.locked { grid-column: 1 / -1; align-items: center; font-weight: 700; }
+.ov .cut-list .rec.locked { grid-column: 1 / -1; align-items: center; font-weight:600; }
 .ov .cut-list .tier { grid-column: 2; justify-self: end; color: var(--text-2); font-size: 0.75rem; white-space: nowrap; }
 .ov .cut-list .tier b { color: var(--text-1); }
 
@@ -802,10 +802,10 @@ button.hw-cell:focus-visible { outline: 2px solid var(--accent); outline-offset:
 .ov .dg-list .no { font-size: 0.75rem; font-weight: 600; color: var(--text-2); }
 .ov .dg-list .nm { font-weight: 600; white-space: nowrap; font-size: 0.8438rem; }
 .ov .dg-list .st { text-align: right; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 0.75rem; }
-.ov .dg-list .st b { color: var(--text-1); font-weight: 700; }
+.ov .dg-list .st b { color: var(--text-1); font-weight:600; }
 .ov .dg-list li.pick { background: var(--accent-soft); color: var(--accent); }
-.ov .dg-list li.pick .no { color: var(--accent); font-weight: 700; }
-.ov .dg-list li.pick .nm { font-size: calc(15px * var(--scale)); font-weight: 700; }
+.ov .dg-list li.pick .no { color: var(--accent); font-weight:600; }
+.ov .dg-list li.pick .nm { font-size: calc(15px * var(--scale)); font-weight:600; }
 .ov .dg-list li.pick .st, .ov .dg-list li.pick .st b { color: var(--text-1); }
 
 
@@ -822,7 +822,7 @@ button.hw-cell:focus-visible { outline: 2px solid var(--accent); outline-offset:
 .ov .near-list li.auto-suspect { padding: 2px 6px; margin: 2px 0; }
 .pl-row.auto-suspect { padding-left: 8px; padding-right: 8px; margin: 2px 0; }
 .auto-dots { letter-spacing: -1px; font-size: 0.5625rem; vertical-align: 1px; }
-.auto-badge { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 6px; background: var(--danger-soft); color: color-mix(in srgb, var(--danger) 72%, var(--text-1)); font-size: 0.6875rem; font-weight: 700; line-height: 1.5; white-space: nowrap; vertical-align: 1px; }
+.auto-badge { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 6px; background: var(--danger-soft); color: color-mix(in srgb, var(--danger) 72%, var(--text-1)); font-size: 0.6875rem; font-weight:600; line-height: 1.5; white-space: nowrap; vertical-align: 1px; }
 .pl-missing { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 0 8px; }
 .pl-missing .pl-who { display: grid; align-content: center; min-width: 0; line-height: 1.25; }
 .pl-missing .pl-sub { color: var(--text-2); }
@@ -840,8 +840,8 @@ button.hw-cell:focus-visible { outline: 2px solid var(--accent); outline-offset:
 
 /* 클리어 추정(2026-10-22): 주간 미션 카운터는 올랐는데 어느 레이드·어비스·보스인지 못 가렸다. 눌러서 확인하게 강조한다. */
 .hw-cell.guess { border-color: var(--accent); background: var(--accent-soft); }
-.hw-cell.guess .hw-cell-state { color: var(--accent); font-weight: 700; }
-.ov .hw-ck li.guess .r { color: var(--accent); font-weight: 700; }
+.hw-cell.guess .hw-cell-state { color: var(--accent); font-weight:600; }
+.ov .hw-ck li.guess .r { color: var(--accent); font-weight:600; }
 
 /* 스탯 탭(2026-10-23): 같은 계정 캐릭터 전부를 한 표로. 컨테이너 너비로 접어서(채팅을 열어 좁아져도) 옆 스크롤이 없다. */
 .st-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0;max-width:100%}
@@ -879,7 +879,7 @@ button.hw-cell:focus-visible { outline: 2px solid var(--accent); outline-offset:
 .st-name .small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .st-n{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:flex;align-items:center;gap:6px}
 .st-s{display:flex;flex-direction:column;line-height:1.2;min-width:0}
-.st-s b{font-size:calc(15px * var(--scale));font-weight:700;display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.st-s b{font-size:calc(15px * var(--scale));font-weight:600;display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
 .st-rk{white-space:nowrap}
 .st-rec{display:flex;flex-direction:column;gap:1px;font-size:0.8125rem;min-width:0}
 .st-rec-i{white-space:nowrap}
@@ -911,7 +911,7 @@ button.hw-cell:focus-visible { outline: 2px solid var(--accent); outline-offset:
 .rail button.watching{background:var(--warn-soft);color:var(--warn);position:relative}
 .rail button.watching::after{content:"";position:absolute;top:6px;right:10px;width:7px;height:7px;border-radius:50%;background:var(--warn);animation:watch-pulse 1.6s ease-in-out infinite}
 .rail button.watching[aria-current="page"]{background:var(--warn-soft);color:var(--warn);outline:1px solid var(--warn)}
-.watch-pill{margin-left:10px;padding:2px 10px;border-radius:999px;background:var(--warn-soft);color:var(--warn);font-size:0.75rem;font-weight:700;vertical-align:middle}
+.watch-pill{margin-left:10px;padding:2px 10px;border-radius:999px;background:var(--warn-soft);color:var(--warn);font-size:0.75rem;font-weight:600;vertical-align:middle}
 @keyframes watch-pulse{0%,100%{opacity:1}50%{opacity:.25}}
 @media (prefers-reduced-motion:reduce){.rail button.watching::after{animation:none}}
 
@@ -995,3 +995,59 @@ button.hw-cell:focus-visible { outline: 2px solid var(--accent); outline-offset:
 .stock-table th,.stock-table td{padding-inline:8px}
 .stock-tier{font-size:.6875rem;color:var(--text-3);border:1px solid var(--line);border-radius:6px;padding:0 4px}
 .stock-table .tot{border-inline-start:1px solid var(--line)}
+
+/* 재화 탭: 계정 공통 표 + 캐릭터별 표. 표는 내용 폭만 쓰고(남는 칸을 늘리지 않는다), 넘치면 표만 가로로 민다. 첫 열은 고정 */
+.cur-card{padding:12px 14px;margin-bottom:12px;width:fit-content;max-width:100%}
+.cur-card .group-h{margin:0 0 8px}
+.cur-scroll{overflow-x:auto;max-width:100%}
+.cur-table{border-collapse:separate;border-spacing:0;width:max-content;max-width:none;font-size:calc(0.875rem - 1px)}
+.cur-table .small{font-size:calc(0.8125rem - 1px)}
+.cur-table th,.cur-table td{padding:3px 8px;border-bottom:1px solid var(--line);white-space:nowrap;text-align:left;font-weight:400}
+.cur-table thead th{font-size:calc(0.75rem - 1px);font-weight:600;color:var(--text-2);position:sticky;top:0;background:var(--bg-2)}
+.cur-table .cur-n{text-align:right;font-variant-numeric:tabular-nums}
+.cur-table thead th.cur-n{white-space:normal;max-width:5em;line-height:1.25;vertical-align:bottom}
+.cur-table .cur-name{position:sticky;left:0;background:var(--bg-2);font-weight:600;z-index:1}
+.cur-table thead .cur-name{z-index:2}
+.cur-table .cur-at{color:var(--text-3)}
+.cur-table .cur-zero{color:var(--text-3)}
+.cur-table .cur-grp th{padding:8px 12px 4px;font-size:0.75rem;font-weight:600;color:var(--text-2);background:var(--bg-1);border-bottom:0;position:static}
+.cur-table tr.cur-now td,.cur-table tr.cur-now th.cur-name{background:var(--accent-soft)}
+.cur-live{display:inline-block;margin-left:8px;padding:0 6px;border-radius:8px;font-size:0.6875rem;font-weight:600;color:var(--ok);border:1px solid currentColor}
+
+/* 재화 탭: 위쪽 구분 탭(계정/캐릭터)과 계정별 탭 */
+.cur-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px}
+.cur-tabs button{padding:6px 16px;border-radius:10px;border:1px solid var(--line);background:var(--bg-2);color:var(--text-2);font:inherit;cursor:pointer}
+.cur-tabs button[aria-selected=true]{background:var(--accent-soft);color:var(--accent);border-color:var(--accent);font-weight:600}
+.cur-tabs.sub{margin:0 0 8px}
+.cur-tabs.sub button{padding:4px 12px;font-size:0.8125rem}
+.cur-tabs .cur-live{margin-left:6px}
+/* 캐릭터 표(열=캐릭터, 행=재화): 머리글은 캐릭터 이름, 맨 아래 줄은 읽은 시각 */
+.cur-table thead th.cur-char{white-space:nowrap;width:7.5rem;min-width:7.5rem;text-align:right;vertical-align:bottom;font-weight:600;color:var(--text-1)}
+.cur-table th.cur-char.cur-now,.cur-table td.cur-now{background:var(--accent-soft)}
+.cur-table tr.cur-foot th,.cur-table tr.cur-foot td{border-bottom:0}
+/* 강조 배경(accent-soft) 위의 연한 글자는 대비가 모자라 한 단계 진하게 */
+.cur-table .cur-now .faint,.cur-table .cur-now.faint,.cur-table tr.cur-now .cur-at{color:var(--text-2)}
+
+/* 재화 표 한 장 안의 구분선: 위는 캐릭터별 값, 아래는 계정 공통(캐릭터 열 전체에 걸친 한 칸) */
+.cur-table tr.cur-split th,.cur-table tr.cur-split td{border-top:2px solid var(--line-strong)}
+.cur-table td.cur-shared{text-align:left;font-variant-numeric:tabular-nums}
+/* 계정 공통은 캐릭터 열 전체에 걸친 한 칸에 늘어놓는다. contain:inline-size로 이 칸의 긴 한 줄이 캐릭터 열 폭을 키우지 못하게 하고(열은 고정폭), 칸 폭에 맞춰 줄바꿈한다. 캐릭터가 1~2명이어도 14rem은 확보 */
+.cur-table .cur-pairs{display:flex;contain:inline-size;min-width:14rem;flex-wrap:wrap;gap:2px 20px;align-items:baseline}
+.cur-table .cur-pair{white-space:nowrap}
+.cur-table .cur-pair b{font-weight:600}
+
+/* 계정 공용 열: 캐릭터 열 앞(첫 데이터 열). 같은 계정이 모두 같은 값인 재화와 창고에 든 재화를 보인다 */
+.cur-table .cur-common{text-align:right;border-right:2px solid var(--line-strong);background:var(--bg-1);min-width:6.5rem}
+.cur-table thead th.cur-common{color:var(--text-1)}
+.cur-table td.cur-blank{padding:0}
+
+.cc-wt{white-space:nowrap;font-variant-numeric:tabular-nums}
+
+.hw-custom-title,.hw-custom-add{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;white-space:nowrap}
+.hw-custom-title:hover{color:var(--text-1);text-decoration:underline}
+.hw-custom-add{color:var(--text-2);padding:0 4px;border-radius:6px}
+.hw-custom-add:hover{color:var(--text-1);background:var(--bg-3)}
+.hw-custom-input{font:inherit;width:100%;padding:8px 10px;border-radius:8px;border:1px solid var(--line-strong);background:var(--bg-2);color:var(--text-1);box-sizing:border-box}
+@container main (max-width:1450px){.hw-add-spacer{display:none}}
+.hw-custom-manage{display:none;align-items:center;flex-wrap:wrap;gap:6px 8px}
+@container main (max-width:1450px){.hw-custom-manage{display:flex}}

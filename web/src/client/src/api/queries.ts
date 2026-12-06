@@ -1,7 +1,7 @@
 import { useQuery, type UseQueryOptions } from '@tanstack/react-query';
 import { api } from './http';
 import type {
-  Characters, CharacterView, Currencies, Cutoffs, Envelope, Header, HomeworkBoard, Inventory, Life, Stock, Meta, Missions, Nearby, Overview, RankingSetup, Rankings, Status, SttStatus,
+  Characters, CharacterView, Currencies, CustomHomework, Cutoffs, Envelope, Header, HomeworkBoard, Inventory, Life, Stock, Meta, Missions, Nearby, Overview, RankingSetup, Rankings, Status, SttStatus,
 } from './types';
 
 /** 쿼리 키 (상세설계 §4.3). SSE 이벤트가 이 키들을 무효화한다. */
@@ -17,6 +17,7 @@ export const keys = {
   nearby: ['nearby'] as const,
   cutoffs: ['cutoffs'] as const,
   homework: ['homework'] as const,
+  customHomework: ['customHomework'] as const,
   meta: ['meta'] as const,
   status: ['status'] as const,
   settings: ['settings'] as const,
@@ -34,10 +35,13 @@ export const useCharacter = () => q<CharacterView>(keys.character, '/api/charact
 export const useInventory = () => q<Inventory>(keys.inventory, '/api/inventory');
 export const useStock = () => q<Stock>(keys.stock, '/api/stock', { refetchInterval: 60_000 });
 export const useCurrencies = () => q<Currencies>(keys.currencies, '/api/currencies');
+/** 캐릭터별 재화(마지막으로 읽은 값). 키가 ['currencies', …]라 재화를 새로 읽으면 같이 갱신된다 */
+export const useCharacterWallets = () => q<{ characters: CharWallets; storage: CharWallets }>([...keys.currencies, 'by-character'], '/api/currencies/by-character');
 export const useMissions = () => q<Missions>(keys.missions, '/api/missions');
 export const useLife = () => q<Life>(keys.life, '/api/life');
 export const useNearby = () => q<Nearby>(keys.nearby, '/api/nearby');
 export const useCutoffs = () => q<Cutoffs>(keys.cutoffs, '/api/cutoffs');
+export const useCustomHomework = () => q<CustomHomework>(keys.customHomework, '/api/custom-homework');
 export const useHomework = () => q<HomeworkBoard>(keys.homework, '/api/homework');
 export const useMeta = () => q<Meta>(keys.meta, '/api/meta', { staleTime: 30_000 });
 export const useStatus = () => q<Status>(keys.status, '/api/status');
@@ -48,6 +52,7 @@ export const useRankingSetup = (enabled: boolean) => q<RankingSetup>(['rankings'
 // ── S5 ──
 import type { ChatLogEntry, CustomPersona, Engines, Session, Settings } from './types';
 import { session } from './http';
+import type { CharWallets } from '../lib/currencyTable';
 
 export const keys5 = {
   chatLog: ['chatLog'] as const,

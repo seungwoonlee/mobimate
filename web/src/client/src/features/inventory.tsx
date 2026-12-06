@@ -1,9 +1,10 @@
 import { useDeferredValue, useMemo, useState } from 'react';
-import { useCurrencies, useHeader, useInventory, useNearby } from '../api/queries';
-import type { Currency, InvItem, NearPlayer } from '../api/types';
+import { useCharacters, useCharacterWallets, useCurrencies, useHeader, useInventory, useNearby } from '../api/queries';
+import type { InvItem, NearPlayer } from '../api/types';
 import { Delta, ErrorCard, Fresh, Gauge, Icon, JobIcon, LevelState, Pill, Skeleton } from '../components/ui';
 import { setFavorite } from '../lib/actions';
-import { fmt, plain } from '../lib/format';
+import { accountColumns, buildCharacterTable } from '../lib/currencyTable';
+import { ago, fmt, plain } from '../lib/format';
 import { useRouter } from '../state/router';
 import { missionInfo } from './missionData';
 import { StockView } from './stock';
@@ -182,61 +183,99 @@ export function groupItems(items: InvItem[]): InvGroup[] {
 
 
 /** 재화 묶음 (FR-DT-17): 골드·데카·M캐시 다음의 재화를 종류별로 묶는다. 분류는 이름 규칙(초안)이다. */
-export const CURRENCY_PRIORITY = ['골드', '데카', 'M캐시'];
-export function currencyGroup(name: string): string {
-  if (name.includes('토큰')) return '토큰';
-  if (/환생석|갱신권|강화|원석|결정|재료/.test(name)) return '성장·갱신';
-  if (name.includes('정령의 날개')) return '활동력';
-  return '기타';
+function Tabs({ label, tabs, value, onChange }: { label: string; tabs: { id: string; text: string; live?: boolean }[]; value: string; onChange: (id: string) => void }) {
+  return (
+    <div className="cur-tabs" role="tablist" aria-label={label}>
+      {tabs.map(t => (
+        <button key={t.id} type="button" role="tab" id={`cur-tab-${t.id}`} aria-selected={value === t.id} aria-controls="cur-panel" onClick={() => onChange(t.id)}>
+          {t.text}{t.live && <span className="cur-live">접속 중</span>}
+        </button>
+      ))}
+    </div>
+  );
 }
-const GROUP_ORDER = ['활동력', '토큰', '성장·갱신', '기타'];
 
-/** 재화 (FR-DT-03·17): 골드·데카·M캐시를 크게 맨 위에, 나머지는 종류별로 묶는다. */
+/**
+ * 재화 (FR-DT-03·17): 계정별 탭 안에 표 하나. 열은 그 계정의 캐릭터, 행은 재화다.
+ * 표 위쪽은 캐릭터마다 다른 값, 굵은 구분선 아래는 계정 공통(같은 계정의 캐릭터가 모두 같은 값이라 캐릭터 열 전체에 걸친 한 칸)이다. 구역 제목·설명 줄은 두지 않는다.
+ * 게임은 지금 접속한 캐릭터의 재화만 알려 주므로, 접속하지 않은 캐릭터는 마지막으로 읽은 값과 시각을 보인다.
+ */
 export function CurrenciesView() {
-  const q = useCurrencies();
-  if (q.isPending) return <Skeleton lines={4} />;
-  if (q.isError && !q.data) return <ErrorCard error={q.error} onRetry={() => q.refetch()} />;
-  const { items, session } = q.data.data;
-  const deltaOf: Record<string, number> = { '골드': session.gold, '정령의 날개': session.wings, '냥 토큰': session.nyang };
-  const top = CURRENCY_PRIORITY.map(n => items.find(c => c.DisplayName === n || (n === 'M캐시' && c.DisplayName === 'M캐쉬'))).filter((c): c is Currency => !!c);
-  const rest = items.filter(c => !top.includes(c));
-  const groups = GROUP_ORDER.map(g => [g, rest.filter(c => currencyGroup(c.DisplayName) === g)] as const).filter(([, list]) => list.length > 0);
+  const cur = useCurrencies();
+  const chars = useCharacters();
+  const wallets = useCharacterWallets();
+  const [acctId, setAcctId] = useState<string | null>(null);
+  if (chars.isPending) return <Skeleton lines={4} />;
+  if (chars.isError && !chars.data) return <ErrorCard error={chars.error} onRetry={() => chars.refetch()} />;
+  const accounts = chars.data.data.accounts;
+  const live = cur.data?.data.items ?? null;
+  const session = cur.data?.data.session;
+  const sharedCols = accountColumns(accounts);
+  const table = buildCharacterTable(accounts, wallets.data?.data.characters ?? {}, live, wallets.data?.data.storage ?? {});
+  const selected = table.groups.find(g => g.id === acctId) ?? table.groups.find(g => g.hasCurrent) ?? table.groups[0];
+  const account = selected ? accounts.find(a => a.id === selected.id) : undefined;
+  const now = Date.now();
+  const span = selected ? selected.rows.length : 1;
+  const sharedAt = account?.sharedAt ? `${ago(account.sharedAt, now)}${account.sharedBy ? ` · ${account.sharedBy}` : ''}` : '–';
   return (
     <>
       <div className="view-head">
         <h2>재화</h2>
-        <span className="sub">이번 접속 · 골드 <Delta value={session.gold} unit=" G" /> 날개 <Delta value={session.wings} /> 냥 <Delta value={session.nyang} /> · <Fresh at={q.dataUpdatedAt} /></span>
+        <span className="sub">
+          {session && <>이번 접속 · 골드 <Delta value={session.gold} unit=" G" /> 날개 <Delta value={session.wings} /> 냥 <Delta value={session.nyang} /> · </>}
+          {cur.isError ? <span className="warn-text">게임에 연결되지 않아 마지막으로 읽은 값입니다</span> : <Fresh at={cur.dataUpdatedAt} />}
+        </span>
       </div>
-      <div className="tiles core">
-        {top.map(c => {
-          const gold = c.DisplayName === '골드';
-          const d = deltaOf[c.DisplayName];
-          return (
-            <div key={c.DisplayName} className={`tile big ${gold ? 'gold-tile' : ''}`}>
-              <span className="l">{c.DisplayName}</span>
-              <span className={`v num ${gold ? 'gold-text' : ''}`}>{fmt(c.Amount)}</span>
-              {d !== undefined ? <Delta value={d} /> : null}
-            </div>
-          );
-        })}
-      </div>
-      {groups.map(([g, list]) => (
-        <section key={g} aria-label={g}>
-          <h3 className="group-h">{g}</h3>
-          <div className="tiles">
-            {list.map(c => {
-              const d = deltaOf[c.DisplayName];
-              return (
-                <div key={c.DisplayName} className="tile">
-                  <span className="l">{c.DisplayName}</span>
-                  <span className="v num">{fmt(c.Amount)}</span>
-                  {d !== undefined ? <Delta value={d} /> : null}
-                </div>
-              );
-            })}
+      {!selected || !account ? <div className="card muted">표시할 계정이 없습니다. 게임에 접속하면 채워집니다.</div> : (
+        <section className="card cur-card" id="cur-panel" role="tabpanel" aria-labelledby={`cur-tab-${selected.id}`}>
+          {table.groups.length > 1 && (
+            <Tabs label="계정" value={selected.id} onChange={setAcctId} tabs={table.groups.map(g => ({ id: g.id, text: g.name, live: g.hasCurrent }))} />
+          )}
+          <div className="cur-scroll" tabIndex={0} role="region" aria-label={`${selected.name} 재화 표`}>
+            <table className="cur-table">
+              <thead>
+                <tr>
+                  <th scope="col" className="cur-name">재화</th>
+                  <th scope="col" className="cur-n cur-common" title="같은 계정의 캐릭터가 모두 같은 값인 재화와, 계정 창고에 든 재화(주머니는 5개로 환산)">계정 공용</th>
+                  {selected.rows.map(r => (
+                    <th key={r.key} scope="col" className={`cur-n cur-char${r.isCurrent ? ' cur-now' : ''}`}>{r.name}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {table.columns.length === 0 && <tr><td colSpan={span + 2} className="muted small">아직 읽어 둔 캐릭터별 재화가 없습니다. 게임에 접속하면 채워집니다.</td></tr>}
+                {table.columns.map(n => (
+                  <tr key={n}>
+                    <th scope="row" className="cur-name">{n}</th>
+                    <td className={`cur-n cur-common num${selected.storage[n] === undefined || selected.storage[n] === 0 ? ' cur-zero' : ''}`} title={selected.storage[n] ? '계정 창고에 든 양' : undefined}>{selected.storage[n] === undefined ? '–' : fmt(selected.storage[n])}</td>
+                    {selected.rows.map(r => {
+                      const v = r.amounts[n];
+                      return <td key={r.key} className={`cur-n num${r.isCurrent ? ' cur-now' : ''}${v === 0 ? ' cur-zero' : ''}`}>{v === undefined ? '–' : fmt(v)}</td>;
+                    })}
+                  </tr>
+                ))}
+                {sharedCols.map((c, i) => {
+                  const v = account.shared.find(x => x.name === c.name);
+                  return (
+                    <tr key={c.name} className={i === 0 ? 'cur-split' : undefined}>
+                      <th scope="row" className="cur-name">{c.label}</th>
+                      <td className={`cur-n cur-common num${v && v.amount === 0 ? ' cur-zero' : ''}`} title={v?.sub ?? undefined}>{v ? fmt(v.amount) : '–'}</td>
+                      <td colSpan={span} className="cur-blank" aria-hidden="true" />
+                    </tr>
+                  );
+                })}
+                <tr className="cur-foot cur-split">
+                  <th scope="row" className="cur-name">확인</th>
+                  <td className="cur-n cur-common faint small">{sharedAt}</td>
+                  {selected.rows.map(r => (
+                    <td key={r.key} className={`cur-n faint small${r.isCurrent ? ' cur-now' : ''}`}>{r.isCurrent ? <span className="cur-live">접속 중</span> : r.at ? ago(r.at, now) : '기록 없음'}</td>
+                  ))}
+                </tr>
+              </tbody>
+            </table>
           </div>
         </section>
-      ))}
+      )}
     </>
   );
 }
