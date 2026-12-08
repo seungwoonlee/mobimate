@@ -33,7 +33,7 @@ public sealed class CharacterWatcher(GameQueries q, GameViews views, StatusMonit
                     var r = await q.Get<CharacterInfo>("get_my_info", ct);
                     if (!r.Ok || r.Value == null) continue;
                     await WatchDungeonAsync(dungeon, r.Value, ct);
-                    await WatchNearbyAsync(dungeon, ct);
+                    await WatchNearbyAsync(ct);
                     var sig = Signature(r.Value);
                     var first = last == null;
                     var why = first ? "감시 시작" : !wasConnected ? "연결 복구" : sig != last ? "캐릭터 변경" : null;
@@ -86,7 +86,7 @@ public sealed class CharacterWatcher(GameQueries q, GameViews views, StatusMonit
     /// 안이면 평소의 읽기 주기인 이 감시 틱마다 주변을 읽어 넣는다. 의심 조건이 시작되어 카운터가 도는 동안은 AutoWatcher가 1초마다 읽으므로 여기서는 건너뛴다.
     /// 안이 아니면 쌓은 것을 지운다(평상시에는 호출을 늘리지 않는다).
     /// </summary>
-    private async Task WatchNearbyAsync(DungeonClearDetector dungeon, CancellationToken ct)
+    private async Task WatchNearbyAsync(CancellationToken ct)
     {
         // 맵은 마지막 헤더 값이 아니라 이 틱에 새로 읽는다(결과 캐시 3초): 헤더는 화면 갱신(최대 30초)·기록 주기(60초)에야 바뀌어 들어온 걸 늦게 알았다.
         var env = await q.Get<EnvironmentInfo>("get_current_environment", ct);
