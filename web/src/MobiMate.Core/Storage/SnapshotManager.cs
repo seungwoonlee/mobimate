@@ -197,8 +197,6 @@ public class SnapshotManager
     /// 공유 잠금과 _lock 안에서 부른다. 파일이 마지막으로 읽거나 쓴 뒤 바뀌었으면 다시 읽는다(TryLoad만 사용).
     /// 두 파일 모두 쓸 수 있는 최신 상태면 true. 잠김·교체 중이면 false: 메모리는 그대로 두고 호출자가 저장을 미룬다.
     /// </summary>
-    private bool RefreshLocked() => RefreshLocked(out _);
-
     private bool RefreshLocked(out bool reloaded)
     {
         reloaded = false;

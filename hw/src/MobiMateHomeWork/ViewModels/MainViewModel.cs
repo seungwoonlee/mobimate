@@ -16,7 +16,6 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     private readonly AppEvents _events;
     private readonly StatusMonitor _status;
     private readonly GameCli _cli;
-    private readonly CharacterSession _session;
     private readonly AppSettingsStore _settings;
     private readonly FirstRead _firstRead;
     private readonly Func<CharactersSnapshot> _source;
@@ -37,7 +36,6 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         _events = events;
         _status = status;
         _cli = cli;
-        _session = session;
         _settings = settings;
         _firstRead = firstRead;
         _source = source ?? session.Characters;
