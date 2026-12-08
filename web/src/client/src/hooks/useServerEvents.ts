@@ -115,6 +115,10 @@ export function useServerEvents() {
         case 'stt.qwen3.install':   // 모델 내려받기 진행: 상태를 다시 읽어 진행 막대를 갱신한다 (서버가 0.25초마다만 보낸다)
           void queryClient.invalidateQueries({ queryKey: keys5.stt });
           break;
+        case 'ai.install':   // AI 한 번에 설치 진행: 상태를 다시 읽고, 끝나면 엔진 목록도 새로 읽는다
+          void queryClient.invalidateQueries({ queryKey: keys5.aiInstall });
+          if ((data as { phase?: string } | null)?.phase === 'done') void queryClient.invalidateQueries({ queryKey: keys5.engines });
+          break;
         case 'stt.state':
         case 'stt.partial':
         case 'stt.final':

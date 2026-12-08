@@ -126,6 +126,17 @@ public static class CommsEndpoints
             return ApiResults.Ok(ai.Describe());
         });
 
+        // AI 한 번에 설치(winget → Ollama 켜기 → gemma4:e4b 받기 → 기본 엔진으로). 프로그램을 설치하는 요청이라 이 PC 본체에서, 앱 화면에서 온 것만 받는다(DNS 리바인딩 대비).
+        api.MapGet("/ai/install", (OllamaInstaller i) => ApiResults.Ok(OllamaInstaller.Dto(i.State)));
+        api.MapPost("/ai/install", (HttpContext ctx, OllamaInstaller i, ILanHosts lanHosts) =>
+        {
+            if (!SttGuard.HostAllowed(ctx, lanHosts)) return ApiResults.Error(403, "HOST_NOT_ALLOWED", "허용되지 않은 주소로 접속했습니다.");
+            if (SttGuard.CheckWrite(ctx) is { } bad) return bad;
+            if (SttGuard.CheckPcOnly(ctx) is { } notPc) return notPc;
+            var started = i.Start();   // 이미 돌고 있어도 오류가 아니다: 현재 상태를 돌려준다
+            return ApiResults.Ok(new { started, install = OllamaInstaller.Dto(i.State) });
+        });
+
         api.MapPut("/ai/engines/current", async (EngineSelectRequest req, AiService ai, CancellationToken ct) =>
         {
             await ai.EnsureDiscoveredAsync(ct);

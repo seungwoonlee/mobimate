@@ -197,6 +197,8 @@ export interface PersonaDraft { name: string; emoji: string; prompt: string; fro
 
 export type CostTier = 'builtin' | 'localFree' | 'paid';
 export interface Engine { id: string; name: string; type: string; costTier: CostTier; description: string; /** 추천 모델(gemma4:e4b) */ recommended?: boolean }
+/** AI 한 번에 설치(winget → Ollama → gemma4:e4b) 진행 상황 */
+export interface AiInstall { phase: 'idle' | 'installing' | 'starting' | 'pulling' | 'done' | 'failed'; percent: number; error: string | null; model: string }
 export interface Engines { current: string | null; engines: Engine[]; recommendedModel?: string; recommendedInstalled?: boolean }
 
 /** 폰·태블릿 접속 주소 (QR용) */

@@ -52,7 +52,7 @@ export const useRankings = () => q<Rankings>(keys.rankings, '/api/rankings');
 export const useRankingSetup = (enabled: boolean) => q<RankingSetup>(['rankings', 'setup'], '/api/rankings/setup', { enabled, staleTime: Infinity });
 
 // ── S5 ──
-import type { ChatLogEntry, CustomPersona, Engines, Session, Settings } from './types';
+import type { AiInstall, ChatLogEntry, CustomPersona, Engines, Session, Settings } from './types';
 import { session } from './http';
 import type { CharWallets } from '../lib/currencyTable';
 
@@ -62,12 +62,14 @@ export const keys5 = {
   engines: ['engines'] as const,
   session: ['session'] as const,
   stt: ['stt'] as const,
+  aiInstall: ['aiInstall'] as const,
 };
 
 /** 음성 입력은 게임 PC에서만 쓴다: 폰·태블릿(LAN)은 서버가 거절하므로 조회하지 않는다 */
 export const useSttStatus = (enabled = true) => q<SttStatus>(keys5.stt, '/api/stt/status', { staleTime: 30_000, enabled });
 export const useChatLog = () => q<ChatLogEntry[]>(keys5.chatLog, '/api/chat/game/log');
 export const usePersonas = () => q<CustomPersona[]>(keys5.personas, '/api/personas', { staleTime: 60_000 });
+export const useAiInstall = (enabled = true) => q<AiInstall>(keys5.aiInstall, '/api/ai/install', { staleTime: 30_000, enabled });
 export const useEngines = () => q<Engines>(keys5.engines, '/api/ai/engines', { staleTime: 60_000 });
 export const useSettings = () => q<Settings>(keys.settings, '/api/settings', { staleTime: 60_000 });
 export const useSession = () => useQuery<Session>({ queryKey: keys5.session, queryFn: () => session(), staleTime: Infinity });

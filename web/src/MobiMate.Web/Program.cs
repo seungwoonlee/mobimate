@@ -140,6 +140,11 @@ builder.Services.AddHostedService(sp => sp.GetRequiredService<HotkeyService>());
 builder.Services.AddSingleton(_ => new AiEngineManager(lmStudio: new LmStudioService()));
 builder.Services.AddSingleton(sp => new ChatterLineService(sp.GetRequiredService<AiEngineManager>()));
 builder.Services.AddSingleton<AiService>();
+builder.Services.AddSingleton<OllamaService>();
+builder.Services.AddSingleton<OllamaShell>();
+builder.Services.AddSingleton(sp => new OllamaInstaller(sp.GetRequiredService<OllamaService>(), sp.GetRequiredService<OllamaShell>(), ct => sp.GetRequiredService<AiService>().DiscoverAsync(ct),
+    id => sp.GetRequiredService<AiService>().Select(id, false) == SelectEngineResult.Selected, () => sp.GetRequiredService<WebSettingsStore>().Current.AiEngineId,
+    sp.GetRequiredService<SseHub>(), sp.GetRequiredService<ILogger<OllamaInstaller>>(), sp.GetRequiredService<IHostApplicationLifetime>()));
 builder.Services.AddSingleton<StatusMonitor>();
 builder.Services.AddHostedService(sp => sp.GetRequiredService<StatusMonitor>());
 builder.Services.AddHostedService<StartupTasks>();
