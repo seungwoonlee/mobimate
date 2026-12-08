@@ -40,7 +40,6 @@ public sealed class ImageDownloader
     public string? PathOf(string? id) => Find(id) is { } c ? Path.Combine(_dir, c.FileName) : null;
 
     /// <summary>저장된 파일이 있으면 그 경로, 없으면 null.</summary>
-    public string? Existing(string? id) => PathOf(id) is { } p && File.Exists(p) ? p : null;
 
     public int MissingCount => _known.Count(c => !File.Exists(Path.Combine(_dir, c.FileName)));
 
