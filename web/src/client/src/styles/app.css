@@ -480,7 +480,12 @@ button.toast { border: 0; text-align: left; cursor: pointer; }
 .pl-title,.cc-title{overflow:hidden;text-overflow:ellipsis;min-width:0;max-width:100%}
 .cc-jt>span{overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .cc-head .cc-name,.cc-name{display:flex;align-items:center;gap:6px;max-width:100%;min-width:0}
-.cc-nm{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}   /* 긴 이름만 …로 줄이고 삭제 ×는 늘 보인다 */
+.cc-nm{min-width:0;overflow-wrap:anywhere}   /* 이름은 …로 줄이지 않는다: 이름이 카드 폭을 다 쓰도록 첫 줄을 통째로 주고, 접속 시각·은동전은 그 아랫줄에 둔다 */
+.card.char .card-h{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:8px}
+.card.char .card-h h3,.card.char .cc-ttl{display:contents}
+.card.char .cc-name{grid-column:1/-1;white-space:normal}
+.card.char .cc-ttl>:not(.cc-name){grid-column:1;grid-row:2;justify-self:start}
+.card.char .cc-right{grid-column:2;grid-row:2}
 .cc-name .cc-del{flex:none}
 
 /* ── 전체 현황 카드 정렬: 은동전·마족공물은 늘 한 줄씩 쌓고, 같은 줄의 카드는 구역(머리·직업·점수·생활력·숙제·알림) 높이를 맞춘다 ── */
