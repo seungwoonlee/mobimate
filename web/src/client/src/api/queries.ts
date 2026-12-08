@@ -1,7 +1,7 @@
 import { useQuery, type UseQueryOptions } from '@tanstack/react-query';
 import { api } from './http';
 import type {
-  Characters, CharacterView, Currencies, CustomHomework, Cutoffs, Envelope, Header, HomeworkBoard, Inventory, Life, Stock, Meta, Missions, Nearby, Overview, RankingSetup, Rankings, Status, SttStatus,
+  Characters, CharacterView, Currencies, CustomHomework, Cutoffs, Envelope, Header, HomeworkBoard, Inventory, Life, Stock, Meta, Nearby, Overview, RankingSetup, Rankings, Status, SttStatus,
 } from './types';
 
 /** 쿼리 키 (상세설계 §4.3). SSE 이벤트가 이 키들을 무효화한다. */
@@ -12,7 +12,6 @@ export const keys = {
   inventory: ['inventory'] as const,
   stock: ['stock'] as const,
   currencies: ['currencies'] as const,
-  missions: ['missions'] as const,
   life: ['life'] as const,
   nearby: ['nearby'] as const,
   cutoffs: ['cutoffs'] as const,
@@ -37,7 +36,6 @@ export const useStock = () => q<Stock>(keys.stock, '/api/stock', { refetchInterv
 export const useCurrencies = () => q<Currencies>(keys.currencies, '/api/currencies');
 /** 캐릭터별 재화(마지막으로 읽은 값). 키가 ['currencies', …]라 재화를 새로 읽으면 같이 갱신된다 */
 export const useCharacterWallets = () => q<{ characters: CharWallets; storage: CharWallets }>([...keys.currencies, 'by-character'], '/api/currencies/by-character');
-export const useMissions = () => q<Missions>(keys.missions, '/api/missions');
 export const useLife = () => q<Life>(keys.life, '/api/life');
 /** 레이드·어비스 안(오토 의심 감시 중)이면 2초마다 새로 받는다: 그 밖에는 화면의 적응형 갱신(15~30초)에 맡긴다. 상단 바는 서버가 밀어 줘서 빨리 바뀌는데 파티만 한참 뒤에 갱신되던 것을 맞춘다. */
 export const useNearby = (enabled = true) => {

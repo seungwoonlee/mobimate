@@ -68,21 +68,3 @@ export function MissingLine({ m, myRealm }: { m: MissingPlayer; myRealm?: string
   );
 }
 
-export function PlayerLine({ p, myRealm }: { p: NearPlayer; myRealm?: string | null }) {
-  return (
-    <span className={`pl ${p.relation}`}>
-      <span className="pl-tag" aria-label={REL_TEXT[p.relation] || undefined}>{REL_TAG[p.relation]}</span>
-      <span className="pl-job"><JobIcon job={p.job} size={17} />{jobLabel(p.job, p.realm, myRealm)}</span>
-      <span className="pl-sep">-</span>
-      <span className="pl-lv num">Lv.{p.level}</span>
-      <span className="pl-sep">-</span>
-      <span className={`pl-cs num ${p.isStronger ? 'stronger' : ''}`}>
-        {fmt(p.combatScore)}
-        {p.isStronger && <span className="sr-only"> (나보다 강함)</span>}
-      </span>
-      {p.title && <><span className="pl-sep">-</span><span className="pl-title">{p.title}</span></>}
-      {p.inCombat && <span className="pl-combat"> · 전투 중</span>}
-      {p.autoSuspect && <AutoBadge reason={p.autoSuspect.reason} seconds={p.autoSuspect.seconds} intensity={p.autoSuspect.intensity} />}
-    </span>
-  );
-}

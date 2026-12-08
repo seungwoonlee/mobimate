@@ -7,7 +7,6 @@ const NUMERAL = ['', 'Ⅰ', 'Ⅱ', 'Ⅲ', 'Ⅳ'];
 /** 서버 순위 등급: 10위 이내 골드 · 100위 이내 주황 · 1000위 이내 핑크 · 10000위 이내 보라 */
 export const TIER_RULE = '10위 이내 골드 · 100위 이내 주황 · 1000위 이내 핑크 · 10000위 이내 보라';
 
-export const tierLabel = (t: RankTierName) => TIER_LABEL[t];
 
 export function rankLabel(rank: number, tier: RankTierName): string {
   return `서버 ${rank.toLocaleString('ko-KR')}위${tier !== 'none' ? ` · ${TIER_LABEL[tier]}` : ''}`;

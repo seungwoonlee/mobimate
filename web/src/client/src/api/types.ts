@@ -32,7 +32,6 @@ export interface SttRefineStatus { enabled: boolean; model: string | null; cloud
 export interface SttRefineModels { online: boolean; models: { name: string; cloud: boolean }[]; selected: string }
 export interface SttVocabWord { word: string; count: number; last: string; hotword: boolean }
 export interface SttVocabPair { from: string; to: string; count: number; reverts: number; off: boolean; active: boolean; last: string }
-export interface SttVocab { learningOn: boolean; warning: string | null; words: SttVocabWord[]; pairs: SttVocabPair[] }
 export interface SttDevice { id: string; name: string; sampleRate: number; channels: number; isDefault: boolean }
 export interface SttDevices { devices: SttDevice[]; selectedId: string | null }
 export interface SttMicTest { device: string; fallback: boolean; peakDb: number; rmsDb: number; level: 'none' | 'low' | 'ok' | 'loud' }
