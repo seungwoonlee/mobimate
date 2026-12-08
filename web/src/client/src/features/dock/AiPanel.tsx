@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { create } from 'zustand';
-import { api, ApiError } from '../../api/http';
-import { keys, keys5, useEngines, useLife } from '../../api/queries';
+import { api, ApiError, session } from '../../api/http';
+import { useQuery } from '@tanstack/react-query';
+import { keys, keys5, useAiInstall, useEngines, useLife } from '../../api/queries';
 import type { AskEvent, Engine, Envelope, Life } from '../../api/types';
 import { Icon, Pill } from '../../components/ui';
 import { collectAll, startGather } from '../../lib/actions';
@@ -192,6 +193,7 @@ export function AiPanel() {
   return (
     <>
       <EnginePicker />
+      <AiSetupCard />
       <QuickActions busy={busy} onPick={submit} />
       <div className="log" ref={log} aria-live="polite" aria-busy={busy} aria-label="AI 대화" tabIndex={0}>
         {msgs.map(m => <MsgView key={m.id} m={m} />)}
@@ -285,6 +287,48 @@ function EnginePicker() {
           )}
           <button type="button" onClick={rediscover}><Icon name="refresh" /><span className="nm">엔진 다시 찾기</span></button>
         </div>
+      )}
+    </div>
+  );
+}
+
+/** AI 엔진이 없는 PC용 "AI 한 번에 설치": winget으로 Ollama를 깔고 gemma4:e4b까지 받아 기본 엔진으로 켠다. 게임 PC 본체에서만 누를 수 있다(서버가 막는다). */
+function AiSetupCard() {
+  const eq = useEngines();
+  const me = useQuery({ queryKey: ['session'], queryFn: () => session() });
+  const inst = useAiInstall().data?.data;
+  const toast = useUi(s => s.toast);
+  const d = eq.data?.data;
+  const running = inst?.phase === 'installing' || inst?.phase === 'starting' || inst?.phase === 'pulling';
+  if (!d || !inst || (d.recommendedInstalled !== false && !running)) return null;
+  const local = me.data?.kind === 'local';
+  const start = async () => {
+    try {
+      await api.post('/api/ai/install', {});
+      await queryClient.invalidateQueries({ queryKey: keys5.aiInstall });
+    } catch (err) {
+      toast(err instanceof ApiError ? err.message : '설치를 시작하지 못했습니다', 'warn');
+    }
+  };
+  const label = inst.phase === 'installing' ? 'Ollama 설치 중… (몇 분 걸립니다)' : inst.phase === 'starting' ? 'Ollama를 켜는 중…' : `AI 모델 받는 중… ${inst.percent}%`;
+  return (
+    <div className="ai-setup" role="region" aria-label="AI 설치">
+      {running ? (
+        <>
+          <p className="small m0">{label}</p>
+          <div className="bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={inst.phase === 'pulling' ? inst.percent : undefined} aria-label="AI 설치 진행률">
+            <i style={{ width: `${inst.phase === 'pulling' ? inst.percent : 5}%` }} />
+          </div>
+          <p className="faint small m0">창을 닫아도 계속 설치됩니다. 끝나면 자동으로 이 AI를 씁니다.</p>
+        </>
+      ) : (
+        <>
+          <p className="small m0">AI 도우미를 쓰려면 AI 엔진이 필요합니다. 버튼 하나로 무료 AI(<b>{inst.model}</b>, 약 6.6GB)를 설치합니다. 인터넷 속도에 따라 몇 분에서 수십 분 걸립니다.</p>
+          {inst.phase === 'failed' && <p className="warn-text small m0">설치하지 못했습니다: {inst.error} 다시 시도해 주세요.</p>}
+          {local
+            ? <button type="button" className="btn primary" onClick={start}>AI 한 번에 설치</button>
+            : <p className="faint small m0">설치는 게임 PC에서만 할 수 있습니다.</p>}
+        </>
       )}
     </div>
   );
