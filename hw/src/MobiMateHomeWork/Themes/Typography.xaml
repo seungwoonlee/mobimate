@@ -7,7 +7,6 @@
 
     <!-- 글자 크기는 배치 단계 파일(Tier.*.xaml)의 Font.Base/Font.Small이 정한다. 최소 11. -->
     <sys:Double x:Key="Font.Title">15</sys:Double>
-    <sys:Double x:Key="Font.IconSize">12</sys:Double>
 
     <!-- 기본 글자 스타일. FontSize는 정하지 않는다(창에서 상속). 숫자는 폭이 같은 모양(tabular)으로 맞춘다. -->
     <Style TargetType="TextBlock">
@@ -21,13 +20,5 @@
 
     <Style x:Key="Text.Small" TargetType="TextBlock" BasedOn="{StaticResource Text.Muted}">
         <Setter Property="FontSize" Value="{DynamicResource Font.Small}" />
-    </Style>
-
-    <Style x:Key="Text.Icon" TargetType="TextBlock">
-        <Setter Property="FontFamily" Value="{StaticResource Font.Icon}" />
-        <Setter Property="FontSize" Value="{StaticResource Font.IconSize}" />
-        <Setter Property="HorizontalAlignment" Value="Center" />
-        <Setter Property="VerticalAlignment" Value="Center" />
-        <Setter Property="TextOptions.TextFormattingMode" Value="Ideal" />
     </Style>
 </ResourceDictionary>

@@ -329,8 +329,6 @@ public class SnapshotManager
     }
 
     /// <summary>호환용 이름. 순서가 뒤집히지 않도록 더는 Task.Run을 쓰지 않고 공유 잠금 안에서 동기로 저장한다.</summary>
-    public void SaveSnapshotsAsync() => SaveSnapshotsNow();
-
     public CharacterProfile? GetProfile(string realm, string job) => GetProfileByKey($"{realm}_{job}");
 
     public CharacterProfile? GetProfileByKey(string key)
@@ -848,22 +846,6 @@ public class SnapshotManager
         && a.CombatScore == b.CombatScore && a.ArcaneResistance == b.ArcaneResistance && a.WeightCurrent == b.WeightCurrent
         && a.Gold == b.Gold && a.Wings == b.Wings && a.NyangToken == b.NyangToken
         && a.CompletedDailyMissions == b.CompletedDailyMissions && a.HasCurrencyBaseline == b.HasCurrencyBaseline && a.HasMissionBaseline == b.HasMissionBaseline;
-
-    public static string FormatDiff(long diff, string unit = "")
-    {
-        if (diff == 0) return "";
-        var sign = diff > 0 ? "+" : "";
-        var arrow = diff > 0 ? "▲" : "▼";
-        return $"{sign}{diff:N0}{unit} {arrow}";
-    }
-
-    public static string FormatWeightDiff(double diff)
-    {
-        if (Math.Abs(diff) < 0.05) return "";
-        var sign = diff > 0 ? "+" : "";
-        var arrow = diff > 0 ? "▲" : "▼";
-        return $"{sign}{diff:F1} {arrow}";
-    }
 
     // ================= 4. 커스텀 페르소나 영구 저장 (custom_personas.json) =================
     public List<CustomPersona> LoadCustomPersonas()

@@ -30,7 +30,6 @@
     <Color x:Key="Color.Warn">#F5B544</Color>
     <Color x:Key="Color.WarnSoft">#26F5B544</Color>
     <Color x:Key="Color.Danger">#F0616D</Color>
-    <Color x:Key="Color.DangerSoft">#26F0616D</Color>
 
     <!-- 막대 -->
     <Color x:Key="Color.BarSilver">#C9D1DC</Color>
@@ -60,7 +59,6 @@
     <SolidColorBrush x:Key="Brush.Warn" Color="{StaticResource Color.Warn}" />
     <SolidColorBrush x:Key="Brush.WarnSoft" Color="{StaticResource Color.WarnSoft}" />
     <SolidColorBrush x:Key="Brush.Danger" Color="{StaticResource Color.Danger}" />
-    <SolidColorBrush x:Key="Brush.DangerSoft" Color="{StaticResource Color.DangerSoft}" />
     <SolidColorBrush x:Key="Brush.BarSilver" Color="{StaticResource Color.BarSilver}" />
     <SolidColorBrush x:Key="Brush.BarTribute" Color="{StaticResource Color.BarTribute}" />
     <SolidColorBrush x:Key="Brush.Hover" Color="{StaticResource Color.Hover}" />

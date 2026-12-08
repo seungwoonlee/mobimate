@@ -68,10 +68,4 @@ public static class ImageFiles
             return null;
         }
     }
-
-    /// <summary>캐시된 디코드 결과를 버린다(파일이 바뀌었을 때).</summary>
-    public static void Forget()
-    {
-        lock (Lock) Cache.Clear();
-    }
 }
