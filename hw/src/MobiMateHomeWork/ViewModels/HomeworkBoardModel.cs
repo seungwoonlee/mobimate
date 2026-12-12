@@ -9,7 +9,7 @@ public enum CellState { Done, Todo, Unknown, Locked }
 /// 숙제 표의 칸 하나의 정의 (웹앱 homework.tsx의 HW_GROUPS와 같은 id·이름).
 /// Short = 좁은/보통 단계의 묶음 머리에 쓰는 두 글자 약칭, Line1·Line2 = 넓은 단계에서 칸 안에 쓰는 두 줄 이름.
 /// </summary>
-public sealed record CellDef(string Id, string Label, string Short, string Line1, string Line2, bool IsBoss = false, int StepGoal = 0)
+public sealed record CellDef(string Id, string Label, string Short, string Line1, string Line2, bool IsBoss = false, int StepGoal = 0, long EntryCombat = 0, int EntryLevel = 0)
 {
     /// <summary>여러 번 해야 끝나는 숙제의 수동 단계 카운터(소환의 결계 7단계·검은 구멍 14회): 누를 때마다 0 → 1 → … → 목표 → 0.</summary>
     public bool IsStep => StepGoal > 0 && !IsSeason;
@@ -39,22 +39,22 @@ public static class HomeworkBoardLayout
         [
             new("daily_day_dungeon", "요일던전", "요일", "요일", "던전"),
             new("weekly_guild_regular", "길드의뢰", "길드", "길드", "의뢰"),
-            new("weekly_vanguard_breach", "뱅가드", "뱅가", "뱅가드", ""),
+            new("weekly_vanguard_breach", "뱅가드", "뱅가", "뱅가드", "", EntryCombat: 30_000),
             new("weekly_barrier_1_7", "소환의 결계", "결계", "소환의", "결계", StepGoal: 7),
             new("weekly_black_hole_1_7", "검은 구멍", "구멍", "검은", "구멍", StepGoal: 14),
         ]),
         new("레이드",
         [
-            new("raid_scars", "적월의 스카스", "스카", "적월의", "스카스"),
-            new("raid_cavrak", "카브락", "카브", "카브락", ""),
-            new("raid_airel", "에이렐", "에이", "에이렐", ""),
-            new("raid_white_succubus", "화이트 서큐버스", "화이", "화이트", "서큐버스"),
+            new("raid_scars", "적월의 스카스", "스카", "적월의", "스카스", EntryCombat: 104_500),
+            new("raid_cavrak", "카브락", "카브", "카브락", "", EntryCombat: 65_000),
+            new("raid_airel", "에이렐", "에이", "에이렐", "", EntryCombat: 43_500),
+            new("raid_white_succubus", "화이트 서큐버스", "화이", "화이트", "서큐버스", EntryCombat: 27_000, EntryLevel: 65),
         ]),
         new("어비스",
         [
-            new("abyss_illusory_anchorage", "허상의 정박지", "허상", "허상의", "정박지"),
-            new("abyss_madness_cave", "광기의 동굴", "광기", "광기의", "동굴"),
-            new("abyss_scattered_waterway", "흩어진 물길", "물길", "흩어진", "물길"),
+            new("abyss_illusory_anchorage", "허상의 정박지", "허상", "허상의", "정박지", EntryCombat: 50_000),
+            new("abyss_madness_cave", "광기의 동굴", "광기", "광기의", "동굴", EntryCombat: 50_000),
+            new("abyss_scattered_waterway", "흩어진 물길", "물길", "흩어진", "물길", EntryCombat: 50_000),
         ]),
         new("필드", [new(FieldBossCellId, "필드보스", "보스", "필드", "보스", IsBoss: true)]),
     ];
@@ -104,6 +104,11 @@ public static class HomeworkBoardLayout
                 list.Add(new CellData(def, CellState.Locked, null, null, h!.Locked, null, false));
                 continue;
             }
+            if (EntryShort(c, def) is { } why)
+            {
+                list.Add(new CellData(def, CellState.Locked, null, null, why, null, false));
+                continue;
+            }
             var st = StateOf(h?.State);
             int? step = def.IsStep ? (st == CellState.Done ? def.StepGoal : st == CellState.Todo && h?.Remaining is { } r ? Math.Clamp(def.StepGoal - r, 0, def.StepGoal) : 0) : null;
             list.Add(new CellData(def, st, def.IsStep ? null : st == CellState.Todo && h?.Remaining > 1 ? h.Remaining : null, h?.Evidence, null,
@@ -111,6 +116,15 @@ public static class HomeworkBoardLayout
         }
         return list;
     }
+
+    /// <summary>
+    /// 입장 전투력·레벨 미달이면 이유, 아니면 null (웹앱 entryShort와 같은 규칙. 전투력·레벨을 모르면 잠그지 않는다).
+    /// </summary>
+    // ponytail: 기준값은 CellDef에 적어 둔다(웹 cutoff_catalog.json과 테스트로 대조). 사용자 override 파일은 숙제 앱에 반영되지 않는다.
+    private static string? EntryShort(CharacterView c, CellDef def) =>
+        c.Combat > 0 && def.EntryCombat > c.Combat ? $"입장 전투력 {def.EntryCombat:N0} 필요 (현재 {c.Combat:N0})"
+        : c.Level > 0 && def.EntryLevel > c.Level ? $"입장 레벨 {def.EntryLevel} 필요 (현재 {c.Level})"
+        : null;
 
     public static IReadOnlyList<CellData> SeasonCellsOf(CharacterView c)
     {

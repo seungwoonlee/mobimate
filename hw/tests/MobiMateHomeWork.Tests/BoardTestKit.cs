@@ -17,7 +17,7 @@ internal static class BoardKit
         return CoinView.From(CoinForecast.Forecast(held, (live ? Now : lastSeen).UtcDateTime, Now.UtcDateTime, step, cap));
     }
 
-    public static CharacterView Char(string key, string job = "격투가", string realm = "아이라", long combat = 1000, bool current = false, string? nick = null,
+    public static CharacterView Char(string key, string job = "격투가", string realm = "아이라", long combat = 120_000, bool current = false, string? nick = null,
         IEnumerable<HomeworkAutoStatus>? hw = null, HomeworkPoolStatus? boss = null, string[]? inProgress = null, DateTimeOffset? lastSeen = null, int level = 100,
         string title = "", string? map = null, WeightView? weight = null, long silver = 10, long tribute = 1, bool stale = false)
     {

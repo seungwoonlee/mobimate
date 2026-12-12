@@ -60,6 +60,27 @@ public class BoardModelTests
     }
 
     [Fact]
+    public void CellsOf_BelowEntryPower_IsLocked_SameThresholdsAsTheWebCatalog()
+    {
+        CellState Scars(long combat) => HomeworkBoardLayout.CellsOf(Char("a", combat: combat)).Single(c => c.Def.Id == "raid_scars").State;
+        Assert.Equal(CellState.Locked, Scars(102_240));
+        Assert.Equal(CellState.Unknown, Scars(104_500));
+        Assert.Equal(CellState.Unknown, Scars(0));   // 전투력을 모르면 잠그지 않는다
+
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir != null && !Directory.Exists(Path.Combine(dir.FullName, "web"))) dir = dir.Parent;
+        using var doc = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Path.Combine(dir!.FullName, "web", "src", "MobiMate.Core", "Cutoff", "cutoff_catalog.json")));
+        var first = doc.RootElement.GetProperty("contents").EnumerateArray().ToDictionary(x => x.GetProperty("id").GetString()!, x => x.GetProperty("tiers")[0]);
+        foreach (var def in HomeworkBoardLayout.Cells.Where(d => d.EntryCombat > 0))
+        {
+            var id = def.Id == "weekly_vanguard_breach" ? "vanguard_breach" : def.Id.StartsWith("abyss_") ? "abyss" : def.Id["raid_".Length..];
+            Assert.Equal(first[id].GetProperty("minCombat").GetInt64(), def.EntryCombat);
+            Assert.Equal(first[id].TryGetProperty("minLevel", out var lv) ? lv.GetInt32() : 0, def.EntryLevel);
+        }
+        Assert.Equal(8, HomeworkBoardLayout.Cells.Count(d => d.EntryCombat > 0));
+    }
+
+    [Fact]
     public void CellsOf_StepCounter_ShowsDoneStepsOfTheGoal()
     {
         var cells = HomeworkBoardLayout.CellsOf(Char("a", hw: [St("weekly_barrier_1_7", "todo", remaining: 4), St("weekly_black_hole_1_7", "done")]));
