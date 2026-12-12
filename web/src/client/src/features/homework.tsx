@@ -1,7 +1,7 @@
 import { useRef, useState, type CSSProperties, type MouseEvent } from 'react';
 import { useCharacters, useCustomHomework, useHomework } from '../api/queries';
 import type { AccountGroup, CharacterCard, CustomHomework, HomeworkAuto } from '../api/types';
-import { Dialog, ErrorCard, Fresh, Icon, JobIcon, Pill, Skeleton, Tip } from '../components/ui';
+import { Dialog, ErrorCard, Fresh, Icon, JobIcon, Pill, Skeleton } from '../components/ui';
 import { useNow } from '../hooks/layout';
 import { addCustomColumn, removeCustomColumn, renameCustomColumn, resetDrillAll, setCustomCheck, setHomework } from '../lib/actions';
 import { entryShort, MAX_VALUE, nextStep, prevStep, SEASON_IDS, SEASON_NOTE, STEP_GOALS, STEP_UNITS, stepOf, VALUE_UNITS } from '../lib/homeworkSteps';
@@ -128,7 +128,7 @@ export function HomeworkView() {
             드릴 랭킹 칸은 처음엔 <b>-</b>이고, 누르면 순위를 직접 입력합니다(Enter나 다른 곳을 누르면 저장, 비우면 다시 -).<br />
             <b>나이트메어 드릴·드릴 랭킹</b>은 <b>{SEASON_NOTE}</b>입니다. 주간 리셋으로 지우지 않으니 시즌이 바뀌면 <DrillResetButton />로 모든 캐릭터를 한 번에 지울 수 있습니다.<br />
             <span className="hw-legend done">✓ 완료</span> <span className="hw-legend todo">○ 미완료(이번 주기에 확인)</span> <span className="hw-legend unknown">· 미확인(아직 확인 전, 미완료로 봅니다)</span> ·
-            지금 접속한 캐릭터만 실시간이고, 다른 캐릭터는 마지막으로 접속했을 때 본 값입니다.
+            입장 조건(전투력·레벨·퀘스트)이 안 되는 캐릭터의 칸은 비워 둡니다. 지금 접속한 캐릭터만 실시간이고, 다른 캐릭터는 마지막으로 접속했을 때 본 값입니다.
           </p>
         </>
       )}
@@ -196,14 +196,7 @@ function CharacterRow({ c, onBoss, custom }: { c: CharacterCard; onBoss: (c: Cha
 /** 칸을 누르면 미완료 ↔ 완료를 바꾼다. 필드 보스는 완료로 바꿀 때 어느 보스인지 고른다. */
 function CellView({ x, c, onBoss }: { x: Cell; c: CharacterCard; onBoss: (c: CharacterCard) => void }) {
   if (x.unit != null) return <ValueCell x={x} c={c} />;
-  if (x.state === 'locked') {   // 입장 전투력 미달: 누를 수 없고 완료 수에도 넣지 않는다
-    return (
-      <Tip className="hw-cell locked" text={x.note ?? '입장할 수 없습니다'} label={`${x.label} 입장 불가 — ${x.note}`}>
-        <span className="hw-cell-name">{x.label}</span>
-        <span className="hw-cell-state">입장 불가</span>
-      </Tip>
-    );
-  }
+  if (x.state === 'locked') return <span className="hw-cell locked" aria-hidden="true" />;   // 이 캐릭터는 입장 불가: 목록에서 빼되 표의 열은 맞춘다
   const done = x.state === 'done';
   const guess = !!x.guess && !done;   // 미션 카운터는 올랐는데 어느 항목인지 못 가렸다
   const stepped = x.steps != null && x.step != null;

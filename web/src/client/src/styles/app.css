@@ -709,7 +709,7 @@ button.hw-cell:focus-visible { outline: 2px solid var(--accent); outline-offset:
 .hw-cell.todo { border-color: var(--warn); }
 .hw-cell.todo .hw-cell-state { color: var(--warn); font-weight: 600; }
 .hw-cell.unknown { border-style: dashed; }
-.hw-cell.locked { opacity: .45; border-style: dotted; background: transparent; cursor: not-allowed; }
+.hw-cell.locked { visibility: hidden; }
 .hw-legend.done { color: var(--ok); font-weight:600; }
 .hw-legend.todo { color: var(--warn); font-weight: 600; }
 .hw-boss-list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
@@ -722,6 +722,7 @@ button.hw-cell:focus-visible { outline: 2px solid var(--accent); outline-offset:
   .hw-row.all-done { background: var(--ok-soft); border-color: transparent; }
   .hw-cells { display: flex; flex-wrap: wrap; gap: 6px 8px; }
   .hw-cell { min-width: 68px; margin: 0; justify-items: start; }
+  .hw-cell.locked { display: none; }
   .hw-cell-name { display: block; }
   .hw-who { width: auto; }
 }

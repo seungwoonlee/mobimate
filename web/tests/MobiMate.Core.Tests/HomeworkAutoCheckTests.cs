@@ -233,6 +233,18 @@ public class HomeworkAutoCheckTests : IDisposable
         Assert.Equal("done", Auto(svc, Main, "raid_cavrak").State);
     }
 
+    /// <summary>자동 판정 정보가 없는 레이드도 캐릭터별 현황에 있어야 수동 체크가 화면에 보인다 (스카스가 빠져 늘 "미확인"이던 버그).</summary>
+    [Fact]
+    public void EveryCharacterRaid_ShowsManualCheckInStatuses()
+    {
+        var svc = NewService();
+        foreach (var def in _catalog.Items.Where(d => d.Active && d.Id.StartsWith("raid_") && d.Share == HomeworkShare.Character))
+        {
+            svc.Set(Main, def.Id, true, null);
+            Assert.Equal("done", Auto(svc, Main, def.Id).State);
+        }
+    }
+
     // ── 필드 보스 앙그르바한 (2026-10-05 실측: 처치하면 "토벌" 퀘스트가 "영역 나가기"로 바뀐다) ──
 
     private const string AngrHunt = "<color=orange>앙그르바한</color> 토벌";
@@ -661,7 +673,7 @@ public class HomeworkAutoCheckTests : IDisposable
     {
         var svc = NewService();
         var list = svc.GetAutoStatuses(new[] { "에린_없는캐릭터" })["에린_없는캐릭터"];
-        Assert.Equal(new[] { "daily_day_dungeon", "weekly_guild_regular", "weekly_vanguard_breach", "weekly_barrier_1_7", "weekly_black_hole_1_7", "weekly_nightmare_drill", "weekly_nightmare_rank", "raid_cavrak", "raid_airel", "raid_white_succubus", "abyss_illusory_anchorage", "abyss_madness_cave", "abyss_scattered_waterway", "fieldboss_angrbahan" }.OrderBy(x => x), list.Select(x => x.Id).OrderBy(x => x));
+        Assert.Equal(new[] { "daily_day_dungeon", "weekly_guild_regular", "weekly_vanguard_breach", "weekly_barrier_1_7", "weekly_black_hole_1_7", "weekly_nightmare_drill", "weekly_nightmare_rank", "raid_scars", "raid_cavrak", "raid_airel", "raid_white_succubus", "abyss_illusory_anchorage", "abyss_madness_cave", "abyss_scattered_waterway", "fieldboss_angrbahan" }.OrderBy(x => x), list.Select(x => x.Id).OrderBy(x => x));
         Assert.All(list, x => Assert.Equal("unknown", x.State));
     }
 
