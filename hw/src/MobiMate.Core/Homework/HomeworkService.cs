@@ -337,7 +337,7 @@ public sealed class HomeworkService
             TryLoad(out var file);
             var lastDaily = KstClock.LastDailyReset(now);
             var lastWeekly = KstClock.LastWeeklyReset(now);
-            var defs = _catalog.Items.Where(d => d.Active && (d.AutoCheck || d.Id == "raid_scars" || d.SeasonReset || d.EffectiveMode == HomeworkMode.ManualStepCounter) && d.Share == HomeworkShare.Character).ToList();
+            var defs = _catalog.Items.Where(d => d.Active && (d.AutoCheck || d.SeasonReset || d.EffectiveMode == HomeworkMode.ManualStepCounter) && d.Share == HomeworkShare.Character).ToList();
             var result = new Dictionary<string, IReadOnlyList<HomeworkAutoStatus>>(StringComparer.OrdinalIgnoreCase);
             foreach (var key in characterKeys)
             {

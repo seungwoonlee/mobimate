@@ -44,7 +44,7 @@
                     <Style.Triggers>
                         <DataTrigger Binding="{Binding IsSeason}" Value="True"><Setter Property="Width" Value="60" /></DataTrigger>
                         <DataTrigger Binding="{Binding IsStep}" Value="True"><Setter Property="MinWidth" Value="34" /></DataTrigger>
-                        <DataTrigger Binding="{Binding IsLocked}" Value="True"><Setter Property="Opacity" Value="0.5" /></DataTrigger>
+                        <DataTrigger Binding="{Binding IsLocked}" Value="True"><Setter Property="Visibility" Value="Hidden" /></DataTrigger><!-- 이 캐릭터는 입장 불가: 보이지 않되 열은 맞춘다 -->
                     </Style.Triggers>
                 </Style></Button.Style>
                 <Grid>
