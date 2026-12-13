@@ -235,12 +235,12 @@ button.toast { border: 0; text-align: left; cursor: pointer; }
 .score-main .lbl{display:block;font-size:0.75rem;color:var(--text-2);font-weight:600;margin-bottom:2px}
 .score-main .big{font-size:calc(40px * var(--scale))}
 /* 표는 내용 폭만 차지한다(옆으로 늘이지 않고 칸 폭은 가장 긴 내용에 맞춘다 — 2026-10-24 승운). 모든 줄이 한 격자(subgrid)라 세로로 맞고, 글자는 줄바꿈하지 않는다 */
-.nb-table{width:fit-content;max-width:100%;padding:8px 10px;min-width:0}
+.nb-table{width:fit-content;max-width:100%;padding:8px 10px;min-width:0;overflow-x:auto}
 .nb-grid{display:grid;grid-template-columns:repeat(8,max-content)}
 .nb-head,.nb-body,.nb-row,.nb-row.pl-row{display:grid;grid-template-columns:subgrid;grid-column:1 / -1}
 .nb-body{list-style:none;margin:0;padding:0}
 .nb-row,.nb-row.pl-row{align-items:stretch;justify-content:normal;padding:0;font-size:0.875rem}
-.nb-row>*{display:flex;align-items:center;padding:0 8px;min-width:0;white-space:nowrap}
+.nb-row>*{display:flex;align-items:center;padding:0 14px;min-width:0;white-space:nowrap}
 .nb-row>*+*{border-left:1px solid var(--line)}
 .nb-head{font-size:0.75rem;color:var(--text-3);padding-bottom:4px;border-bottom:1px solid var(--line)}
 .nb-body .nb-row{border-bottom:1px solid var(--line)}
@@ -250,15 +250,17 @@ button.toast { border: 0; text-align: left; cursor: pointer; }
 .nb-lo b,.nb-lo .num{font-weight:400}
 .nb-dist{color:var(--text-2)}
 .nb-c{gap:2px 6px}
-.nb-st{flex-direction:column;align-items:flex-start;justify-content:center;gap:1px}
-.nb-play{color:var(--text-2)}
+.nb-st{gap:4px 8px}
+.nb-st .auto-badge{margin-left:0}
+.nb-row .nb-play{display:block;max-width:220px;overflow:hidden;text-overflow:ellipsis;color:var(--text-2)}
 .nb-row .pl{font-size:0.875rem}
-@container main (max-width: 760px){
+@container main (max-width: 1040px){
   .nb-grid{display:block}
   .nb-head{display:none}
   .nb-body{display:block}
   .nb-row,.nb-row.pl-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));row-gap:6px;padding:10px 6px}
   .nb-row>*{padding:0;white-space:normal}
+  .nb-st{flex-wrap:wrap}
   .nb-row>*+*{border-left:0}
   .nb-n{justify-content:flex-start}
   .nb-job,.nb-title,.nb-st{grid-column:1 / -1}
@@ -826,7 +828,7 @@ button.hw-cell:focus-visible { outline: 2px solid var(--accent); outline-offset:
 .auto-suspect { border-radius: 10px; box-shadow: 0 0 0 2px var(--danger); box-shadow: 0 0 0 calc(1.5px + 1.5px * var(--auto-i, 1)) color-mix(in srgb, var(--danger) var(--auto-mix, 100%), transparent);
   animation: auto-blink calc(1.8s - 1.0s * var(--auto-i, 1)) ease-in-out infinite; }
 .ov .near-list li.auto-suspect { padding: 2px 6px; margin: 2px 0; }
-.pl-row.auto-suspect { padding-left: 8px; padding-right: 8px; margin: 2px 0; }
+.pl-row.auto-suspect:not(.nb-row) { padding-left: 8px; padding-right: 8px; margin: 2px 0; }
 .auto-dots { letter-spacing: -1px; font-size: 0.5625rem; vertical-align: 1px; }
 .auto-badge { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 6px; background: var(--danger-soft); color: color-mix(in srgb, var(--danger) 72%, var(--text-1)); font-size: 0.6875rem; font-weight:600; line-height: 1.5; white-space: nowrap; vertical-align: 1px; }
 .pl-missing { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 0 8px; }
