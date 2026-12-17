@@ -124,6 +124,17 @@ public class HomeworkGrowthGuideTests : IDisposable
         Assert.Equal(HomeworkCardStatus.ManualDone, Card(svc, "weekly_black_hole_1_7").Status);
     }
 
+    [Theory]
+    [InlineData(14, 6, "성장 가이드(게임): 6/14", null)]   // 옛 목표로 게임 값에서 계산한 횟수는 뜻이 달라 믿지 않는다
+    [InlineData(8, 6, "성장 가이드(게임): 6/8", 6)]       // 지금 목표로 계산한 것은 그대로
+    [InlineData(14, 5, null, 5)]                            // 손으로 적은 횟수는 목표가 바뀌어도 횟수 그대로
+    [InlineData(14, 11, null, 8)]                           // 목표를 넘으면 목표로 자른다(완료)
+    public void StepCountUnder_DistrustsGameCountsMadeUnderAnotherGoal(int savedGoal, int count, string? evidence, int? expected)
+    {
+        var st = new HomeworkItemState { Goal = savedGoal, Count = count, Evidence = evidence };
+        Assert.Equal(expected, HomeworkEvaluator.StepCountUnder(st, 8));
+    }
+
     [Fact]
     public void MaxCount_DoesNotChangeASingleRunItem()
     {

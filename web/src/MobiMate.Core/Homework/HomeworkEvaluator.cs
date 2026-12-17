@@ -227,6 +227,15 @@ public static partial class HomeworkEvaluator
     internal static int GuideGoal(HomeworkDefinition def, GrowthGuideItem? g) =>
         def.Goal > 1 && g is { IsUnlocked: true, MaxCount: > 0 and var max } ? max : Math.Max(1, def.Goal);
 
+    /// <summary>
+    /// 단계 카운터에 저장된 횟수를 지금 목표 기준으로 읽는다. 다른 목표로 게임 값에서 계산한 횟수(예: 옛 검은 구멍 14회 기준 "14 − 남은")는
+    /// 뜻이 달라 믿지 않는다(null = 미확인, 그 캐릭터의 가이드를 다시 읽으면 고쳐진다). 손으로 적은 횟수는 목표가 바뀌어도 횟수 그대로다.
+    /// </summary>
+    public static int? StepCountUnder(HomeworkItemState st, int goal) =>
+        st.Goal != goal && st.Evidence?.StartsWith(GuideEvidencePrefix, StringComparison.Ordinal) == true ? null : Math.Min(st.Count, goal);
+
+    internal const string GuideEvidencePrefix = "성장 가이드(게임)";
+
     /// <summary>이 캐릭터가 마지막으로 읽은 성장 가이드 기준의 목표 (화면 표시·수동 설정용)</summary>
     public static int GoalOf(HomeworkDefinition def, IReadOnlyList<GrowthGuideItem>? guide) => GuideGoal(def, GrowthEntry(def, guide));
 
