@@ -1,0 +1,187 @@
+{
+ "_comment": "CLI capabilities 영어 설명(Description·OutputExample·Note)의 한국어 번역. src는 번역한 영어 원문의 해시다. make_doc.py가 원문 해시가 다르면 '번역이 옛 명세 기준'이라 표시한다. 원문이 바뀌면 번역을 고치고 python make_doc.py --rehash 로 src를 갱신한다.",
+ "commands": {
+  "capabilities": {
+   "desc": "사용할 수 있는 명령 목록",
+   "output": "{ commands: [...] }. loading: true가 함께 오면 목록이 아직 다 준비되지 않은 것이다. 사용자가 게임에 들어온 뒤 다시 조회한다.",
+   "src": "ceb3c3efb97f"
+  },
+  "get_current_environment": {
+   "desc": "현재 위치·날씨·시간 조회",
+   "output": "{ ChannelDisplayName, GameSpaceDisplayName, WorldPosition, Weather, ErinnNow, Housing: { IsInHousing, IsOwnedHousing, CanEnterHousing, CannotEnterHousingReason, CanExitHousing } }. Housing = 마이홈 안에 있는지, 내 집인지, 지금 내 마이홈으로 갈 수 있는지, 지금 집에서 나갈 수 있는지.",
+   "note": "ErinnNow는 게임 안 시간(에린 달력)이다.",
+   "src": "16b548c6e2f1"
+  },
+  "write_chat": {
+   "desc": "채팅 메시지 보내기",
+   "output": "성공: status accepted, body { message } / 실패: status invalid_body, body { error, message } (message_too_long이면 length도 포함) / 실패: status rejected, body { error: unsupported_command, message } — 행동·표정이 아닌 '/'·'#' 예약 명령 / 실패: status rejected, body { error: rate_limited, message, retryAfterSeconds } — retryAfterSeconds 뒤 다시 시도 / 실패: status rejected, body { error: inappropriate_text | user_declined | confirm_timeout | blocked | not_enough_currency, message }",
+   "note": "호출할 때마다 게임 안에 보낼 문장을 그대로 보여 주는 확인 창이 뜬다. 사용자가 게임 창에서 보내기를 눌러야 전송되고, 사용자가 답할 때까지(최대 몇 분) 이 호출은 끝나지 않으니 사용자에게 게임을 확인하라고 알린다. user_declined는 사용자가 취소를 누른 것이다. 사용자가 다시 요청하지 않는 한 같은 문장을 다시 보내지 않는다. 확인 창 전에 서버 금칙어 검사를 거친다. 욕설·비방·개인정보는 inappropriate_text로 거절되니 그대로 재시도하지 말고 문장을 고친다. 최대 50자, JSON이 아닌 문자열 그대로. 일반 채팅, get_social_actions의 ChatCommands에 나온 행동 명령 그대로(예: /전통댄스, /손인사1 — /춤·/인사 같은 표시 이름은 명령이 아님), 표정의 EmojiText를 받는다. 그 밖의 예약 명령(/지역·/파티 같은 채널 전환, 긴급 탈출, 암호 #...)과 모르는 '/' 명령은 unsupported_command로 거절된다. rate_limited면 retryAfterSeconds만큼 기다린 뒤 다시 시도한다. 행동·표정 명령은 채팅으로 보이지 않고 실행된다. 관련: get_social_actions",
+   "src": "c61572316a73"
+  },
+  "get_activity": {
+   "desc": "현재 자동 진행·자동 이동·전투·행동 상태 조회",
+   "output": "autoPlay: { IsAutoPlaying, CanStartAutoPlay, AutoPlayTarget, AutoPlayTargetDisplayName }. AutoPlayTarget = none, quest, goddess_mission, shortcut, division_objective, recommended_activity, guide_mission. 대상 분류를 말할 때는 AutoPlayTargetDisplayName을 그대로 쓰고, 없으면 AutoPlayTarget을 번역하지 말고 분류를 생략한다 / autoTravel: { IsAutoTraveling, AutoTravelRemainingPositionCount } / combatState: { IsDead, IsInCombat } / dialogue: { IsDialoguePlaying, IsDialogueNextAvailable, IsWaitingForSelection } / Dungeon: { State, IsBossBattleInProgress }. State = NotInDungeon, Entering, InProgress, Cleared / Battlefield: { IsInBattleField } / IsAbyssResultSequencePlaying / Tutorial: { IsPlaying } / Scenario: { IsInScenario, IsSequencePlaying } / Performance: { IsPlaying, InstrumentName, MusicTitle, IsCopyingAllowed, IsLoop, StartAt, TotalDurationSeconds, ElapsedSeconds, RemainingSeconds, ChannelCount }. InstrumentName = 장착한 악기 표시 이름, 없으면 빈 값 / Interaction: { HasTarget, IsTargetAttackable, AvailableInteractionType, LastRunningInteractionType, TargetKind }. 캐릭터가 지금 상호작용할 수 있는 것. HasTarget = 앞에 대상이 잡혀 있음. AvailableInteractionType = 예: Gathering, Talk, 또는 None. TargetKind = DungeonEntrance, Elevator, Fountain, CutscenePlayProp, Gimmick, Prop, Actor, None / Mode: { MainButtonState, MountPartState, SitState, IsPlayingMiniGame, IsHousingEditMode }. MainButtonState = Hide, Stop, Combat, Interaction, Compass, ScenarioQTE, Fishing, FishingPull, Housing. MountPartState = None, Mounted, Dismounted, Spawned. SitState = None, Sitting. Sitting은 의자에 앉은 상태로 stop_action으로 멈춘다. /앉기는 SitState에 나타나지 않는다",
+   "src": "fabcec10a1ff"
+  },
+  "get_my_info": {
+   "desc": "내 캐릭터의 기본 정보·능력치·현재 상태·생활 스킬 레벨 조회",
+   "output": "{ Title, RealmName, Level, EnabledCombatJobDisplayName, CombatScore, LivingScore, AttractivenessScore, DecorScore, HealthMax, AttackPower, DefencePower, STR, DEX, INT, LUCK, WILL, ArcaneResistance, PaladinStats: { PaladinAttackPower, PaladinDefencePower, JusticePower, JudgementPower, OrderPower, BlessingPower }, Vitals: { HealthCurrent, HealthMax, ShieldAmount, ShieldMax, SatietyValue, SatietyMax, SatietyRatio, InventoryWeightCurrent, InventoryWeightMax, ActiveBuffCount }, LivingSkills: [{ DisplayName, Level, Exp, MaxExp }] }. 능력치 필드는 모두 { DisplayName, Value } 객체이고 능력치 이름은 DisplayName을 그대로 쓴다. Vitals = 현재 상태(생명력·보호막·포만감·가방 무게·적용 중인 버프 수). LivingSkills = 생활 스킬 레벨과 다음 레벨까지의 현재/필요 경험치(최고 레벨이면 Exp·MaxExp 생략). 위치·날씨·마이홈은 get_current_environment, 연주 등 진행 중인 활동은 get_activity에 있다.",
+   "src": "687c1f070d60"
+  },
+  "get_quests": {
+   "desc": "퀘스트 트래커 항목 목록",
+   "output": "{ QuestTitle, Source, SourceDisplayName, Objectives[] } 배열. 지금 보이고 실행할 수 있는 퀘스트 트래커 항목만 준다. Source: main, pinned_sub, auto_register_sub, auto_register_candidate_sub, event, goddess_mission, shortcut, division_objective, guide_mission, recommended_activity. 분류를 말할 때는 SourceDisplayName을 그대로 쓰고, 없는 항목은 Source를 번역하지 말고 퀘스트 제목으로만 말한다. Objectives: { Description, IsCompleted, Count, Goal }",
+   "note": "활성화된 퀘스트 트래커 탭의 항목만 준다.",
+   "src": "073433c88a93"
+  },
+  "get_currencies": {
+   "desc": "주요 재화 보유량 조회",
+   "output": "{ DisplayName, Amount } 배열",
+   "src": "a0109c8f46d8"
+  },
+  "get_near_npcs": {
+   "desc": "근처의 대화할 수 있는 NPC 조회",
+   "output": "{ Name, Title, DisplayName, Distance } 배열",
+   "note": "검색 반경 30. 대화할 수 있는 NPC와 NPC 동료만 준다.",
+   "src": "d12ec2b86175"
+  },
+  "get_near_pcs": {
+   "desc": "근처 플레이어 조회",
+   "output": "{ RealmName, Title, Distance, ClothesCount, CrowdAppearanceColorCount, IsRobeWeared, IsHoodOn, IsWeaponHidden, Level, EnabledCombatJobDisplayName, CombatScore, LivingScore, AttractivenessScore, IsFriend, IsInParty, HasGuild, IsSameGuild, IsCoOwner, IsInCombat, Performance } 배열. IsCoOwner = 지금 있는 마이홈의 공동 소유자, 마이홈 밖에서는 항상 false. Performance: { IsPlaying, MusicTitle, IsCopyingAllowed, IsLoop, StartAt, TotalDurationSeconds, ElapsedSeconds, RemainingSeconds, ChannelCount }. IsLoop는 현재 반복 설정. MusicTitle·IsCopyingAllowed·StartAt·TotalDurationSeconds·ElapsedSeconds는 IsPlaying이 true일 때만, RemainingSeconds는 TotalDurationSeconds > 0일 때만 온다",
+   "note": "검색 반경 30. 관련: write_chat",
+   "src": "69a0c2af4ce6"
+  },
+  "get_inventory": {
+   "desc": "가방 현재/최대 무게 조회",
+   "output": "{ CurrentInventoryWeight, CurrentInventoryWeightAsDecimal, MaxInventoryWeight, MaxInventoryWeightAsDecimal }",
+   "note": "아이템 목록은 get_items. 관련: get_items, get_music_scores",
+   "src": "6953b1f66cb9"
+  },
+  "get_music_scores": {
+   "desc": "보유한 게임 제공 악보 목록",
+   "output": "{ Location, DisplayTitle, IsCopyingAllowed, IsLocked } 배열. Location: inventory, account_storage, character_storage",
+   "note": "body(문자열 그대로)는 제목 부분 일치 필터(대소문자 무시). 비우면 전부. 게임이 준 악보(NPC 상점·보상)만 나온다. 플레이어가 작곡·복사한 악보는 빠지고 AI 커넥터로 연주할 수 없다. 관련: play_music_score, get_inventory",
+   "src": "e126f762c384"
+  },
+  "play_music_score": {
+   "desc": "악보 연주 시작",
+   "output": "성공: status accepted / 실패: status invalid_body (title 없음), rejected (error: not_found | user_composed_not_allowed | no_instrument | not_available_on_combat | not_available_on_riding | not_available_on_dead | system_error)",
+   "note": "title: 문자열(get_music_scores의 DisplayTitle). 같은 제목이 여럿이면 그중 하나를 연주한다. 게임이 준 악보(NPC 상점·보상)만 연주할 수 있고, 플레이어가 작곡·복사한 악보에만 맞는 제목은 user_composed_not_allowed로 거절된다. 연주할 수 없으면 no_instrument / not_available_on_combat / not_available_on_riding / not_available_on_dead, 그 밖의 실패는 system_error. 관련: get_music_scores",
+   "src": "c19fe5560030"
+  },
+  "get_instruments": {
+   "desc": "보유 악기 목록",
+   "output": "{ Name, Durability, IsEquipped } 배열. IsEquipped는 지금 장착해 악보 연주에 쓰는 악기",
+   "note": "body(문자열 그대로)는 이름 부분 일치 필터(대소문자 무시). 비우면 전부. 악보를 연주하려면 장착한 악기(IsEquipped)가 있어야 한다. 없으면 play_music_score가 no_instrument로 거절되니 change_instrument로 먼저 장착한다. 관련: change_instrument, play_music_score",
+   "src": "5ad86be61628"
+  },
+  "change_instrument": {
+   "desc": "보유 악기 장착(바꾸기)",
+   "output": "성공: status accepted / 실패: status invalid_body (name 없음), rejected (error: not_found | is_playing_instrument | not_available_on_dead | level_requirement | invalid_target | failed_unequip | system_error)",
+   "note": "name: 문자열(get_instruments의 Name). 같은 이름이 여럿이면 그중 하나를 장착한다. 연주 중이면 is_playing_instrument, 사망 중이면 not_available_on_dead, 레벨이 모자라면 level_requirement로 거절된다. 이미 장착한 악기를 요청하면 accepted. 관련: get_instruments, play_music_score",
+   "src": "0c4557732ed1"
+  },
+  "get_items": {
+   "desc": "보유 아이템과 개수 목록(가방·계정 창고·캐릭터 창고), 채집 재료·음식 포함",
+   "output": "{ DisplayName, Category, CategoryDisplayName, Count, Location, IsLocked } 배열. Location: inventory, account_storage, character_storage. Category 예: Food, Ingredient, Consumable, Consumable_Box, Consumable_Growth, Quest. 분류를 말할 때는 CategoryDisplayName을 그대로 쓴다.",
+   "note": "소비 분류 아이템(음식·재료·채집물 등)만 다룬다. 장비·의상·펫은 없다. 선택 필터 둘 다 부분 일치·대소문자 무시: 'category'는 가방 하위 분류 코드(영어 Category 값), 'name'은 표시 이름. body를 빼면 전체 목록. 관련: get_inventory",
+   "src": "40c962f265bf"
+  },
+  "get_social_actions": {
+   "desc": "행동(Behaviours)과 표정(Facials) 목록",
+   "output": "{ Behaviours: [ { DisplayName, ChatCommands: [] } ], Facials: [ { DisplayName, EmojiText } ] }",
+   "note": "body(문자열 그대로)는 행동의 이름·ChatCommands 또는 표정의 이름·EmojiText 부분 일치 필터(대소문자 무시). 비우면 전부. 행동의 ChatCommands나 표정의 EmojiText를 write_chat으로 보내면 실행된다. 관련: write_chat",
+   "src": "cbb2dfd69ec0"
+  },
+  "stop_action": {
+   "desc": "멈출 수 있는 현재 행동 멈추기(악기 연주·의자 앉기·자동 진행·운반·채집)",
+   "output": "성공: status accepted, body { message } / 실패: status rejected, body { error, message }. error: invalid_state (멈출 행동이 없음), timeout",
+   "note": "멈출 수 있는 행동 중일 때(게임에 멈춤 버튼이 보일 때)만 동작하고, 아니면 invalid_state로 거절된다. /앉기는 멈춤 버튼이 없으니 stand_up을 쓴다. 관련: stand_up, get_activity",
+   "src": "b90d2bfcf299"
+  },
+  "stand_up": {
+   "desc": "앉은 상태(/앉기)에서 일어나기",
+   "output": "성공: status accepted, body { message } / 실패: status rejected, body { error, message }. error: not_sitting, no_control_object, timeout",
+   "note": "/앉기로 앉아 있을 때만 동작하고, 아니면 not_sitting으로 거절된다. get_activity의 SitState는 /앉기를 나타내지 않는다. 앉는 동작이 끝나기 전에는 일어날 수 없으니 앉은 직후 timeout이 나면 잠시 뒤 다시 시도한다. 다른 행동(악기·자동 진행·운반)을 멈추려면 stop_action. 관련: stop_action",
+   "src": "ff5b3bf8aa21"
+  },
+  "get_daily_missions": {
+   "desc": "내 캐릭터의 진행 중인 일일 미션 목록(목표·진행도·완료 여부)",
+   "output": "성공: status accepted, body: { Title, Description, CurrentCount, GoalCount, IsCompleted, IsRewardReceived, HasShortcut } 배열 / 실패: status rejected, body { error, message }",
+   "note": "HasShortcut은 그 미션이 자동 진행 바로가기를 지원하는지. 관련: get_weekly_missions",
+   "src": "26df3636ef21"
+  },
+  "get_weekly_missions": {
+   "desc": "내 계정의 진행 중인 주간 미션 목록(목표·진행도·완료 여부)",
+   "output": "성공: status accepted, body: { Title, Description, CurrentCount, GoalCount, IsCompleted, IsRewardReceived, HasShortcut } 배열 / 실패: status rejected, body { error, message }",
+   "note": "HasShortcut은 그 미션이 자동 진행 바로가기를 지원하는지. 관련: get_daily_missions",
+   "src": "939e7dc41fe8"
+  },
+  "get_growth_guide": {
+   "desc": "일일·주간 성장 가이드(콘텐츠 가이드) 항목 목록: 열림 여부·완료 여부·남은 횟수",
+   "output": "성공: status accepted, body { Contents: [{ Target, DayType, IsUnlocked, IsCompleted, RemainingCount, MaxCount, OwnedAmount, UnlockHint }] } / 실패: status rejected, body { error, message, unlockHint }",
+   "note": "게임 안 콘텐츠 가이드가 열린 뒤에만 동작한다. 그 전에는 guide_locked로 거절되고 unlockHint가 게임 안 해금 조건이다. DayType은 Daily 또는 Weekly. 잠긴 콘텐츠는 IsUnlocked false와 UnlockHint(게임 가이드의 잠긴 버튼 문구와 같음)로 나오고 IsCompleted·RemainingCount·MaxCount·OwnedAmount는 빠진다. 숫자는 게임 안 콘텐츠 가이드 판에 보이는 것과 같다. 던전과 사냥터, 심층 던전은 OwnedAmount(보유한 은동전·심층 공물)가 있고, 은동전 10개 미만 또는 심층 공물 1개 미만이면 완료다. 나머지 콘텐츠는 RemainingCount(그 기간에 남은 입장·보상 횟수)가 있고, 기간 최대치가 정해져 있으면 MaxCount도 있다. 요일 던전은 요일 아르바이트 진행 중이면 1/1, 아니면 0/1. 검은 구멍(차원의 구멍)은 RemainingCount가 지금 입장 가능한 횟수, MaxCount가 일일+주간 입장 한도다. 게임 가이드가 지금 숨기는 콘텐츠(예: 닫힌 레이드·어비스 시즌, 내 레벨에 추천 뱅가드 브리치 없음)는 나오지 않는다. 관련: get_daily_missions, get_weekly_missions",
+   "src": "aa2b61ad5deb"
+  },
+  "get_gatherable_items": {
+   "desc": "생활 스킬 레벨 조건을 채운 채집 가능 아이템 전부와 도구 준비 여부",
+   "output": "{ items: [{ DisplayName, ToolOk }] }",
+   "note": "생활 스킬 레벨 조건을 이미 채운 아이템만 나온다. 잠긴 아이템은 숨겨지고, execute_gathering에 그 이름을 주면 필요 레벨과 함께 insufficient_living_skill_level이 온다. ToolOk=false는 필요한 도구가 없거나 내구도가 0. body(문자열 그대로)는 아이템 이름 부분 일치 필터(대소문자 무시). 비우면 전부. 관련: execute_gathering",
+   "src": "eda8bceffcf8"
+  },
+  "execute_gathering": {
+   "desc": "지정한 아이템을 목표 수량까지 채집, 낚시 전용 아이템이면 자동 낚시 시작",
+   "output": "채집 성공: status accepted, body { result: completed, gained, target } (목표 도달 뒤) / 낚시 성공: status accepted, body { result: started } (자동 낚시 시작 뒤, 목표가 없어 gained·target 없음) / 일찍 끝남: status accepted, body { result: stopped, gained, target, message } / 시작 뒤 중단: status accepted, body { error: blocked | overweight | timeout | canceled | tool_broken | required_consumable_missing | interrupted_by_attack, message, gained, target }; 낚시는 멈춤·오류 응답 모두 gained·target이 없다; blocked에는 kind(사용자가 풀어야 할 UI·상태)도 있다 / 시작 전 거절: status rejected, body { error, message }. errors: not_found, no_route, insufficient_living_skill_level, overweight, tool_missing, tool_broken, required_consumable_missing, not_in_field, blocked / 잘못된 body (displayName 없음): status invalid_body",
+   "note": "displayName은 get_gatherable_items의 이름과 정확히 같아야 한다. 한 번 호출에 최대 100개까지 채집하고 멈춘다. 더 필요하면 다시 호출한다. 시도마다 소모되는 아이템(예: 빈 병)이 목표 전에 떨어지면 required_consumable_missing으로 일찍 멈춘다. 채집 장소는 갈 수 있는 가장 가까운 곳으로 자동 선택된다. 그곳의 다른 획득물도 나오지만 gained·target은 지정한 아이템만 센다. 낚시 전용 아이템이면 낚시터로 이동해 자동 낚시를 켜고, 낚시가 시작되자마자 응답한다. 자동 낚시는 목표가 없고 저절로 끝나지 않으니 충분하면 stop_action으로 끝낸다. 자동 낚시 설정은 그 뒤에도 켜진 채로 남는다. 채집 전이나 중에 사용자 입력이 필요한 UI·상태가 뜨면 멈추고 kind와 함께 blocked를 준다. 다시 시도하기 전에 무엇을 풀어야 하는지 사용자에게 알린다. 관련: get_gatherable_items, get_activity, get_quests, stop_action. 실행할 때마다 정령의 날개 5개를 쓴다. 모자라면 not_enough_currency, 결제가 실패하면 cost_payment_failed로 거절되고, 성공 응답에는 쓴 양과 남은 양을 적은 문장 cost가 들어 있다.",
+   "src": "592265299422"
+  },
+  "get_alterable_items": {
+   "desc": "가공 레시피 목록(가공 가능 여부·모자란 재료). 가공은 제작(get_craftable_items)과 별개이고, 추출액·포자·가루·실크·목재는 여기서 만든다",
+   "output": "{ items: [{ DisplayName, Alterable, ProducedPerWork, Reason, MissingIngredients: [{ DisplayName, Required, Owned }] }] }. ProducedPerWork = 가공 1회에 나오는 개수. Reason: queue_full, insufficient_facility_level, not_enough_ingredient, ingredient_locked, insufficient_transfer_cost",
+   "note": "body(문자열 그대로)는 레시피 이름 또는 재료 이름 부분 일치 필터(대소문자 무시). 비우면 전부. 가공은 대기열 방식이다: execute_altering으로 시작하고, get_altering_works로 진행을 보고, complete_altering_work로 받는다. 받은 DisplayName을 그대로 execute_altering에 넘긴다. 관련: execute_altering, get_altering_works",
+   "src": "2ae5d5747f57"
+  },
+  "get_altering_works": {
+   "desc": "진행 중·완료된 가공 작업과 남은 시간 조회",
+   "output": "{ completedCount, works: [{ DisplayName, FacilityName, State, IsCompleted, RemainingSeconds }] }. FacilityName = 시설 표시 이름, 같은 시설의 작업은 complete_altering_work 한 번에 함께 받는다. State: NotStarted, InProgress, Completed. 완료되면 RemainingSeconds는 0. completedCount = 받을 수 있는 작업 수.",
+   "note": "모든 시설의 가공 대기열을 보여 준다. 완료된 작업이 있으면(completedCount > 0) complete_altering_work로 받는다. 관련: execute_altering, complete_altering_work",
+   "src": "5af9d3d16cda"
+  },
+  "execute_altering": {
+   "desc": "지정한 가공 레시피를 대기열에 넣기(시설까지 이동 포함)",
+   "output": "성공: status accepted, 작업이 대기열에 들어가면 body.result 'started', 시설 UI는 자동으로 닫힘 / 중단: status accepted, body { error, message }; blocked에는 kind(사용자가 풀어야 할 UI·상태)도 있다 / 시작 전 거절: status rejected, body { error, message }. errors: not_found, not_available, requires_user_interaction (이 명령으로는 넣을 수 없는 레시피, 사용자에게 게임에서 시작해 달라고 한다), queue_full, insufficient_facility_level, not_enough_ingredient, ingredient_locked, insufficient_transfer_cost, blocked, overweight, not_in_field, facility_not_found / 시작 뒤 오류: status accepted, body { error: component_not_found | facility_not_found | queue_full | blocked | timeout | canceled, message } 또는 시설 도착 전 이동이 멈추면 body { result: stopped_by_user } / 잘못된 body (displayName 없음): status invalid_body",
+   "note": "displayName은 get_alterable_items의 항목과 정확히 같아야 한다. 가공은 비동기·대기열 방식이라 성공하면 작업 하나가 대기열에 들어갈 뿐 아이템이 바로 나오지 않는다. 이동과 대기열 등록이 끝날 때까지 호출이 이어지고, 그 뒤 시설 UI를 닫는다. 남은 시간과 완료는 get_altering_works로 보고 complete_altering_work로 받는다. 행동 전이나 중에 사용자 입력이 필요한 UI·상태가 뜨면 멈추고 kind와 함께 blocked를 준다. 다시 시도하기 전에 무엇을 풀어야 하는지 사용자에게 알린다. N개를 넣으려면 started 응답마다 다시 호출한다. 관련: get_alterable_items, get_altering_works, complete_altering_work, get_activity. 실행할 때마다 정령의 날개 5개를 쓴다. 모자라면 not_enough_currency, 결제가 실패하면 cost_payment_failed로 거절되고, 성공 응답에는 쓴 양과 남은 양을 적은 문장 cost가 들어 있다.",
+   "src": "9442e5158a11"
+  },
+  "complete_altering_work": {
+   "desc": "한 시설의 완료된 가공 작업을 모두 받기(시설까지 이동 포함)",
+   "output": "성공: status accepted, body { collected, rewards, criticalRewards, message } (선택한 시설의 완료 작업을 모두 받은 뒤, 보상·시설 UI는 자동으로 닫힘) / 기다려도 수령이 확인되지 않음: status accepted, body { error: timeout, message }, get_altering_works로 다시 확인 / 중단: status accepted, body { error, message } (blocked | timeout | canceled; blocked에는 kind(사용자가 풀어야 할 UI·상태)도 있다) 또는 도착 전 이동이 멈추면 body { result: stopped_by_user } / 시작 전 거절: status rejected, body { error, message }. errors: no_altering, no_completed_work, not_found, no_completed_work_at_facility, not_completed_yet, blocked, overweight, not_in_field, facility_not_found / 잘못된 body (displayName 없음): status invalid_body",
+   "note": "시설 한 곳의 완료 작업만 받는다. 이동·수령·보상 처리가 끝날 때까지 호출이 이어지고, 받은 뒤 보상·시설 UI는 자동으로 닫힌다. body의 displayName이 시설을 고른다: 그 아이템을 만드는 시설의 완료 작업을 모두 받고, 그 아이템 자체가 아직 진행 중이면 not_completed_yet으로 거절된다. 여러 시설에서 받으려면 시설마다 한 번씩 호출한다. 행동 전이나 중에 사용자 입력이 필요한 UI·상태가 뜨면 멈추고 kind와 함께 blocked를 준다. 다시 시도하기 전에 무엇을 풀어야 하는지 사용자에게 알린다. 관련: get_altering_works, execute_altering.",
+   "src": "7a3ac5b8f709"
+  },
+  "get_craftable_items": {
+   "desc": "제작 레시피 목록(제작 가능 여부·전체 재료·성공률). 가공 레시피는 get_alterable_items에 있다",
+   "output": "{ craftingUnlocked: bool, items: [{ DisplayName, Variant, Craftable, ProducedPerCraft, SuccessRate, CriticalSuccessRate, Reason, Ingredients: [{ DisplayName, Required, Owned }] }] }. craftingUnlocked가 false면 제작이 아직 열리지 않았고 items는 비어 있다. Variant는 같은 DisplayName의 레시피가 여럿일 때만 나온다. ProducedPerCraft = 제작 1회(craftCount 1)에 나오는 개수. Ingredients는 제작 1회의 모든 재료와 필요량·보유량이며 제작 가능 여부와 상관없이 나온다. SuccessRate·CriticalSuccessRate는 현재 생활 스킬 레벨·시설 레벨 기준으로 게임 제작 창에 보이는 백분율(0~100)이고, 시설을 짓지 않았으면 CriticalSuccessRate는 빠진다. Reason: insufficient_living_skill_level, insufficient_facility_level, insufficient_decor_score, not_enough_ingredient, ingredient_locked, insufficient_transfer_cost",
+   "note": "body(문자열 그대로)는 레시피 이름 또는 재료 이름 부분 일치 필터(대소문자 무시)라서 '거미줄'을 보내면 거미줄을 재료로 쓰는 레시피도 나온다. 비우면 전부. Craftable은 생활 스킬 레벨·시설 레벨·꾸미기 점수·재료 수량·재료 이동 비용을 반영한다. 퀘스트 중이거나 레시피 아이템을 가진 동안만 게임에 보이는 레시피는 게임처럼 그동안만 나온다. 받은 DisplayName을 그대로(Variant가 있으면 함께) execute_crafting에 넘긴다. 재료 시세는 재료 이름을 get_market_prices에 넘겨 본다. 관련: execute_crafting, get_market_prices",
+   "src": "5fba7e7de86c"
+  },
+  "execute_crafting": {
+   "desc": "지정한 레시피 제작(시설까지 이동·결과 수령 포함)",
+   "output": "성공: status accepted, body.result는 'completed'(제작 완료, 결과·시설 UI는 자동으로 닫힘, body에 craftCount·rewards·criticalRewards도 있음) 또는 'stopped_by_user'(완료 전에 사용자가 게임에서 제작을 끝냄, 새로 만든 것 없음) / 시작 뒤 중단·시간 초과: status accepted, body { error, message }; blocked에는 kind(사용자가 풀어야 할 UI·상태)도 있다; timeout은 행동이 멈춘 것; canceled는 다른 명령이 이 행동을 대신한 것 / 시작 전 거절: status rejected, body { error, message }. errors: crafting_locked, not_found, not_available, ambiguous_recipe, invalid_count, insufficient_living_skill_level, insufficient_facility_level, insufficient_decor_score, not_enough_ingredient, ingredient_locked, insufficient_transfer_cost, blocked, overweight, not_in_field, facility_not_found. ambiguous_recipe에는 variants, invalid_count에는 maxCount도 있다. / 잘못된 body (displayName 없음): status invalid_body",
+   "note": "displayName은 get_craftable_items의 항목과 정확히 같아야 한다. 게임에 지금 보이는 레시피 중 같은 이름이 여럿이면 variant(get_craftable_items의 Variant 번호, Variant가 없는 아이템이면 생략)를 넘긴다. 없으면 후보 variant와 함께 ambiguous_recipe로 거절된다. craftCount는 결과물 개수가 아니라 제작 횟수다. 제작 1회마다 get_craftable_items.ProducedPerCraft개가 나온다. craftCount 기본값은 1이고 시설마다 상한이 있어, 넘으면 maxCount와 함께 invalid_count로 거절된다. 이동·제작·결과 수령이 끝날 때까지 호출이 이어진다. 완료 뒤 결과·시설 UI는 자동으로 닫힌다. 행동 전이나 중에 사용자 입력이 필요한 UI·상태가 뜨면 제작이 멈추고 kind와 함께 blocked를 준다. 다시 시도하기 전에 무엇을 풀어야 하는지 사용자에게 알린다. 더 만들려면 completed 응답 뒤에 다시 호출한다. 관련: get_craftable_items, get_activity, get_quests. 실행할 때마다 정령의 날개 5개를 쓴다. 모자라면 not_enough_currency, 결제가 실패하면 cost_payment_failed로 거절되고, 성공 응답에는 쓴 양과 남은 양을 적은 문장 cost가 들어 있다.",
+   "src": "e02e4c5c1f5e"
+  },
+  "get_market_prices": {
+   "desc": "거래소 항목과 최저 단가 조회: 아이템 이름으로, 분류/하위 분류로, 또는 내 관심 목록",
+   "output": "이름 모드는 { Results: [{ Query, Matched, Rows: [{ DisplayName, Rarity, Star, Season, MainAttributeRange, Favorite, InStock, MinUnitPrice }] }] }, 분류 모드는 { Category, SubCategory, Rows }, 관심 목록은 { Rows }. 가격은 거래소 화폐 데카 단위 개당 가격. Rows는 게임 거래소 목록처럼 모든 항목을 준다: 미감정 장비는 Star 없이 한 줄, 각인 장비는 Rarity·Star·Season마다 한 줄. MainAttributeRange는 아이템 아이콘에 보이는 장비 주능력치 범위. Favorite은 내 거래소 관심 목록에 있으면 true. InStock은 게임 목록의 재고 표시이고 MinUnitPrice는 InStock이 true일 때만 온다. Matched false는 거래 가능한 아이템이 이름에 맞지 않은 것. Rarity·Star·Season·MainAttributeRange는 없으면 빠진다. errors: invalid_body, name_too_short, category_not_found (후보 포함), market_locked, market_unavailable",
+   "note": "모드는 정확히 하나만: {\"names\":[\"...\"]}, {\"category\":\"...\",\"subCategory\":\"...\"} (subCategory는 선택), {\"favorites\":true}. 이름 모드는 게임 거래소 검색창처럼 맞춘다: 공백·대소문자 무시 부분 일치, 한글 초성도 맞는다. 정확히 맞추려면 이름을 큰따옴표로 감싼다(JSON 안에서는 이스케이프). 이름은 2글자 이상. 분류 모드의 category는 거래소 최상위 탭 이름, subCategory는 중간·하위 분류 이름이고, 이름이 없으면 category_not_found가 올바른 후보를 준다. Star는 게임에서 별과 숫자로 보이는 룬 등급, Season은 룬 시즌(게임에서는 별 색으로만 보임). 거래소 가격은 서버에서 최대 5초에 한 번 새로 받고 그 사이에는 그 스냅샷으로 답한다. 가격대별 수량은 get_market_price_detail. 관련: get_market_price_detail, get_craftable_items",
+   "src": "1afd45a3cd2a"
+  },
+  "get_market_price_detail": {
+   "desc": "거래소 항목 하나의 상세 가격 요약과 가격대(최저 단가 3개까지와 수량) 조회",
+   "output": "{ DisplayName, Rarity, Star, Season, MainAttributeRange, MinAskUnitPrice, MaxAskUnitPrice, AverageUnitPrice, PriceTiers: [{ UnitPrice, Count }] }. 가격은 데카 단위 개당 가격. 게임 거래소 구매 창에 보이는 값이다: MinAskUnitPrice·MaxAskUnitPrice는 지금 등록된 최저·최고 단가(품절이면 빠짐), AverageUnitPrice는 최근 평균 거래가, PriceTiers는 최저 단가 3개까지와 그 수량(거래소는 그 너머 가격대를 알려 주지 않음). errors: invalid_body, market_locked, rate_limited (retryAfterSeconds 포함), not_found, ambiguous_item (후보 포함), market_unavailable",
+   "note": "get_market_prices에서 한 줄을 골라 그 DisplayName과, 구분이 필요하면 Rarity·Star·Season을 넘긴다. rarity·star·season을 빼면 아무 값이나 맞는다. 각인하지 않은 장비 항목은 star: 0. 그래도 여럿이 맞으면 후보와 함께 ambiguous_item으로 거절된다. 조회는 1초에 한 번으로 제한되고, 그 안에 다시 부르면 retryAfterSeconds와 함께 rate_limited로 거절된다. PriceTiers의 단가는 그 Count만큼에만 적용된다. 필요한 수량이 알려 준 가격대를 넘으면 나머지 구매 비용은 알 수 없으니 가격이 나온 부분 합계만 하한으로 말하고, 단가를 Count 너머로 곱하지 않는다. 관련: get_market_prices",
+   "src": "1d85a195fd64"
+  }
+ }
+}
