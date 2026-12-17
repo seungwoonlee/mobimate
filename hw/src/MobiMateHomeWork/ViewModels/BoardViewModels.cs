@@ -38,6 +38,7 @@ public sealed partial class CellViewModel : ObservableObject
     {
         Def = def;
         CharacterKey = characterKey;
+        _stepGoal = def.StepGoal;
     }
 
     public string Id => Def.Id;
@@ -52,10 +53,11 @@ public sealed partial class CellViewModel : ObservableObject
     public bool ShowsText => IsSeason || IsStep;
     [ObservableProperty] private int? _value;
     [ObservableProperty] private int _step;
-    public int StepGoal => Def.StepGoal;
-    public string ValueText => IsStep ? $"{Step}/{Def.StepGoal}" : Value is > 0 ? $"{Value}" : "—";
+    [ObservableProperty] private int _stepGoal;   // 게임 최대 횟수를 알면 그 값(Apply에서 갱신)
+    public string ValueText => IsStep ? $"{Step}/{StepGoal}" : Value is > 0 ? $"{Value}" : "—";
     partial void OnValueChanged(int? value) => OnPropertyChanged(nameof(ValueText));
     partial void OnStepChanged(int value) => OnPropertyChanged(nameof(ValueText));
+    partial void OnStepGoalChanged(int value) => OnPropertyChanged(nameof(ValueText));
 
     [ObservableProperty] private CellState _state = CellState.Unknown;
     [ObservableProperty] private int? _left;
@@ -80,6 +82,7 @@ public sealed partial class CellViewModel : ObservableObject
     public void Apply(CellData d)
     {
         Value = d.Value;
+        StepGoal = d.StepGoal;
         Step = d.Step ?? 0;
         State = d.State;
         Left = d.Left;

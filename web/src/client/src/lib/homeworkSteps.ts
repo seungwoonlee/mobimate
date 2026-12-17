@@ -1,9 +1,9 @@
 import type { CharacterCard } from '../api/types';
 /**
  * 여러 번 해야 끝나는 숙제의 수동 횟수 (2026-10-24 승운): 일부만 했을 수 있어, 칸을 누를 때마다 0 → 1 → 2 → … → 목표(완료) → 0으로 돈다.
- * 서버(HomeworkDefinition.RunGoal)의 값과 같아야 한다. 뱅가드 브리치는 2026-11-10부터 주 1회라 여기서 뺐다(완료/미완료 칸).
+ * 서버(HomeworkDefinition.RunGoal)의 값과 같아야 한다. 결계·검은 구멍은 서버가 게임 최대 횟수(goal)를 주면 그 값을 쓰고, 여기 값은 모를 때의 기본값이다. 뱅가드 브리치는 2026-11-10부터 주 1회라 여기서 뺐다(완료/미완료 칸).
  */
-export const STEP_GOALS: Readonly<Record<string, number>> = { weekly_barrier_1_7: 7, weekly_black_hole_1_7: 14, weekly_nightmare_drill: 30 };
+export const STEP_GOALS: Readonly<Record<string, number>> = { weekly_barrier_1_7: 7, weekly_black_hole_1_7: 8, weekly_nightmare_drill: 30 };
 
 /** 단계 칸의 단위 (없으면 `N/목표`로 보인다): 나이트메어 드릴은 `12구역` */
 export const STEP_UNITS: Readonly<Record<string, string>> = { weekly_nightmare_drill: '구역' };
@@ -12,7 +12,7 @@ export const STEP_UNITS: Readonly<Record<string, string>> = { weekly_nightmare_d
 export const VALUE_UNITS: Readonly<Record<string, string>> = { weekly_nightmare_rank: '위' };
 export const MAX_VALUE = 99999;
 
-/** 숙제 화면의 칸에만 보이고 전체 탭 카드의 칩으로는 보이지 않는 단계 카운터(소환의 결계 1~7단계, 검은 구멍 주간 14회) */
+/** 숙제 화면의 칸에만 보이고 전체 탭 카드의 칩으로는 보이지 않는 단계 카운터(소환의 결계 1~7단계, 검은 구멍 주간 8회) */
 export const TABLE_ONLY_IDS: ReadonlySet<string> = new Set(['weekly_barrier_1_7', 'weekly_black_hole_1_7', 'weekly_nightmare_drill', 'weekly_nightmare_rank']);
 
 /** 지금 몇 번 했나. 완료면 목표, 미완료인데 남은 횟수를 알면 목표 − 남은 횟수, 모르면 0 */

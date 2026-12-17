@@ -18,9 +18,9 @@ describe('숙제 수동 횟수 순환', () => {
 });
 
 describe('단계 카운터와 뒤로 가기', () => {
-  it('소환의 결계는 7단계, 검은 구멍은 14회다', () => {
+  it('기본 목표: 소환의 결계는 7단계, 검은 구멍은 8회다(시즌3)', () => {
     expect(STEP_GOALS.weekly_barrier_1_7).toBe(7);
-    expect(STEP_GOALS.weekly_black_hole_1_7).toBe(14);
+    expect(STEP_GOALS.weekly_black_hole_1_7).toBe(8);
     expect(TABLE_ONLY_IDS.has('weekly_barrier_1_7')).toBe(true);
     expect(TABLE_ONLY_IDS.has('weekly_vanguard_breach')).toBe(false);   // 뱅가드는 전체 탭 카드 칩에도 보인다
   });
@@ -65,13 +65,19 @@ describe('게임의 잠금 안내가 입장 불가 이유가 된다', () => {
 });
 
 describe('cellsOf 단계 칸', () => {
-  it('남은 1회(13/14)도 13단계로 보인다 (2026-11-30: 0/14로 떨어지던 버그)', () => {
-    const cell = (remaining: number | null, state: 'todo' | 'done' | 'unknown') =>
-      cellsOf({ homework: [{ id: 'weekly_black_hole_1_7', state, remaining } as never], fieldBoss: { state: 'unknown' } as never })
-        .find(x => x.key === 'weekly_black_hole_1_7')!;
-    expect(cell(1, 'todo').step).toBe(13);
-    expect(cell(2, 'todo').step).toBe(12);
-    expect(cell(null, 'done').step).toBe(14);
+  const cell = (remaining: number | null, state: 'todo' | 'done' | 'unknown', goal?: number) =>
+    cellsOf({ homework: [{ id: 'weekly_black_hole_1_7', state, remaining, goal } as never], fieldBoss: { state: 'unknown' } as never })
+      .find(x => x.key === 'weekly_black_hole_1_7')!;
+  it('남은 1회(7/8)도 7단계로 보인다 (2026-11-30: 0으로 떨어지던 버그)', () => {
+    expect(cell(1, 'todo').step).toBe(7);
+    expect(cell(2, 'todo').step).toBe(6);
+    expect(cell(null, 'done').step).toBe(8);
     expect(cell(null, 'unknown').step).toBe(0);
+  });
+  it('서버가 게임 최대 횟수(goal)를 주면 그 값을 목표로 쓴다', () => {
+    const c = cell(4, 'todo', 10);
+    expect(c.steps).toBe(10);
+    expect(c.step).toBe(6);
+    expect(cell(null, 'done', 10).step).toBe(10);
   });
 });

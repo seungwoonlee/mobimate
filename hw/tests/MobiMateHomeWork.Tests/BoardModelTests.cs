@@ -88,9 +88,23 @@ public class BoardModelTests
         var hole = cells.Single(c => c.Def.Id == "weekly_black_hole_1_7");
         Assert.Equal(3, barrier.Step);                                  // 7 − 남은 4
         Assert.Equal("3/7", HomeworkBoardLayout.StatusText(barrier));
-        Assert.Equal(14, hole.Step);
-        Assert.Equal("14/14", HomeworkBoardLayout.StatusText(hole));
+        Assert.Equal(8, hole.Step);                                     // 게임 최대 횟수를 모르면 기본 8
+        Assert.Equal("8/8", HomeworkBoardLayout.StatusText(hole));
         Assert.Equal(0, HomeworkBoardLayout.CellsOf(Char("b")).Single(c => c.Def.Id == "weekly_barrier_1_7").Step);   // 아직 모르면 0
+    }
+
+    [Fact]
+    public void CellsOf_StepCounter_FollowsTheGamesGoal()
+    {
+        // 서버가 게임 최대 횟수(MaxCount)를 goal로 주면 칸 정의의 기본값 대신 그 값을 쓴다
+        var cells = HomeworkBoardLayout.CellsOf(Char("a", hw: [St("weekly_black_hole_1_7", "todo", remaining: 4, goal: 10)]));
+        var hole = cells.Single(c => c.Def.Id == "weekly_black_hole_1_7");
+        Assert.Equal(6, hole.Step);                                     // 10 − 남은 4
+        Assert.Equal(10, hole.StepGoal);
+        Assert.Equal("6/10", HomeworkBoardLayout.StatusText(hole));
+        var vm = new CellViewModel(hole.Def, "a");
+        vm.Apply(hole);
+        Assert.Equal("6/10", vm.ValueText);                             // 칸 글자도 게임 목표
     }
 
     [Fact]

@@ -211,12 +211,24 @@ public static partial class HomeworkEvaluator
     }
 
     /// <summary>이 숙제에 해당하는 성장 가이드 항목 (없거나 가이드를 못 읽었으면 null)</summary>
-    internal static GrowthGuideItem? GrowthEntry(HomeworkDefinition def, HomeworkObservation obs)
+    internal static GrowthGuideItem? GrowthEntry(HomeworkDefinition def, HomeworkObservation obs) => GrowthEntry(def, obs.GrowthGuide?.Contents);
+
+    internal static GrowthGuideItem? GrowthEntry(HomeworkDefinition def, IReadOnlyList<GrowthGuideItem>? list)
     {
-        if (def.GrowthTarget is not { Length: > 0 } target || obs.GrowthGuide?.Contents is not { } list) return null;
+        if (def.GrowthTarget is not { Length: > 0 } target || list == null) return null;
         var day = def.GrowthDay ?? (def.Period == HomeworkPeriod.Daily ? "Daily" : "Weekly");
         return list.FirstOrDefault(g => string.Equals(g.Target, target, StringComparison.Ordinal) && string.Equals(g.DayType, day, StringComparison.OrdinalIgnoreCase));
     }
+
+    /// <summary>
+    /// 횟수 숙제(목표 2 이상: 소환의 결계·검은 구멍)의 목표는 게임이 알려 주는 최대 횟수(MaxCount, 2026-12-17 시즌3 신설)를 따른다.
+    /// 게임이 최대를 주지 않으면 카탈로그 값. 목표 1인 숙제는 바꾸지 않는다.
+    /// </summary>
+    internal static int GuideGoal(HomeworkDefinition def, GrowthGuideItem? g) =>
+        def.Goal > 1 && g is { IsUnlocked: true, MaxCount: > 0 and var max } ? max : Math.Max(1, def.Goal);
+
+    /// <summary>이 캐릭터가 마지막으로 읽은 성장 가이드 기준의 목표 (화면 표시·수동 설정용)</summary>
+    public static int GoalOf(HomeworkDefinition def, IReadOnlyList<GrowthGuideItem>? guide) => GuideGoal(def, GrowthEntry(def, guide));
 
     /// <summary>
     /// 게임 로그인 직후 성장 가이드는 한동안 어제(이전) 값을 주는 일이 있다 — 막 접속했는데 요일 던전이 "완료"로 나온 실측(2026-11-15).
@@ -225,7 +237,7 @@ public static partial class HomeworkEvaluator
     /// </summary>
     internal static GrowthGuideItem? GuideTrusted(HomeworkLedger ledger, HomeworkDefinition def, GrowthGuideItem g, HomeworkItemState? st, DateTimeOffset now, ICollection<string> changed)
     {
-        var goal = Math.Max(1, def.Goal);
+        var goal = GuideGoal(def, g);
         var done = g.IsCompleted || (goal > 1 && g.RemainingCount == 0);
         if (!ledger.GuideWatches.TryGetValue(def.Id, out var w)) ledger.GuideWatches[def.Id] = w = new GuideWatch();
         if (!done)
@@ -253,7 +265,7 @@ public static partial class HomeworkEvaluator
     /// <summary>성장 가이드 값을 항목에 반영한다. 바뀌었으면 true.</summary>
     internal static bool ApplyGrowthGuide(HomeworkDefinition def, HomeworkItemState st, GrowthGuideItem g, DateTimeOffset now)
     {
-        var goal = Math.Max(1, def.Goal);
+        var goal = GuideGoal(def, g);
         var done = g.IsCompleted || (goal > 1 && g.RemainingCount == 0);
         if (done)
         {
