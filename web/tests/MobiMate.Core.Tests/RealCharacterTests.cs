@@ -136,6 +136,18 @@ public class RealCharacterTests : IDisposable
     }
 
     [Fact]
+    public void GoldOfAnotherCharacterWithoutWingRecords_StillCountsAsTheirs()
+    {
+        // 2026-12-18: 골드가 같은 다른 캐릭터 기록에 날개·냥 토큰이 없으면(옛 기록) 비교할 수 없다는 이유로 빼 버려,
+        // 그 캐릭터의 재화를 지금 캐릭터 기록에 섞었다. 비교할 수 없으면 골드 판단을 그대로 믿는다.
+        var m = new SnapshotManager(_dir);
+        m.UpdateSnapshot(Info("바람", "도적", 100, 99000), Wallet(777, 888, 3_000_000), null, "바람_도적");   // 날개·냥 토큰 없는 기록
+        m.UpdateSnapshot(Info("아이라", "격투가", 100, 88737), WalletW(11_144_590, 500, 1000), null, "아이라_격투가");
+        Assert.True(m.WalletBelongsToOther("아이라_격투가", WalletW(3_000_000, 500, 1000)));   // 날개·냥은 아이라와 같아도 골드는 도적 것
+        Assert.False(m.WalletBelongsToOther("아이라_격투가", WalletW(11_150_000, 500, 1000)));  // 자기 골드 근처는 자기 것
+    }
+
+    [Fact]
     public void StaleCharacterInfo_WithNewCharactersGold_IsNotAJobSwapNorWrittenToTheOldRecord()
     {
         // 사고 재현 (2026-10-02): GalaxyZFlip(댄서) → GalaxyEdge(검술사)로 바꿨는데 재화만 먼저 바뀌어 Flip 기록에 Edge의 골드가 섞였다
