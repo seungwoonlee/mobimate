@@ -338,10 +338,11 @@ public sealed class HomeworkService
                     var fresh = ledger != null && (def.SeasonReset || (def.Period == HomeworkPeriod.Daily ? ledger.LastDailyResetUtc : ledger.LastWeeklyResetUtc) >= cycleStart);   // 시즌제는 주기 리셋이 없다
                     var st = fresh ? ledger!.Items.GetValueOrDefault(def.Id) : null;
                     var goal = HomeworkEvaluator.GoalOf(def, ledger?.GrowthGuide);   // 단계 카운터의 목표: 게임의 최대 횟수, 모르면 카탈로그 값
+                    var stepN = st == null ? null : HomeworkEvaluator.StepCountUnder(st, goal);
                     string state;
                     if (st?.Completed == true) state = "done";
                     else if (def.EffectiveMode == HomeworkMode.ManualValue) state = "unknown";   // 입력 전: 값이 없다(-)
-                    else if (def.EffectiveMode == HomeworkMode.ManualStepCounter) state = st is { Count: > 0 } ? "todo" : "unknown";   // 1단계 이상 눌러 둔 것만 "확인된 미완료"
+                    else if (def.EffectiveMode == HomeworkMode.ManualStepCounter) state = stepN >= goal ? "done" : stepN > 0 ? "todo" : "unknown";   // 1단계 이상 눌러 둔 것만 "확인된 미완료"
                     else if (def.EffectiveMode == HomeworkMode.QuestVanish) state = fresh && (ledger!.QuestSightings?.GetValueOrDefault(def.Id) >= cycleStart || st?.Evidence != null) ? "todo" : "unknown";
                     else if (def.EffectiveMode == HomeworkMode.QuestSuffix) state = st?.Evidence != null ? "todo" : "unknown";
                     // 레이드·어비스·필드 보스는 "아직 안 깼다"를 CLI로 확인할 길이 없다(게임의 "남은 클리어 전리품"은 CLI에 없음, 2026-10-22).
@@ -351,7 +352,7 @@ public sealed class HomeworkService
                     else state = "unknown";
                     var guess = state != "done" && st?.Suggestion is { Code: "missionCleared" };
                     list.Add(new HomeworkAutoStatus(def.Id, def.CardLabel ?? def.Title, def.Period == HomeworkPeriod.Daily ? "daily" : "weekly", state, st?.Evidence,
-                        def.EffectiveMode == HomeworkMode.ManualStepCounter ? (state == "todo" ? Math.Max(0, goal - st!.Count) : null) : state == "todo" ? st?.RemainingCount : null,   // 단계 카운터: 남은 단계 = 목표 − 지금 단계
+                        def.EffectiveMode == HomeworkMode.ManualStepCounter ? (state == "todo" ? Math.Max(0, goal - (stepN ?? 0)) : null) : state == "todo" ? st?.RemainingCount : null,   // 단계 카운터: 남은 단계 = 목표 − 지금 단계
                         def.Category, guess, def.EffectiveMode == HomeworkMode.ManualValue && st?.Completed == true ? st.Count : null,
                         HomeworkEvaluator.GrowthLockHint(def, ledger?.GrowthGuide),   // 게임의 잠금 안내(레벨·퀘스트 조건): 입장 불가 표시에 쓴다
                         def.EffectiveMode == HomeworkMode.ManualStepCounter ? goal : null));   // 단계 카운터의 목표(게임 최대 횟수): 화면이 단계를 계산한다

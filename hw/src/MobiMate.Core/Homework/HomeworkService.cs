@@ -350,6 +350,7 @@ public sealed class HomeworkService
                     var fresh = ledger != null && (def.SeasonReset || (def.Period == HomeworkPeriod.Daily ? ledger.LastDailyResetUtc : ledger.LastWeeklyResetUtc) >= cycleStart);
                     var st = fresh ? ledger!.Items.GetValueOrDefault(def.Id) : null;
                     var goal = HomeworkEvaluator.GoalOf(def, ledger?.GrowthGuide);   // 단계 카운터의 목표: 게임의 최대 횟수, 모르면 카탈로그 값
+                    var stepN = st == null ? null : HomeworkEvaluator.StepCountUnder(st, goal);
                     string state;
                     if (st?.Completed == true) state = "done";
                     else if (def.EffectiveMode == HomeworkMode.QuestVanish) state = fresh && (ledger!.QuestSightings?.GetValueOrDefault(def.Id) >= cycleStart || st?.Evidence != null) ? "todo" : "unknown";
@@ -358,10 +359,10 @@ public sealed class HomeworkService
                     // 앱이 보기 전에 깼을 수 있으므로 완료를 본 게 아니면 미확인으로 둔다(근거 없이 "확인된 미완료"라 하지 않는다).
                     else if (def.ClearGroup != null) state = "unknown";
                     else if (!string.IsNullOrWhiteSpace(def.TokenCurrency)) state = fresh && ledger!.RaidTokensObservedUtc >= cycleStart ? "todo" : "unknown";
-                    else if (def.EffectiveMode == HomeworkMode.ManualStepCounter) state = st is { Count: > 0 } ? "todo" : "unknown";   // 1단계 이상 눌러 둔 것만 "확인된 미완료"
+                    else if (def.EffectiveMode == HomeworkMode.ManualStepCounter) state = stepN >= goal ? "done" : stepN > 0 ? "todo" : "unknown";   // 1단계 이상 눌러 둔 것만 "확인된 미완료"
                     else state = "unknown";
                     list.Add(new HomeworkAutoStatus(def.Id, def.CardLabel ?? def.Title, def.Period == HomeworkPeriod.Daily ? "daily" : "weekly", state, st?.Evidence,
-                        def.EffectiveMode == HomeworkMode.ManualStepCounter ? (state == "todo" ? Math.Max(0, goal - st!.Count) : null) : state == "todo" ? st?.RemainingCount : null, def.Category,   // 단계 카운터: 남은 단계 = 목표 − 한 횟수
+                        def.EffectiveMode == HomeworkMode.ManualStepCounter ? (state == "todo" ? Math.Max(0, goal - (stepN ?? 0)) : null) : state == "todo" ? st?.RemainingCount : null, def.Category,   // 단계 카운터: 남은 단계 = 목표 − 한 횟수
                         state == "done" ? null : st?.Suggestion,
                         HomeworkEvaluator.GrowthLockHint(def, ledger?.GrowthGuide), def.SeasonReset ? st?.Count : null, def.EffectiveMode == HomeworkMode.ManualStepCounter ? goal : null));   // 게임의 잠금 안내(레벨·퀘스트 조건): 입장 불가 표시에 쓴다
                 }
