@@ -3,7 +3,8 @@
 - 게임에서 capabilities와 공개 조회 명령(get_*) 응답을 새로 받아(snapshots/에 저장) 필드 목록을 뽑는다. 게임이 꺼져 있으면 마지막 스냅샷을 쓴다.
 - 숨은 명령 후보(게임 데이터에 이름만 있는 것)를 다시 불러 열렸는지 확인한다(조회형만).
 - notes.json(사람이 쓴 실측 메모)과 records/(녹화기 기록)의 통계를 합친다.
-상태를 바꾸는 명령은 호출하지 않는다.  사용: python make_doc.py
+- 영어 명세(설명·출력·메모)는 ko.json의 한국어 번역으로 싣는다. 원문이 바뀌었으면 표시해 준다 → 번역을 고친 뒤 --rehash.
+상태를 바꾸는 명령은 호출하지 않는다.  사용: python make_doc.py [--rehash]
 """
 import datetime as dt
 import glob
@@ -17,13 +18,33 @@ CLI = r'C:\Nexon\MabinogiMobile\MabinogiMobile_CLI.exe'
 HERE = os.path.dirname(os.path.abspath(__file__))
 SNAP = os.path.join(HERE, 'snapshots')
 DOC = os.path.normpath(os.path.join(HERE, '..', '..', '..', 'docs', 'CLI_COMMAND_TABLE.md'))
-HIDDEN = ['get_growth_guide', 'get_chats', 'get_camera_state', 'get_dialogue_host_state', 'get_login_state',
+HIDDEN = ['get_chats', 'get_camera_state', 'get_dialogue_host_state', 'get_login_state',
           'get_quick_navigation_shortcuts', 'get_housing_inventory', 'get_housing_placements',
           'get_housing_placement_mode_state', 'get_photo_mode_state', 'list_dev_actions', 'game_list_destinations']
 # 게임 데이터에 이름만 있고 상태를 바꾸는 것으로 보이는 후보(호출하지 않는다, 목록만 남긴다)
 HIDDEN_MUTATING = ['execute_mission_shortcut', 'execute_quest_tracker', 'execute_quick_navigation_shortcut', 'run_dev_action',
                    'game_move_to_named_location', 'start_housing_edit_mode', 'end_housing_edit_mode', 'move_housing_prop',
-                   'cancel_housing_placement', 'set_photo_mode_blur', 'set_photo_mode_zoom', 'take_photo', 'set_camera']
+                   'cancel_housing_placement', 'set_photo_mode_blur', 'set_photo_mode_zoom', 'take_photo', 'set_camera',
+                   'create_guild', 'exit_to_title']
+KO = os.path.join(HERE, 'ko.json')   # 영어 명세의 한국어 번역
+
+
+def src_hash(c):
+    import hashlib
+    return hashlib.sha1('\n'.join(c.get(k) or '' for k in ('Description', 'OutputExample', 'Note')).encode('utf-8')).hexdigest()[:12]
+
+
+def ko_text(ko, c, key, field):
+    """번역이 있고 원문이 그대로면 번역을, 아니면 영어 원문을 표시와 함께 준다."""
+    en = c.get(field) or ''
+    t = ko['commands'].get(c['Command'], {})
+    if not en:
+        return ''
+    if key not in t:
+        return f'{en} *(번역 없음, 영어 원문)*'
+    if t.get('src') != src_hash(c):
+        return f"{t[key]} *(번역이 옛 명세 기준 — 영어 원문: {en})*"
+    return t[key]
 
 
 def call(cmd):
@@ -89,12 +110,18 @@ def main():
                 json.dump(call(c['Command']), open(os.path.join(SNAP, c['Command'] + '.json'), 'w', encoding='utf-8'), ensure_ascii=False)
         public = {c['Command'] for c in caps['commands']}
         reads = sorted({c['command'] for c in command_classes() if not c['dev'] and c['command'].startswith(('get_', 'list_', 'game_list_')) and c['command'] not in public} | set(HIDDEN))
-        hidden = {h: ('열림' if call(h).get('error') != 'unknown_command' else 'unknown_command') for h in reads}
+        hidden = {h: ('열림' if call(h).get('error') != 'unknown_command' else '닫힘(unknown_command)') for h in reads}
         json.dump({'checked': dt.datetime.now().isoformat(timespec='minutes'), 'result': hidden},
                   open(os.path.join(SNAP, 'hidden.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
     caps = json.load(open(os.path.join(SNAP, 'capabilities.json'), encoding='utf-8'))
     hidden = json.load(open(os.path.join(SNAP, 'hidden.json'), encoding='utf-8'))
     notes = json.load(open(os.path.join(HERE, 'notes.json'), encoding='utf-8'))
+    ko = json.load(open(KO, encoding='utf-8'))
+    if '--rehash' in sys.argv:   # 번역을 고친 뒤: 지금 원문을 번역 기준으로 기록
+        for c in caps['commands']:
+            if c['Command'] in ko['commands']:
+                ko['commands'][c['Command']]['src'] = src_hash(c)
+        open(KO, 'w', encoding='utf-8').write(json.dumps(ko, ensure_ascii=False, indent=1) + '\n')
     cli_mtime = dt.datetime.fromtimestamp(os.path.getmtime(CLI)).strftime('%Y-%m-%d %H:%M')
 
     # 녹화기 통계: 명령별로 값이 바뀐 필드와 횟수
@@ -131,7 +158,7 @@ def main():
     for c in cmds:
         n = notes['commands'].get(c['Command'], {})
         kind = '변경' if n.get('mutates') else '조회'
-        w(f"| `{c['Command']}` | {n.get('scope', '?')} | {kind} | {'✓' if n.get('used') else ''} | {c.get('Description', '').replace('|', '/')} |")
+        w(f"| `{c['Command']}` | {n.get('scope', '?')} | {kind} | {'✓' if n.get('used') else ''} | {ko_text(ko, c, 'desc', 'Description').replace('|', '/')} |")
     w('')
     w('## 명령별 상세')
     for c in cmds:
@@ -140,13 +167,13 @@ def main():
         w('')
         w(f'### `{name}`')
         w('')
-        w(f"- 설명: {c.get('Description', '')}")
+        w(f"- 설명: {ko_text(ko, c, 'desc', 'Description')}")
         if c.get('BodyExample'):
             w(f"- 입력(body) 예: `{c['BodyExample']}`")
         if c.get('OutputExample'):
-            w(f"- 출력(명세): {c['OutputExample']}")
+            w(f"- 출력(명세): {ko_text(ko, c, 'output', 'OutputExample')}")
         if c.get('Note'):
-            w(f"- 명세 메모: {c['Note']}")
+            w(f"- 명세 메모: {ko_text(ko, c, 'note', 'Note')}")
         for x in n.get('notes', []):
             w(f'- 실측: {x}')
         snap = os.path.join(SNAP, name + '.json')
