@@ -7,8 +7,8 @@ internal static class BoardKit
 {
     public static readonly DateTimeOffset Now = new(2026, 10, 14, 3, 0, 0, TimeSpan.Zero);   // 수요일 12:00 KST
 
-    public static HomeworkAutoStatus St(string id, string state, int? remaining = null, string? evidence = null, HomeworkSuggestion? suggestion = null) =>
-        new(id, id, "weekly", state, evidence, remaining, "", suggestion);
+    public static HomeworkAutoStatus St(string id, string state, int? remaining = null, string? evidence = null, HomeworkSuggestion? suggestion = null, int? goal = null) =>
+        new(id, id, "weekly", state, evidence, remaining, "", suggestion, Goal: goal);
 
     public static CoinView Coin(MeterKind kind, long held, DateTimeOffset lastSeen, bool member = false, bool live = false)
     {

@@ -161,7 +161,9 @@ public record GrowthGuideItem(
     [property: JsonPropertyName("IsUnlocked")] bool IsUnlocked,
     [property: JsonPropertyName("IsCompleted")] bool IsCompleted,
     [property: JsonPropertyName("RemainingCount")] int? RemainingCount = null,
-    [property: JsonPropertyName("UnlockHint")] string? UnlockHint = null
+    [property: JsonPropertyName("UnlockHint")] string? UnlockHint = null,
+    // 그 기간의 최대 횟수 (2026-12-17 시즌3 신설). 검은 구멍은 일일+주간 입장 한도. 정해진 최대가 없으면 null
+    [property: JsonPropertyName("MaxCount")] int? MaxCount = null
 );
 
 public record GrowthGuideResponse(

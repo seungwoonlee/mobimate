@@ -24,7 +24,11 @@ public sealed record BossDef(string Id, string Title);
 
 /// <summary>한 캐릭터의 칸 하나가 지금 어떤 모습인가. 화면 모델이 이 값을 받아 그린다.</summary>
 public sealed record CellData(
-    CellDef Def, CellState State, int? Left, string? Evidence, string? Note, HomeworkSuggestion? Suggestion, bool InProgress, int? Value = null, int? Step = null);
+    CellDef Def, CellState State, int? Left, string? Evidence, string? Note, HomeworkSuggestion? Suggestion, bool InProgress, int? Value = null, int? Step = null, int? Goal = null)
+{
+    /// <summary>단계 칸의 목표: 게임 최대 횟수(Goal)를 알면 그 값, 모르면 칸 정의의 기본값</summary>
+    public int StepGoal => Goal ?? Def.StepGoal;
+}
 
 /// <summary>숙제 표의 틀과 칸 만들기 규칙 (웹앱 homework.tsx의 HW_GROUPS·cellsOf·BOSSES와 같은 규칙).</summary>
 public static class HomeworkBoardLayout
@@ -41,7 +45,7 @@ public static class HomeworkBoardLayout
             new("weekly_guild_regular", "길드의뢰", "길드", "길드", "의뢰"),
             new("weekly_vanguard_breach", "뱅가드", "뱅가", "뱅가드", "", EntryCombat: 30_000),
             new("weekly_barrier_1_7", "소환의 결계", "결계", "소환의", "결계", StepGoal: 7),
-            new("weekly_black_hole_1_7", "검은 구멍", "구멍", "검은", "구멍", StepGoal: 14),
+            new("weekly_black_hole_1_7", "검은 구멍", "구멍", "검은", "구멍", StepGoal: 8),   // 기본값. 게임 최대 횟수를 알면 그 값
         ]),
         new("레이드",
         [
@@ -110,9 +114,10 @@ public static class HomeworkBoardLayout
                 continue;
             }
             var st = StateOf(h?.State);
-            int? step = def.IsStep ? (st == CellState.Done ? def.StepGoal : st == CellState.Todo && h?.Remaining is { } r ? Math.Clamp(def.StepGoal - r, 0, def.StepGoal) : 0) : null;
+            var goal = h?.Goal ?? def.StepGoal;   // 결계·검은 구멍: 게임 최대 횟수(MaxCount)를 따른다
+            int? step = def.IsStep ? (st == CellState.Done ? goal : st == CellState.Todo && h?.Remaining is { } r ? Math.Clamp(goal - r, 0, goal) : 0) : null;
             list.Add(new CellData(def, st, def.IsStep ? null : st == CellState.Todo && h?.Remaining > 1 ? h.Remaining : null, h?.Evidence, null,
-                st == CellState.Done ? null : h?.Suggestion, c.InProgressIds.Contains(def.Id, StringComparer.OrdinalIgnoreCase), null, step));
+                st == CellState.Done ? null : h?.Suggestion, c.InProgressIds.Contains(def.Id, StringComparer.OrdinalIgnoreCase), null, step, def.IsStep ? goal : null));
         }
         return list;
     }
@@ -149,7 +154,7 @@ public static class HomeworkBoardLayout
     public static string StatusText(CellData d) => d.State switch
     {
         CellState.Locked => "입장 불가",
-        _ when d.Def.IsStep => $"{d.Step ?? 0}/{d.Def.StepGoal}",
+        _ when d.Def.IsStep => $"{d.Step ?? 0}/{d.StepGoal}",
         CellState.Done => "완료",
         CellState.Todo => d.Left is { } n ? $"남은 {n}회" : "미완료",
         _ => "미확인",
@@ -168,7 +173,7 @@ public static class HomeworkBoardLayout
         }
         if (d.Def.IsStep)
         {
-            lines.Add($"{d.Def.Label} · {d.Step ?? 0}/{d.Def.StepGoal}{(d.State == CellState.Unknown ? " (아직 확인 전)" : "")}");
+            lines.Add($"{d.Def.Label} · {d.Step ?? 0}/{d.StepGoal}{(d.State == CellState.Unknown ? " (아직 확인 전)" : "")}");
             lines.Add("누르면 한 단계 올리고, 우클릭하면 한 단계 내립니다");
             return string.Join('\n', lines);
         }

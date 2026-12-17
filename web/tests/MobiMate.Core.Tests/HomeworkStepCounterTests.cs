@@ -43,11 +43,11 @@ public class HomeworkStepCounterTests : IDisposable
 
     [Theory]
     [InlineData(0, "unknown", null)]
-    [InlineData(1, "todo", 13)]
-    [InlineData(7, "todo", 7)]   // 7회는 아직 절반이다
-    [InlineData(13, "todo", 1)]
-    [InlineData(14, "done", null)]
-    public void TheBlackHoleCountIsOutOfFourteen(int count, string state, int? remaining)
+    [InlineData(1, "todo", 7)]
+    [InlineData(4, "todo", 4)]   // 4회는 아직 절반이다
+    [InlineData(7, "todo", 1)]
+    [InlineData(8, "done", null)]   // 게임 최대 횟수를 모를 때의 기본 목표는 8(시즌3: 일일+주간 입장 한도)
+    public void TheBlackHoleCountIsOutOfEight(int count, string state, int? remaining)
     {
         NewService().Set(Main, "weekly_black_hole_1_7", count: count);
         var a = Auto(NewService(), "weekly_black_hole_1_7");
@@ -56,7 +56,7 @@ public class HomeworkStepCounterTests : IDisposable
     }
 
     [Fact]
-    public void TheBlackHoleCountIsClampedToFourteen()
+    public void TheBlackHoleCountIsClampedToTheGoal()
     {
         var svc = NewService();
         svc.Set(Main, "weekly_black_hole_1_7", count: 99);

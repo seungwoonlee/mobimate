@@ -16,8 +16,8 @@ public class HomeworkGrowthGuideTests : IDisposable
 
     private HomeworkService NewService() => new(_catalog, new HomeworkStore(_dir), () => _now);
 
-    private static GrowthGuideItem G(string target, string day, bool done, int? remaining = null, bool unlocked = true, string? hint = null) =>
-        new(target, day, unlocked, done, remaining, hint);
+    private static GrowthGuideItem G(string target, string day, bool done, int? remaining = null, bool unlocked = true, string? hint = null, int? max = null) =>
+        new(target, day, unlocked, done, remaining, hint, max);
 
     /// <summary>첫 관찰은 "캐릭터를 바꾼 직후"라 가이드를 쓰지 않는다. 한 번 보게 한 뒤 가이드를 넣어 판정한다.</summary>
     private HomeworkService Observe(HomeworkService? svc, params GrowthGuideItem[] guide)
@@ -64,9 +64,9 @@ public class HomeworkGrowthGuideTests : IDisposable
     [Fact]
     public void Counter_FollowsTheGamesRemainingCount()
     {
-        var svc = Observe(null, G("소환의 결계", "Weekly", false, 4), G("검은 구멍", "Weekly", false, 9));
+        var svc = Observe(null, G("소환의 결계", "Weekly", false, 4), G("검은 구멍", "Weekly", false, 5));
         Assert.Equal(3, Card(svc, "weekly_barrier_1_7").Count);          // 7 − 4
-        Assert.Equal(5, Card(svc, "weekly_black_hole_1_7").Count);       // 14 − 9
+        Assert.Equal(3, Card(svc, "weekly_black_hole_1_7").Count);       // 8 − 5 (게임이 최대를 안 주면 카탈로그 기본 8)
         Assert.Equal(HomeworkCardStatus.Pending, Card(svc, "weekly_barrier_1_7").Status);
     }
 
@@ -93,10 +93,46 @@ public class HomeworkGrowthGuideTests : IDisposable
     [Fact]
     public void DailyAndWeeklyBlackHole_AreSeparateEntries()
     {
-        var svc = Observe(null, G("검은 구멍", "Daily", true, 0), G("검은 구멍", "Weekly", false, 9));
+        var svc = Observe(null, G("검은 구멍", "Daily", true, 0), G("검은 구멍", "Weekly", false, 5));
         Assert.Equal(HomeworkCardStatus.AutoDone, Card(svc, "daily_black_hole").Status);
-        Assert.Equal(5, Card(svc, "weekly_black_hole_1_7").Count);
+        Assert.Equal(3, Card(svc, "weekly_black_hole_1_7").Count);
         Assert.NotEqual(HomeworkCardStatus.AutoDone, Card(svc, "weekly_black_hole_1_7").Status);
+    }
+
+    [Fact]
+    public void Counter_GoalFollowsTheGamesMaxCount()
+    {
+        // 2026-12-17 시즌3: 게임이 최대 횟수(MaxCount)를 준다. 카탈로그 목표(검은 구멍 8)가 아니라 게임 값을 따른다
+        var svc = Observe(null, G("검은 구멍", "Weekly", false, 4, max: 10));
+        var card = Card(svc, "weekly_black_hole_1_7");
+        Assert.Equal(6, card.Count);   // 10 − 4
+        Assert.Equal(10, card.Goal);
+        var auto = svc.GetAutoStatuses(new[] { Main })[Main].Single(a => a.Id == "weekly_black_hole_1_7");
+        Assert.Equal(10, auto.Goal);   // 화면이 단계를 계산할 목표
+        Assert.Equal(4, auto.Remaining);
+    }
+
+    [Fact]
+    public void ManualCount_UsesTheGamesMaxCount()
+    {
+        var svc = Observe(null, G("검은 구멍", "Weekly", false, 10, max: 10));
+        svc.Set(Main, "weekly_black_hole_1_7", count: 9);   // 카탈로그 기본 8이었다면 완료로 잘렸을 값
+        var card = Card(svc, "weekly_black_hole_1_7");
+        Assert.Equal(9, card.Count);
+        Assert.NotEqual(HomeworkCardStatus.ManualDone, card.Status);
+        svc.Set(Main, "weekly_black_hole_1_7", count: 10);
+        Assert.Equal(HomeworkCardStatus.ManualDone, Card(svc, "weekly_black_hole_1_7").Status);
+    }
+
+    [Fact]
+    public void MaxCount_DoesNotChangeASingleRunItem()
+    {
+        // 요일 던전은 1/1 — 목표 1인 숙제는 게임 최대 횟수로 바꾸지 않는다
+        var def = _catalog.Find("daily_day_dungeon")!;
+        Assert.Equal(1, HomeworkEvaluator.GoalOf(def, new[] { G("요일 던전", "Daily", false, 1, max: 1) }));
+        var barrier = _catalog.Find("weekly_barrier_1_7")!;
+        Assert.Equal(7, HomeworkEvaluator.GoalOf(barrier, null));   // 가이드를 못 읽었으면 카탈로그 값
+        Assert.Equal(7, HomeworkEvaluator.GoalOf(barrier, new[] { G("소환의 결계", "Weekly", false, 3, unlocked: false, max: 9) }));   // 잠긴 항목 값은 쓰지 않는다
     }
 
     [Fact]
