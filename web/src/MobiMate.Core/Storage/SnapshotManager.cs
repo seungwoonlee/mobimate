@@ -451,7 +451,11 @@ public class SnapshotManager
             var dOwn = Dist(own);
             if (double.IsNaN(dOwn)) return true;
             var others = _characterDb.Values.Where(p => p.CharacterKey != key && Near(p.History.AsEnumerable().Reverse().FirstOrDefault(r => r.Gold > 0)?.Gold ?? 0))
-                .Select(Dist).Where(d => !double.IsNaN(d)).ToList();
+                .Select(Dist).ToList();
+            // 골드가 맞는 다른 캐릭터 중 날개·냥 토큰 기록이 없어 비교할 수 없는 캐릭터가 있으면 골드 판단을 그대로 믿는다:
+            // 그 캐릭터를 빼고 비교하면 다른 캐릭터 재화를 지금 캐릭터 기록에 섞는다(2026-12-18, 5634140 이후 숙제 앱 테스트로 발견).
+            // 섞인 기록은 되돌리기 어렵고, 기록을 미루는 쪽은 다음 읽기에서 저절로 풀린다.
+            if (others.Any(double.IsNaN)) return true;
             return others.Count > 0 && others.Min() < dOwn;   // 다른 캐릭터의 날개·냥 토큰이 더 가까울 때만 그 캐릭터 것이다
         }
     }
