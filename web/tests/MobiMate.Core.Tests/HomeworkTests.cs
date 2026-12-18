@@ -26,9 +26,9 @@ public class HomeworkTests : IDisposable
     // ── TST-10 카탈로그 ──
 
     [Fact]
-    public void Catalog_Has31Items_AndPassesValidation()
+    public void Catalog_Has32Items_AndPassesValidation()
     {
-        Assert.Equal(31, _catalog.Items.Count);   // 메모리얼 사가는 2026-11-30에 뺐다
+        Assert.Equal(32, _catalog.Items.Count);   // 메모리얼 사가는 2026-11-30에 뺐다. 2026-12-19: 일일 검은 구멍 −1, 은동전·심층 던전 +2
         Assert.Empty(_catalog.Validate());
         Assert.Equal(6, _catalog.Items.Count(i => i.Pool == "field_boss_weekly"));
     }
@@ -63,9 +63,9 @@ public class HomeworkTests : IDisposable
     [Fact]
     public void Catalog_ItemsNeedingMeasurement_BehaveAsManual()
     {
-        var blackHole = _catalog.Find("daily_black_hole")!;
-        Assert.NotNull(blackHole.NeedsMeasurement);
-        Assert.Equal(HomeworkMode.Manual, blackHole.EffectiveMode);
+        var tower = _catalog.Find("daily_tower")!;
+        Assert.NotNull(tower.NeedsMeasurement);
+        Assert.Equal(HomeworkMode.Manual, tower.EffectiveMode);
     }
 
     // ── TST-09 판정 회귀 ──
@@ -284,7 +284,6 @@ public class HomeworkTests : IDisposable
             Quests: new[] { Q("성수 교환", true), Q("검은 구멍", true) },
             Activity: Act(combat: false, autoPlay: true, target: "카브락")));
         var b = svc.GetBoard(Main);
-        Assert.Equal(HomeworkCardStatus.Pending, Card(b, "daily_black_hole").Status);
         Assert.Equal(HomeworkCardStatus.Pending, Card(b, "weekly_black_hole_1_7").Status);
         Assert.Equal(HomeworkCardStatus.Pending, Card(b, "raid_cavrak").Status);   // 자동 사냥만으로는 신호도 아님
     }

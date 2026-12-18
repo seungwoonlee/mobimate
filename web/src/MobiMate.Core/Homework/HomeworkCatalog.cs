@@ -51,6 +51,13 @@ public sealed class HomeworkDefinition
     public bool GrowthLockWhenAbsent { get; init; }
 
     /// <summary>
+    /// 보유량을 다 쓰는 숙제(성장 가이드 OwnedAmount: 은동전 10, 마족 공물 1): 보유량이 이 값보다 적으면 게임이 완료로 준다. 0이면 해당 없음.
+    /// 다 쓴 뒤 충전으로 다시 늘면 게임은 미완료로 돌아가지만, 이번 주기에 한 번 완료를 믿었으면 다음 리셋까지 완료로 둔다.
+    /// 미완료일 때는 "몇 개 더 쓰면 완료"를 남은 횟수로 보여 준다.
+    /// </summary>
+    public int OwnedDoneBelow { get; init; }
+
+    /// <summary>
     /// 시즌제 항목(나이트메어 드릴·랭킹): 일일·주간 리셋으로 지우지 않고, 사람이 직접 되돌린다(시즌이 언제 끝나는지 모른다, 승운 2026-11-02).
     /// 숙제 카드·진행 통계에는 넣지 않고(끝나지 않는 숙제가 되므로) 숙제 화면의 칸에서만 본다. 전체 초기화에도 남는다.
     /// </summary>

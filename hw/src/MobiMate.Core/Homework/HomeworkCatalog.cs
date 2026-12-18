@@ -46,6 +46,13 @@ public sealed class HomeworkDefinition
 
     /// <summary>성장 가이드 목록에 이 콘텐츠가 아예 없으면 아직 열리지 않은 것이다(뱅가드 브리치).</summary>
     public bool GrowthLockWhenAbsent { get; init; }
+
+    /// <summary>
+    /// 보유량을 다 쓰는 숙제(성장 가이드 OwnedAmount: 은동전 10, 마족 공물 1): 보유량이 이 값보다 적으면 게임이 완료로 준다. 0이면 해당 없음.
+    /// 다 쓴 뒤 충전으로 다시 늘면 게임은 미완료로 돌아가지만, 이번 주기에 한 번 완료를 믿었으면 다음 리셋까지 완료로 둔다.
+    /// 미완료일 때는 "몇 개 더 쓰면 완료"를 남은 횟수로 보여 준다.
+    /// </summary>
+    public int OwnedDoneBelow { get; init; }
     public bool SeasonReset { get; init; }
     public string? Reward { get; init; }
     public string? Pool { get; init; }

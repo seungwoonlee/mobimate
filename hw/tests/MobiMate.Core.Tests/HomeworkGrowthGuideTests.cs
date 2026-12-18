@@ -90,13 +90,47 @@ public class HomeworkGrowthGuideTests : IDisposable
         Assert.Equal(2, Card(svc, "weekly_barrier_1_7").Count);
     }
 
+    // ── 은동전·마족 공물 (시즌3 OwnedAmount, 2026-12-19) ──
+
+    private static GrowthGuideItem Owned(string target, bool done, int owned) => new(target, "Daily", true, done, OwnedAmount: owned);
+
     [Fact]
-    public void DailyAndWeeklyBlackHole_AreSeparateEntries()
+    public void SilverCoin_NotDone_ShowsHowManyMoreToSpend()
     {
-        var svc = Observe(null, G("검은 구멍", "Daily", true, 0), G("검은 구멍", "Weekly", false, 5));
-        Assert.Equal(HomeworkCardStatus.AutoDone, Card(svc, "daily_black_hole").Status);
+        var svc = Observe(null, Owned("던전과 사냥터", false, 43), Owned("심층 던전", false, 11));
+        Assert.Equal(("todo", (int?)34), (Auto(svc, "daily_silver_coin").State, Auto(svc, "daily_silver_coin").Remaining));   // 43 → 9까지 34개
+        Assert.Equal(("todo", (int?)11), (Auto(svc, "daily_deep_dungeon").State, Auto(svc, "daily_deep_dungeon").Remaining));   // 11 → 0까지
+    }
+
+    [Fact]
+    public void SilverCoin_SpentDown_IsDone_AndStaysDoneAfterRecharge()
+    {
+        var svc = Observe(null, Owned("던전과 사냥터", false, 43));
+        _now += TimeSpan.FromSeconds(10);
+        svc.Evaluate(Main, new HomeworkObservation(GrowthGuide: new GrowthGuideResponse(new() { Owned("던전과 사냥터", true, 9) })));
+        Assert.Equal(HomeworkCardStatus.AutoDone, Card(svc, "daily_silver_coin").Status);   // 미완료를 본 뒤 바뀌었으니 바로 믿는다
+        _now += TimeSpan.FromMinutes(30);
+        svc.Evaluate(Main, new HomeworkObservation(GrowthGuide: new GrowthGuideResponse(new() { Owned("던전과 사냥터", false, 10) })));   // 충전으로 10개
+        Assert.Equal(HomeworkCardStatus.AutoDone, Card(svc, "daily_silver_coin").Status);
+        Assert.Equal("done", Auto(svc, "daily_silver_coin").State);
+    }
+
+    [Fact]
+    public void SilverCoin_DoneResetsAtTheDailyReset()
+    {
+        var svc = Observe(null, Owned("던전과 사냥터", false, 43));
+        _now += TimeSpan.FromSeconds(10);
+        svc.Evaluate(Main, new HomeworkObservation(GrowthGuide: new GrowthGuideResponse(new() { Owned("던전과 사냥터", true, 5) })));
+        _now += TimeSpan.FromHours(11);   // 목요일 20시 → 금요일 07시 (06:00 리셋 지남)
+        Assert.NotEqual("done", Auto(svc, "daily_silver_coin").State);
+    }
+
+    [Fact]
+    public void SeasonThreeGuide_DailyBlackHoleIsGone()
+    {
+        Assert.Null(_catalog.Find("daily_black_hole"));
+        var svc = Observe(null, G("검은 구멍", "Weekly", false, 5, max: 8));
         Assert.Equal(3, Card(svc, "weekly_black_hole_1_7").Count);
-        Assert.NotEqual(HomeworkCardStatus.AutoDone, Card(svc, "weekly_black_hole_1_7").Status);
     }
 
     [Fact]
@@ -271,7 +305,8 @@ public class HomeworkGrowthGuideTests : IDisposable
     {
         string? Of(string id) => _catalog.Items.Single(i => i.Id == id).GrowthTarget + "|" + _catalog.Items.Single(i => i.Id == id).GrowthDay;
         Assert.Equal("요일 던전|Daily", Of("daily_day_dungeon"));
-        Assert.Equal("검은 구멍|Daily", Of("daily_black_hole"));
+        Assert.Equal("던전과 사냥터|Daily", Of("daily_silver_coin"));
+        Assert.Equal("심층 던전|Daily", Of("daily_deep_dungeon"));
         Assert.Equal("소환의 결계|Weekly", Of("weekly_barrier_1_7"));
         Assert.Equal("검은 구멍|Weekly", Of("weekly_black_hole_1_7"));
         Assert.Equal("뱅가드 브리치|Weekly", Of("weekly_vanguard_breach"));

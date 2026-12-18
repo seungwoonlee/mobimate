@@ -150,7 +150,9 @@ public record GrowthGuideItem(
     [property: JsonPropertyName("RemainingCount")] int? RemainingCount = null,
     [property: JsonPropertyName("UnlockHint")] string? UnlockHint = null,
     // 그 기간의 최대 횟수 (2026-12-17 시즌3 신설). 검은 구멍은 일일+주간 입장 한도. 정해진 최대가 없으면 null
-    [property: JsonPropertyName("MaxCount")] int? MaxCount = null
+    [property: JsonPropertyName("MaxCount")] int? MaxCount = null,
+    // 보유량 (2026-12-17 시즌3 신설). 던전과 사냥터 = 은동전, 심층 던전 = 심층 공물(= get_currencies의 마족 공물, 2026-12-19 실측). 게임은 은동전 10개·공물 1개 미만이면 완료로 준다
+    [property: JsonPropertyName("OwnedAmount")] int? OwnedAmount = null
 );
 
 public record GrowthGuideResponse(

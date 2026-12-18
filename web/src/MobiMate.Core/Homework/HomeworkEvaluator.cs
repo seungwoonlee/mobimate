@@ -253,7 +253,7 @@ public static partial class HomeworkEvaluator
         {
             w.NotDoneSeenUtc = now;
             w.DoneSinceUtc = null;
-            if (st is { Completed: true, ManualOverride: false } && st.Evidence == GuideDoneEvidence)   // 가이드만 근거였던 완료는 가이드가 취소하면 취소
+            if (st is { Completed: true, ManualOverride: false } && st.Evidence == GuideDoneEvidence && def.OwnedDoneBelow == 0)   // 가이드만 근거였던 완료는 가이드가 취소하면 취소 (보유량 숙제는 충전으로 다시 늘어도 이번 주기 완료 유지)
             {
                 st.Completed = false; st.Count = 0; st.CompletedAtUtc = null; st.Evidence = null; st.Auto = true;
                 ledger.Items[def.Id] = st;
@@ -282,6 +282,18 @@ public static partial class HomeworkEvaluator
             st.ManualOverride = false;
             st.ManualAtUtc = null;
             Complete(st, goal, GuideDoneEvidence, now);
+            return true;
+        }
+        if (def.OwnedDoneBelow > 0 && g.OwnedAmount is { } owned)
+        {
+            if (st.Completed) return false;   // 다 쓴 뒤 충전으로 다시 늘어도 이번 주기 완료는 그대로
+            var spend = Math.Max(0, owned - def.OwnedDoneBelow + 1);   // 몇 개 더 쓰면 완료인가
+            var evidence = $"성장 가이드(게임): 보유 {owned}";
+            if (st.RemainingCount == spend && st.Evidence == evidence) return false;
+            st.Auto = true;
+            st.RemainingCount = spend;
+            st.Evidence = evidence;
+            st.Suggestion = null;
             return true;
         }
         if (goal > 1 && g.RemainingCount is { } left)

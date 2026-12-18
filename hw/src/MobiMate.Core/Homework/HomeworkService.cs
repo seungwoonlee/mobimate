@@ -357,6 +357,7 @@ public sealed class HomeworkService
                     else if (def.EffectiveMode == HomeworkMode.QuestSuffix) state = st?.Evidence != null ? "todo" : "unknown";
                     // 레이드·어비스·필드 보스는 "아직 안 깼다"를 CLI로 확인할 길이 없다(게임의 "남은 클리어 전리품"은 CLI에 없음, 2026-10-22).
                     // 앱이 보기 전에 깼을 수 있으므로 완료를 본 게 아니면 미확인으로 둔다(근거 없이 "확인된 미완료"라 하지 않는다).
+                    else if (def.OwnedDoneBelow > 0) state = st?.Evidence != null ? "todo" : "unknown";   // 은동전·마족 공물: 이번 주기에 가이드로 보유량을 읽었으면 확인된 미완료(남은 = 더 쓸 개수)
                     else if (def.ClearGroup != null) state = "unknown";
                     else if (!string.IsNullOrWhiteSpace(def.TokenCurrency)) state = fresh && ledger!.RaidTokensObservedUtc >= cycleStart ? "todo" : "unknown";
                     else if (def.EffectiveMode == HomeworkMode.ManualStepCounter) state = stepN >= goal ? "done" : stepN > 0 ? "todo" : "unknown";   // 1단계 이상 눌러 둔 것만 "확인된 미완료"
