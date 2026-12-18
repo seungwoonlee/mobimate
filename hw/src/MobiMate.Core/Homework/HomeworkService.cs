@@ -461,6 +461,18 @@ public sealed class HomeworkService
     /// </summary>
     private bool Refresh(out HomeworkFile file) => Refresh(out file, out _);
 
+    /// <summary>
+    /// 성장 가이드 신뢰 기억(메모리에만 있다)을 다시 읽은 기록으로 옮긴다. 다른 앱이 공유 파일을 쓸 때마다 잃으면
+    /// "완료가 3분 이어짐"이 끝내 채워지지 않는다(앱이 켜지기 전에 끝낸 숙제가 미확인으로 남던 문제, 2026-12-19).
+    /// </summary>
+    private static void KeepGuideWatches(HomeworkFile from, HomeworkFile to)
+    {
+        static void Copy(HomeworkLedger a, HomeworkLedger b) { foreach (var (k, w) in a.GuideWatches) b.GuideWatches.TryAdd(k, w); }
+        Copy(from.Account, to.Account);
+        foreach (var (key, ledger) in from.Characters)
+            if (to.Characters.TryGetValue(key, out var next)) Copy(ledger, next);
+    }
+
     private bool Refresh(out HomeworkFile file, out bool reloaded)
     {
         reloaded = false;
@@ -472,7 +484,9 @@ public sealed class HomeworkService
         }
         if (r == RefreshResult.Reloaded)
         {
+            var old = _file;
             _file = loaded ?? new HomeworkFile();
+            if (old != null) KeepGuideWatches(old, _file);
             reloaded = true;
         }
         file = _file ??= new HomeworkFile();

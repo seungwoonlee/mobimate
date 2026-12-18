@@ -126,6 +126,24 @@ public class HomeworkGrowthGuideTests : IDisposable
     }
 
     [Fact]
+    public void GuideDone_StillTrustedAfterTheOtherAppRewritesTheFile()
+    {
+        // 앱이 켜지기 전에 이미 다 쓴 경우: 미완료를 본 적이 없어 "완료가 3분 이어짐"으로만 믿는다.
+        // 그 사이 숙제 앱(다른 프로세스)이 공유 파일을 써서 다시 읽어도 이어 본 시간은 잃지 않아야 한다 (2026-12-19 실측).
+        var web = NewService();
+        web.Evaluate(Main, new HomeworkObservation());
+        _now += TimeSpan.FromSeconds(5);
+        var done = new HomeworkObservation(GrowthGuide: new GrowthGuideResponse(new() { Owned("던전과 사냥터", true, 1) }));
+        web.Evaluate(Main, done);
+        _now += TimeSpan.FromMinutes(1);
+        System.Threading.Thread.Sleep(20);
+        NewService().Set("몰리_힐러", "daily_tower", completed: true);   // 다른 앱이 파일을 쓴다
+        _now += TimeSpan.FromMinutes(3);
+        web.Evaluate(Main, done);
+        Assert.Equal(HomeworkCardStatus.AutoDone, Card(web, "daily_silver_coin").Status);
+    }
+
+    [Fact]
     public void SeasonThreeGuide_DailyBlackHoleIsGone()
     {
         Assert.Null(_catalog.Find("daily_black_hole"));
