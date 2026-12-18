@@ -21,11 +21,12 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, 'records')
 
 FAST = ['get_activity', 'get_current_environment', 'get_quests', 'get_currencies']                       # 2초
-NORMAL = ['get_my_info', 'get_daily_missions', 'get_weekly_missions', 'get_inventory', 'get_near_pcs']   # 10초
+NORMAL = ['get_my_info', 'get_daily_missions', 'get_weekly_missions', 'get_inventory', 'get_near_pcs',
+          'get_growth_guide']   # 10초 (성장 가이드: 06:00 전후 RemainingCount·IsCompleted 변화 실측, 2026-12-19)
 SLOW = ['get_items', 'get_altering_works', 'get_near_npcs', 'get_instruments', 'get_music_scores',
         'get_social_actions', 'get_gatherable_items', 'get_craftable_items', 'get_alterable_items']      # 60초
 # 게임 데이터에 이름은 있지만 2026-10-22 현재 unknown_command인 조회 명령: 열리는지 감시한다
-HIDDEN = ['get_growth_guide', 'get_chats', 'get_camera_state', 'get_dialogue_host_state', 'get_login_state',
+HIDDEN = ['get_chats', 'get_camera_state', 'get_dialogue_host_state', 'get_login_state',
           'get_quick_navigation_shortcuts', 'get_housing_inventory', 'get_housing_placements',
           'get_housing_placement_mode_state', 'get_photo_mode_state', 'list_dev_actions', 'game_list_destinations']
 # 매 순간 바뀌어 사건 분석에 방해만 되는 필드(기록은 하되 10초에 한 번만)
@@ -55,11 +56,13 @@ def flatten(v, path='', out=None):
         for i, x in enumerate(v):
             key = None
             if isinstance(x, dict):
-                for name in ('QuestTitle', 'DisplayName', 'Title', 'Name', 'Description', 'DisplayTitle'):
+                for name in ('QuestTitle', 'DisplayName', 'Target', 'Title', 'Name', 'Description', 'DisplayTitle'):
                     if isinstance(x.get(name), str) and x[name]:
                         key = x[name]
                         if name == 'DisplayName' and 'Location' in x:
                             key = f"{x['Location']}:{key}"
+                        if name == 'Target' and 'DayType' in x:   # 성장 가이드: 같은 이름이 일일·주간에 둘 다 있을 수 있다
+                            key = f"{x['DayType']}:{key}"
                         break
             flatten(x, f'{path}[{key if key is not None else i}]', out)
         if not v:
