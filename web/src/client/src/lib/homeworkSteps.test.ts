@@ -1,4 +1,4 @@
-import { entryShort, nextStep, prevStep, STEP_GOALS, stepOf, TABLE_ONLY_IDS } from './homeworkSteps';
+import { entryShort, leftUnit, nextStep, prevStep, STEP_GOALS, stepOf, TABLE_ONLY_IDS } from './homeworkSteps';
 import { cellsOf } from '../features/homework';
 
 describe('숙제 수동 횟수 순환', () => {
@@ -8,6 +8,7 @@ describe('숙제 수동 횟수 순환', () => {
     expect(seq).toEqual([0, 1, 2, 3, 0]);
   });
   it('뱅가드는 주 1회라 횟수 칸이 아니다', () => expect(STEP_GOALS.weekly_vanguard_breach).toBeUndefined());
+  it('은동전·마족 공물은 남은 개수, 나머지는 남은 횟수', () => expect([leftUnit('daily_silver_coin'), leftUnit('daily_deep_dungeon'), leftUnit('weekly_vanguard_breach')]).toEqual(['개', '개', '회']));
   it('현재 횟수: 완료면 목표, 남은 횟수가 있으면 목표에서 뺀 값, 모르면 0', () => {
     expect(stepOf(3, true, null)).toBe(3);
     expect(stepOf(3, false, 2)).toBe(1);

@@ -69,7 +69,7 @@ public sealed partial class CellViewModel : ObservableObject
     [ObservableProperty] private string _automationName = "";
 
     public bool HasLeft => Left != null;
-    public string LeftText => Left is { } n ? $"{n}회" : "";
+    public string LeftText => Left is { } n ? $"{n}{Def.LeftUnit}" : "";
     public bool IsDone => State == CellState.Done;
     public bool IsTodo => State == CellState.Todo;
     public bool IsUnknown => State == CellState.Unknown;

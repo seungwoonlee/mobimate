@@ -6,6 +6,7 @@ import { useLayout, useNow } from '../hooks/layout';
 import { collectAll, stopAction } from '../lib/actions';
 import { useBusy } from '../lib/busy';
 import { fmt, plain, remaining, short, until } from '../lib/format';
+import { leftUnit } from '../lib/homeworkSteps';
 import { scoreClass, vitalLevel } from '../lib/score';
 import { useDevice } from '../state/device';
 import { useRouter } from '../state/router';
@@ -212,7 +213,7 @@ export function checklistRows(cards: HomeworkCard[]): CheckRow[] {
     rows.push({
       key: c.id, title: c.title, done: c.isDone,
       cls: c.isDone ? 'done' : guess ? 'guess' : c.status === 'inProgress' ? 'doing' : '',
-      right: c.isDone ? '' : guess ? '클리어 추정' : c.remaining != null ? `남은 ${c.remaining}회` : c.goal > 1 ? `${c.count}/${c.goal}` : c.status === 'inProgress' ? '진행 중' : '',
+      right: c.isDone ? '' : guess ? '클리어 추정' : c.remaining != null ? `남은 ${c.remaining}${leftUnit(c.id)}` : c.goal > 1 ? `${c.count}/${c.goal}` : c.status === 'inProgress' ? '진행 중' : '',
     });
   }
   return rows;

@@ -9,7 +9,7 @@ public enum CellState { Done, Todo, Unknown, Locked }
 /// 숙제 표의 칸 하나의 정의 (웹앱 homework.tsx의 HW_GROUPS와 같은 id·이름).
 /// Short = 좁은/보통 단계의 묶음 머리에 쓰는 두 글자 약칭, Line1·Line2 = 넓은 단계에서 칸 안에 쓰는 두 줄 이름.
 /// </summary>
-public sealed record CellDef(string Id, string Label, string Short, string Line1, string Line2, bool IsBoss = false, int StepGoal = 0, long EntryCombat = 0, int EntryLevel = 0)
+public sealed record CellDef(string Id, string Label, string Short, string Line1, string Line2, bool IsBoss = false, int StepGoal = 0, long EntryCombat = 0, int EntryLevel = 0, string LeftUnit = "회")
 {
     /// <summary>여러 번 해야 끝나는 숙제의 수동 단계 카운터(소환의 결계 7단계·검은 구멍 14회): 누를 때마다 0 → 1 → … → 목표 → 0.</summary>
     public bool IsStep => StepGoal > 0 && !IsSeason;
@@ -41,8 +41,8 @@ public static class HomeworkBoardLayout
     [
         new("일일·주간",
         [
-            new("daily_silver_coin", "은동전", "은동", "은동전", ""),   // 성장 가이드: 은동전 10개 미만이면 완료, 미완료면 더 쓸 개수
-            new("daily_deep_dungeon", "심층 던전", "심층", "심층", "던전"),   // 성장 가이드: 마족 공물을 다 쓰면 완료
+            new("daily_silver_coin", "은동전", "은동", "은동전", "", LeftUnit: "개"),   // 성장 가이드: 은동전 10개 미만이면 완료, 미완료면 더 쓸 개수
+            new("daily_deep_dungeon", "심층 던전", "심층", "심층", "던전", LeftUnit: "개"),   // 성장 가이드: 마족 공물을 다 쓰면 완료
             new("daily_day_dungeon", "요일던전", "요일", "요일", "던전"),
             new("weekly_guild_regular", "길드의뢰", "길드", "길드", "의뢰"),
             new("weekly_vanguard_breach", "뱅가드", "뱅가", "뱅가드", "", EntryCombat: 30_000),
@@ -158,7 +158,7 @@ public static class HomeworkBoardLayout
         CellState.Locked => "입장 불가",
         _ when d.Def.IsStep => $"{d.Step ?? 0}/{d.StepGoal}",
         CellState.Done => "완료",
-        CellState.Todo => d.Left is { } n ? $"남은 {n}회" : "미완료",
+        CellState.Todo => d.Left is { } n ? $"남은 {n}{d.Def.LeftUnit}" : "미완료",
         _ => "미확인",
     };
 

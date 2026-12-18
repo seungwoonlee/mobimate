@@ -11,6 +11,8 @@ export const STEP_UNITS: Readonly<Record<string, string>> = { weekly_nightmare_d
 /** 손으로 수치를 입력하는 칸(나이트메어 드릴 랭킹): 처음엔 `-`, 눌러서 순위를 입력하면 완료처럼 보인다 */
 export const VALUE_UNITS: Readonly<Record<string, string>> = { weekly_nightmare_rank: '위' };
 export const MAX_VALUE = 99999;
+/** 남은 수의 단위: 기본은 횟수(회), 보유량을 다 쓰는 숙제(은동전·마족 공물)는 개수 */
+export const leftUnit = (id: string): string => (id === 'daily_silver_coin' || id === 'daily_deep_dungeon' ? '개' : '회');
 
 /** 숙제 화면의 칸에만 보이고 전체 탭 카드의 칩으로는 보이지 않는 단계 카운터(소환의 결계 1~7단계, 검은 구멍 주간 8회) */
 export const TABLE_ONLY_IDS: ReadonlySet<string> = new Set(['weekly_barrier_1_7', 'weekly_black_hole_1_7', 'weekly_nightmare_drill', 'weekly_nightmare_rank']);

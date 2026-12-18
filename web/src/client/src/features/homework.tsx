@@ -4,7 +4,7 @@ import type { AccountGroup, CharacterCard, CustomHomework, HomeworkAuto } from '
 import { Dialog, ErrorCard, Fresh, Icon, JobIcon, Pill, Skeleton } from '../components/ui';
 import { useNow } from '../hooks/layout';
 import { addCustomColumn, removeCustomColumn, renameCustomColumn, resetDrillAll, setCustomCheck, setHomework } from '../lib/actions';
-import { entryShort, MAX_VALUE, nextStep, prevStep, SEASON_IDS, SEASON_NOTE, STEP_GOALS, STEP_UNITS, stepOf, VALUE_UNITS } from '../lib/homeworkSteps';
+import { entryShort, leftUnit, MAX_VALUE, nextStep, prevStep, SEASON_IDS, SEASON_NOTE, STEP_GOALS, STEP_UNITS, stepOf, VALUE_UNITS } from '../lib/homeworkSteps';
 import { until } from '../lib/format';
 import { charName } from './characters';
 
@@ -201,7 +201,7 @@ function CellView({ x, c, onBoss }: { x: Cell; c: CharacterCard; onBoss: (c: Cha
   const guess = !!x.guess && !done;   // 미션 카운터는 올랐는데 어느 항목인지 못 가렸다
   const stepped = x.steps != null && x.step != null;
   const stepUnit = STEP_UNITS[x.key];
-  const text = stepped ? (stepUnit ? `${x.step}${stepUnit}` : `${x.step}/${x.steps}`) : guess ? '클리어 추정' : x.left != null ? `남은 ${x.left}회` : STATE_TEXT[x.state];
+  const text = stepped ? (stepUnit ? `${x.step}${stepUnit}` : `${x.step}/${x.steps}`) : guess ? '클리어 추정' : x.left != null ? `남은 ${x.left}${leftUnit(x.key)}` : STATE_TEXT[x.state];
   const label = `${x.label} ${text}${x.note ? ` (${x.note})` : ''}`;
   const characterKey = c.isCurrent ? undefined : c.key;
   const onClick = (e: MouseEvent<HTMLButtonElement>) => {
