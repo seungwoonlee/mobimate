@@ -156,4 +156,74 @@ public class HomeworkGroupTotalsTests : IDisposable
         Assert.Equal(1, t.Cleared);
         Assert.Equal(1, t.Max);
     }
+
+    private HomeworkItemState? Item(string id) =>
+        new HomeworkStore(_dir).Load().Characters.GetValueOrDefault(Main)?.Items.GetValueOrDefault(id);
+
+    private static readonly string[] RaidIds = { "raid_scars", "raid_cavrak", "raid_airel", "raid_white_succubus" };
+    private static readonly string[] AbyssIds = { "abyss_illusory_anchorage", "abyss_madness_cave", "abyss_scattered_waterway" };
+
+    private HomeworkService WithGroup(string target, int max, int remaining)
+    {
+        var svc = Start();
+        svc.Evaluate(Main, Obs(G(target, "Weekly", false, max, max)));
+        _now += TimeSpan.FromSeconds(5);
+        svc.Evaluate(Main, Obs(G(target, "Weekly", false, remaining, max)));
+        return svc;
+    }
+
+    [Fact]
+    public void 레이드_4of4면_열린칸_모두_자동완료()
+    {
+        WithGroup("레이드", 4, 0);
+        foreach (var id in RaidIds)
+        {
+            Assert.True(Item(id)!.Completed, id);
+            Assert.Equal(HomeworkEvaluator.GroupAllDoneEvidence, Item(id)!.Evidence);
+        }
+    }
+
+    [Fact]
+    public void 수동_미완료도_이김()
+    {
+        var svc = Start();
+        svc.Evaluate(Main, Obs(Raid(4)));
+        svc.Set(Main, "raid_scars", completed: false);
+        _now += TimeSpan.FromSeconds(5);
+        svc.Evaluate(Main, Obs(Raid(0)));
+        Assert.True(Item("raid_scars")!.Completed);
+    }
+
+    [Fact]
+    public void 닫힌_레이드는_안_건드림()
+    {
+        WithGroup("레이드", 4, 0);
+        Assert.Null(Item("raid_glasgivnen"));
+    }
+
+    [Fact]
+    public void Max와_열린칸수가_다르면_안함()
+    {
+        WithGroup("레이드", 5, 0);
+        foreach (var id in RaidIds) Assert.False(Item(id)?.Completed ?? false, id);
+    }
+
+    [Fact]
+    public void 어비스_3of3()
+    {
+        WithGroup("어비스", 3, 0);
+        foreach (var id in AbyssIds) Assert.True(Item(id)!.Completed, id);
+    }
+
+    [Fact]
+    public void 필드보스는_칸을_완료로_만들지_않음()
+    {
+        var svc = Start();
+        svc.Evaluate(Main, Obs(G("필드 보스", "Weekly", false, 1, 1)));
+        _now += TimeSpan.FromSeconds(5);
+        svc.Evaluate(Main, Obs(G("필드 보스", "Weekly", true, 0, 1)));
+        var items = new HomeworkStore(_dir).Load().Characters[Main].Items;
+        foreach (var d in _catalog.Items.Where(d => d.ClearGroup == "fieldBoss"))
+            Assert.False(items.GetValueOrDefault(d.Id)?.Completed ?? false, d.Id);
+    }
 }

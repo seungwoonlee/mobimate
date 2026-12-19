@@ -60,6 +60,7 @@ public static partial class HomeworkEvaluator
         if (!characterJustSwitched && obs.GrowthGuide?.Contents is { Count: > 0 } guideList && !SameGuide(character.GrowthGuide, guideList))
             character.GrowthGuide = guideList.ToList();
         if (!characterJustSwitched && obs.GrowthGuide?.Contents is { Count: > 0 } groupGuide) HomeworkGroupTotals.Observe(character, groupGuide, nowUtc);   // 가이드가 같아도 3분 확인은 계속 진행한다
+        if (!characterJustSwitched) CompleteAllWhenGroupDone(character, catalog, nowUtc, changed);
         var questsUsable = !characterJustSwitched && obs.Quests != null;   // 캐릭터를 바꾼 직후의 퀘스트 목록은 이전 캐릭터 것일 수 있다
         var raidSuggestions = ObserveRaidTokens(character, catalog, obs, nowUtc, questsUsable);
         if (characterJustSwitched) { character.GuideWatches.Clear(); character.GroupWatches.Clear(); }   // 캐릭터를 바꾼 직후 가이드는 이전 값일 수 있다: 신뢰 기억을 처음부터
@@ -821,5 +822,29 @@ public static partial class HomeworkEvaluator
         st.Evidence = evidence;
         st.Suggestion = null;
         st.RemainingCount = null;
+    }
+
+    internal const string GroupAllDoneEvidence = "성장 가이드(게임): 이번 주 모두 끝";
+
+    /// <summary>게임이 레이드·어비스를 이번 주 모두 끝냈다고 하면(합계 = 최대 = 열린 칸 수) 체크 안 된 칸을 모두 완료한다. 수동 미완료도 이긴다.</summary>
+    private static void CompleteAllWhenGroupDone(HomeworkLedger character, HomeworkCatalog catalog, DateTimeOffset now, ICollection<string> changed)
+    {
+        foreach (var group in new[] { "raid", "abyss" })
+        {
+            if (HomeworkGroupTotals.Current(character, group, now) is not { } t || t.Cleared != t.Max) continue;
+            var defs = catalog.Items.Where(d => d.Active && d.Share == HomeworkShare.Character
+                && string.Equals(d.ClearGroup, group, StringComparison.OrdinalIgnoreCase)).ToList();
+            if (defs.Count != t.Max) continue;
+            foreach (var def in defs)
+            {
+                var st = character.Items.GetValueOrDefault(def.Id) ?? new HomeworkItemState();
+                if (st.Completed) continue;
+                st.ManualOverride = false;
+                st.ManualAtUtc = null;
+                Complete(st, def.Goal, GroupAllDoneEvidence, now);
+                character.Items[def.Id] = st;
+                changed.Add(def.Id);
+            }
+        }
     }
 }
