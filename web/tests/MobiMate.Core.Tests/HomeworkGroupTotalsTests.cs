@@ -226,4 +226,126 @@ public class HomeworkGroupTotalsTests : IDisposable
         foreach (var d in _catalog.Items.Where(d => d.ClearGroup == "fieldBoss"))
             Assert.False(items.GetValueOrDefault(d.Id)?.Completed ?? false, d.Id);
     }
+
+    // ---- 읽기 경로(작업 3): "?"·확인된 미완료·필드 보스·묶음 요약 ----
+
+    private HomeworkAutoStatus Cell(HomeworkService svc, string id) =>
+        svc.GetAutoStatuses(new[] { Main })[Main].First(x => x.Id == id);
+
+    private HomeworkAutoStatus[] Raids(HomeworkService svc) => RaidIds.Select(id => Cell(svc, id)).ToArray();
+
+    [Fact]
+    public void 게임1_체크1이면_나머지는_todo()
+    {
+        var svc = WithGroup("레이드", 4, 3);
+        svc.Set(Main, "raid_white_succubus", completed: true);
+        foreach (var c in Raids(svc).Where(c => c.Id != "raid_white_succubus"))
+        {
+            Assert.Equal("todo", c.State);
+            Assert.False(c.Guess);
+            Assert.Contains("1/4", c.GroupNote);
+        }
+    }
+
+    [Fact]
+    public void 게임2_체크1이면_나머지는_물음표()
+    {
+        var svc = WithGroup("레이드", 4, 2);
+        svc.Set(Main, "raid_white_succubus", completed: true);
+        var rest = Raids(svc).Where(c => c.Id != "raid_white_succubus").ToArray();
+        Assert.All(rest, c => { Assert.Equal("unknown", c.State); Assert.True(c.Guess); Assert.Equal("?", c.GuessLabel); });
+        svc.Set(Main, "raid_scars", completed: true);
+        Assert.All(Raids(svc).Where(c => c.Id is not ("raid_white_succubus" or "raid_scars")), c => Assert.Equal("todo", c.State));
+    }
+
+    [Fact]
+    public void 체크가_게임보다_많으면_체크유지_물음표없음()
+    {
+        var svc = WithGroup("레이드", 4, 3);
+        foreach (var id in RaidIds.Take(3)) svc.Set(Main, id, completed: true);
+        var cells = Raids(svc);
+        Assert.Equal(3, cells.Count(c => c.State == "done"));
+        Assert.All(cells.Where(c => c.State != "done"), c => { Assert.Equal("todo", c.State); Assert.False(c.Guess); });
+    }
+
+    [Fact]
+    public void 가이드_없으면_지금처럼_unknown()
+    {
+        var svc = Start();
+        Assert.All(Raids(svc), c => { Assert.Equal("unknown", c.State); Assert.False(c.Guess); Assert.Null(c.GroupNote); });
+    }
+
+    [Fact]
+    public void 필드보스_게임끝_체크없음은_done_이름없음()
+    {
+        var svc = WithGroup("필드 보스", 1, 0);
+        var s = svc.GetFieldBossStatuses(new[] { Main })[Main];
+        Assert.Equal("done", s.State);
+        Assert.Null(s.Item);
+    }
+
+    [Fact]
+    public void 필드보스_게임아직은_todo()
+    {
+        var svc = WithGroup("필드 보스", 1, 1);
+        var s = svc.GetFieldBossStatuses(new[] { Main })[Main];
+        Assert.Equal("todo", s.State);
+        Assert.Null(s.Item);
+    }
+
+    [Fact]
+    public void 필드보스_이PC에서_잡은칸이_있으면_그이름()
+    {
+        var svc = WithGroup("필드 보스", 1, 0);
+        svc.Set(Main, "fieldboss_peri", completed: true);
+        var s = svc.GetFieldBossStatuses(new[] { Main })[Main];
+        Assert.Equal("done", s.State);
+        Assert.Equal(_catalog.Items.First(d => d.Id == "fieldboss_peri").Title, s.Item);
+    }
+
+    [Fact]
+    public void 지난주_값이면_모두_지금처럼()
+    {
+        var svc = WithGroup("레이드", 4, 2);
+        WithGroup("필드 보스", 1, 0);
+        _now += TimeSpan.FromDays(8);   // 다음 주(초기화 지남), 앱은 아무것도 관찰하지 못함
+        Assert.All(Raids(svc), c => { Assert.Equal("unknown", c.State); Assert.False(c.Guess); Assert.Null(c.GroupNote); });
+        Assert.Equal("unknown", svc.GetFieldBossStatuses(new[] { Main })[Main].State);
+        Assert.Empty(svc.GetBoard(Main).Groups!);
+    }
+
+    [Fact]
+    public void 보드에_묶음요약()
+    {
+        var svc = WithGroup("레이드", 4, 2);
+        svc.Set(Main, "raid_white_succubus", completed: true);
+        var board = svc.GetBoard(Main);
+        var g = Assert.Single(board.Groups!);
+        Assert.Equal(("raid", 2, 4, 1), (g.Group, g.Cleared, g.Max, g.Unconfirmed));
+        Assert.Equal("레이드", g.Title);
+        Assert.All(board.Cards.Where(c => c.Id is "raid_scars" or "raid_cavrak" or "raid_airel"), c => Assert.True(c.Maybe));
+        Assert.False(board.Cards.First(c => c.Id == "raid_white_succubus").Maybe);
+    }
+
+    [Fact]
+    public void 두_서비스가_같은_파일()
+    {
+        var a = WithGroup("레이드", 4, 2);
+        a.Set(Main, "raid_white_succubus", completed: true);
+        var b = NewService();
+        Assert.Equal(Raids(a).Select(c => (c.State, c.Guess)), Raids(b).Select(c => (c.State, c.Guess)));
+        Assert.Equal(1, b.GetBoard(Main).Groups!.Single().Unconfirmed);
+    }
+
+    [Fact]
+    public void 웹_JSON에_groups_maybe_guessLabel_groupNote_키()
+    {
+        var svc = WithGroup("레이드", 4, 2);
+        var json = System.Text.Json.JsonSerializer.Serialize(svc.GetBoard(Main), new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web));
+        Assert.Contains("\"groups\":[{\"group\":\"raid\"", json);
+        Assert.Contains("\"maybe\":true", json);
+        var cell = System.Text.Json.JsonSerializer.Serialize(Cell(svc, "raid_scars"), new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web));
+        Assert.Contains("\"guessLabel\":\"?\"", cell);
+        Assert.Contains("\"groupNote\":", cell);
+    }
 }

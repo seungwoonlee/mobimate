@@ -66,4 +66,20 @@ public static class HomeworkGroupTotals
     /// <summary>이번 주에 남긴 합계. 없거나 지난주 것이면 null.</summary>
     public static GroupTotal? Current(HomeworkLedger? ledger, string group, DateTimeOffset now) =>
         ledger?.GroupTotals?.GetValueOrDefault(group) is { } t && t.AsOfUtc >= KstClock.LastWeeklyReset(now) ? t : null;
+
+    /// <summary>게임 합계 중 어느 칸인지 모르는 수 = 게임 클리어 수 − 이 PC에서 완료 체크된 열린 칸 수(0 미만 없음). 이번 주 합계가 없으면 0.</summary>
+    public static int Unconfirmed(HomeworkLedger ledger, HomeworkCatalog catalog, string group, DateTimeOffset now)
+    {
+        if (Current(ledger, group, now) is not { } t) return 0;
+        var checkedCount = 0;
+        if (ledger.LastWeeklyResetUtc >= KstClock.LastWeeklyReset(now))   // 지난주 체크는 세지 않는다
+            checkedCount = catalog.Items.Count(d => d.Active && d.Share == HomeworkShare.Character
+                && string.Equals(d.ClearGroup, group, StringComparison.OrdinalIgnoreCase)
+                && ledger.Items.GetValueOrDefault(d.Id)?.Completed == true);
+        return Math.Max(0, t.Cleared - checkedCount);
+    }
+
+    /// <summary>칸 툴팁용: "게임: 이번 주 2/4 · 15:07 기준" (시각은 KST).</summary>
+    public static string Note(GroupTotal t) =>
+        $"게임: 이번 주 {t.Cleared}/{t.Max} · {t.AsOfUtc.ToOffset(TimeSpan.FromHours(9)):HH:mm} 기준";
 }
