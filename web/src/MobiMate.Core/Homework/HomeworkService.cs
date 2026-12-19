@@ -341,7 +341,7 @@ public sealed class HomeworkService
             {
                 file.Characters.TryGetValue(key, out var ledger);
                 var list = new List<HomeworkAutoStatus>();
-                var totals = new Dictionary<string, (GroupTotal T, int Unconfirmed)>();   // 이번 주 게임 합계가 있는 레이드·어비스 묶음
+                var totals = new Dictionary<string, (GroupTotal T, int Unconfirmed)>(StringComparer.OrdinalIgnoreCase);   // 이번 주 게임 합계가 있는 레이드·어비스 묶음
                 if (ledger != null)
                     foreach (var g in new[] { "raid", "abyss" })
                         if (HomeworkGroupTotals.Current(ledger, g, now) is { } gt) totals[g] = (gt, HomeworkGroupTotals.Unconfirmed(ledger, _catalog, g, now));
@@ -426,7 +426,7 @@ public sealed class HomeworkService
         var st = (def.Share == HomeworkShare.Account ? file.Account : character).Items.GetValueOrDefault(def.Id);
         HomeworkCardStatus status;
         if (st?.Completed == true) status = st.Auto ? HomeworkCardStatus.AutoDone : HomeworkCardStatus.ManualDone;
-        else if (def.Pool != null && PoolDone(def.Pool, file, character)) status = HomeworkCardStatus.PoolDone;
+        else if (def.Pool != null && PoolDone(def.Pool, file, character, now)) status = HomeworkCardStatus.PoolDone;
         else if (signals != null && signals.TryGetValue(def.Id, out var at) && now - at <= SignalLifetime) status = HomeworkCardStatus.InProgress;
         else status = HomeworkCardStatus.Pending;
 
@@ -443,10 +443,11 @@ public sealed class HomeworkService
     /// 공유 풀 완료 = 풀 안 항목 중 하나라도 완료, 또는 클리어 미션 카운터가 올랐는데 어느 항목인지 못 가린 경우("클리어 추정").
     /// 택1 풀(필드 보스)은 카운터가 오른 것만으로 이번 주기가 끝났다(2026-10-22 승운 결정). 형제 상태를 복사하지 않고 매번 계산한다.
     /// </summary>
-    private bool PoolDone(string pool, HomeworkFile file, HomeworkLedger character) =>
+    private bool PoolDone(string pool, HomeworkFile file, HomeworkLedger character, DateTimeOffset now) =>
         _catalog.Items.Where(d => d.Pool == pool)
             .Any(d => (d.Share == HomeworkShare.Account ? file.Account : character).Items.GetValueOrDefault(d.Id) is { } st
-                && (st.Completed || st.Suggestion is { Code: "missionCleared" }));
+                && (st.Completed || st.Suggestion is { Code: "missionCleared" })
+                || d.ClearGroup is "fieldBoss" && HomeworkGroupTotals.Current(character, "fieldBoss", now) is { } t && t.Cleared >= t.Max);   // 게임 합계가 필드 보스를 다 끝냈다고 하면 체크가 없어도 풀 완료
 
     private static HomeworkProgress Progress(IReadOnlyList<HomeworkCard> cards, HomeworkPeriod period)
     {

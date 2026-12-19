@@ -57,7 +57,9 @@ public class HomeworkGroupTotalsTests : IDisposable
         _now += TimeSpan.FromSeconds(5);
         svc.Evaluate(Main, Obs(Raid(2)));
         Assert.Equal(0, Saved()!.Cleared);
-        _now += TimeSpan.FromMinutes(4);
+        _now += TimeSpan.FromMinutes(2);   // 관찰이 이어지는 간격(2분 넘게 끊기면 후보를 다시 센다)
+        svc.Evaluate(Main, Obs(Raid(2)));
+        _now += TimeSpan.FromMinutes(2);
         svc.Evaluate(Main, Obs(Raid(2)));
         Assert.Equal(2, Saved()!.Cleared);
     }
@@ -104,7 +106,9 @@ public class HomeworkGroupTotalsTests : IDisposable
         _now = new DateTimeOffset(2026, 11, 16, 6, 30, 0, TimeSpan.FromHours(9)).ToUniversalTime();
         svc.Evaluate(Main, Obs(Raid(0)));     // 지난주 메모리 값(0)이 있어도 이번 주 큰 값은 바로 믿지 않는다
         Assert.Null(Saved());
-        _now += TimeSpan.FromMinutes(4);
+        _now += TimeSpan.FromMinutes(2);
+        svc.Evaluate(Main, Obs(Raid(0)));
+        _now += TimeSpan.FromMinutes(2);
         svc.Evaluate(Main, Obs(Raid(0)));
         Assert.Equal(4, Saved()!.Cleared);
     }
@@ -347,5 +351,77 @@ public class HomeworkGroupTotalsTests : IDisposable
         var cell = System.Text.Json.JsonSerializer.Serialize(Cell(svc, "raid_scars"), new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web));
         Assert.Contains("\"guessLabel\":\"?\"", cell);
         Assert.Contains("\"groupNote\":", cell);
+    }
+
+    [Fact]
+    public void 필드보스_게임끝_체크없음이면_보드_필드보스_카드가_PoolDone()
+    {
+        var svc = WithGroup("필드 보스", 1, 0);
+        var board = svc.GetBoard(Main);
+        var fb = board.Cards.Where(c => c.Pool == "field_boss_weekly").ToList();
+        Assert.NotEmpty(fb);
+        Assert.All(fb, c => Assert.Equal(HomeworkCardStatus.PoolDone, c.Status));
+        Assert.True(board.Weekly.Done >= 1);
+    }
+
+    [Fact]
+    public void 게임_4of4가_2of4로_정정되면_이_근거로_된_완료만_풀림()
+    {
+        var svc = Start();
+        svc.Evaluate(Main, Obs(Raid(4)));
+        svc.Set(Main, "raid_scars", completed: true);   // 수동 완료
+        _now += TimeSpan.FromSeconds(5);
+        svc.Evaluate(Main, Obs(Raid(0)));
+        Assert.Equal(HomeworkEvaluator.GroupAllDoneEvidence, Item("raid_cavrak")!.Evidence);
+        _now += TimeSpan.FromSeconds(5);
+        svc.Evaluate(Main, Obs(Raid(2)));
+        Assert.Equal(2, Saved()!.Cleared);
+        Assert.True(Item("raid_scars")!.Completed);
+        foreach (var id in new[] { "raid_cavrak", "raid_airel", "raid_white_succubus" })
+        {
+            Assert.False(Item(id)!.Completed, id);
+            Assert.Null(Item(id)!.Evidence);
+        }
+    }
+
+    [Fact]
+    public void 관찰이_끊긴_뒤_같은_옛_값은_3분을_다시_센다()
+    {
+        var first = Start();
+        first.Evaluate(Main, Obs(Raid(4)));   // 저장값 0
+        var svc = NewService();               // 직접 본 값이 없는 앱
+        _now += TimeSpan.FromSeconds(5);
+        svc.Evaluate(Main, Obs(Raid(0)));     // 옛 4/4: 후보
+        Assert.Equal(0, Saved()!.Cleared);
+        _now += TimeSpan.FromMinutes(61);
+        svc.Evaluate(Main, Obs(Raid(0)));     // 끊긴 뒤 첫 관찰: 바로 저장되면 안 된다
+        Assert.Equal(0, Saved()!.Cleared);
+        _now += TimeSpan.FromSeconds(30);
+        svc.Evaluate(Main, Obs(Raid(0)));
+        Assert.Equal(0, Saved()!.Cleared);
+        _now += TimeSpan.FromMinutes(1);
+        svc.Evaluate(Main, Obs(Raid(0)));
+        _now += TimeSpan.FromMinutes(1);
+        svc.Evaluate(Main, Obs(Raid(0)));
+        _now += TimeSpan.FromMinutes(1);
+        svc.Evaluate(Main, Obs(Raid(0)));
+        Assert.Equal(4, Saved()!.Cleared);
+    }
+
+    [Fact]
+    public void 후보_뒤_항목이_빠졌다_같은_값이_다시_나오면_저장_안_됨()
+    {
+        var first = Start();
+        first.Evaluate(Main, Obs(Raid(4)));
+        var svc = NewService();
+        _now += TimeSpan.FromSeconds(5);
+        svc.Evaluate(Main, Obs(Raid(0)));     // 후보
+        _now += TimeSpan.FromMinutes(1);
+        svc.Evaluate(Main, Obs(G("어비스", "Weekly", false, 2, 2)));   // 레이드 항목 빠짐
+        _now += TimeSpan.FromMinutes(1);
+        svc.Evaluate(Main, Obs(Raid(0)));
+        _now += TimeSpan.FromMinutes(2);       // 처음 본 지 3분이 넘었어도 후보는 다시 시작이다
+        svc.Evaluate(Main, Obs(Raid(0)));
+        Assert.Equal(0, Saved()!.Cleared);
     }
 }

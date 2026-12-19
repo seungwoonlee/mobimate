@@ -831,9 +831,21 @@ public static partial class HomeworkEvaluator
     {
         foreach (var group in new[] { "raid", "abyss" })
         {
-            if (HomeworkGroupTotals.Current(character, group, now) is not { } t || t.Cleared != t.Max) continue;
+            if (HomeworkGroupTotals.Current(character, group, now) is not { } t) continue;
             var defs = catalog.Items.Where(d => d.Active && d.Share == HomeworkShare.Character
                 && string.Equals(d.ClearGroup, group, StringComparison.OrdinalIgnoreCase)).ToList();
+            if (t.Cleared < t.Max)
+            {
+                // 잘못 믿은 "모두 끝"이 뒤에 저장된 더 작은 값으로 틀렸음이 드러나면 이 근거로 된 완료만 되돌린다(수동·다른 근거는 그대로)
+                foreach (var def in defs)
+                    if (character.Items.GetValueOrDefault(def.Id) is { Completed: true, ManualOverride: false } s && s.Evidence == GroupAllDoneEvidence)
+                    {
+                        s.Completed = false; s.Count = 0; s.CompletedAtUtc = null; s.Evidence = null; s.Auto = true;
+                        changed.Add(def.Id);
+                    }
+                continue;
+            }
+            if (t.Cleared != t.Max) continue;
             if (defs.Count != t.Max) continue;
             foreach (var def in defs)
             {

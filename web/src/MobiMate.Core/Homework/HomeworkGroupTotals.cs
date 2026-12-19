@@ -28,17 +28,25 @@ public static class HomeworkGroupTotals
 
     private static readonly TimeSpan AsOfRefresh = TimeSpan.FromMinutes(10);
 
+    /// <summary>직전 읽기에서 이만큼 넘게 지나면 관찰이 끊긴 것(재접속·잠김·꺼짐): 3분 확인 후보를 처음부터 다시 센다. 끊긴 사이 옛 값을 같은 값이라고 이어 세면 안 된다.</summary>
+    private static readonly TimeSpan ObserveGap = TimeSpan.FromMinutes(2);
+
     internal static void Observe(HomeworkLedger ledger, IReadOnlyList<GrowthGuideItem> guide, DateTimeOffset now)
     {
         var weekStart = KstClock.LastWeeklyReset(now);
         foreach (var (group, target) in GuideTargets)
         {
             var g = guide.FirstOrDefault(x => x.Target == target && x.DayType == "Weekly");
-            if (g is not { IsUnlocked: true, MaxCount: > 0 }) continue;   // 항목이 없거나 잠겼으면 저장값을 그대로 둔다
+            if (g is not { IsUnlocked: true, MaxCount: > 0 })   // 항목이 없거나 잠겼으면 저장값은 그대로 두되 3분 확인 후보는 끊는다
+            {
+                if (ledger.GroupWatches.TryGetValue(group, out var gone)) { gone.Candidate = null; gone.CandidateSinceUtc = null; }
+                continue;
+            }
             var max = g.MaxCount!.Value;
             var v = g.IsCompleted && group == "fieldBoss" ? max : Math.Clamp(max - (g.RemainingCount ?? max), 0, max);
 
             if (!ledger.GroupWatches.TryGetValue(group, out var w)) ledger.GroupWatches[group] = w = new GroupWatch();
+            if (w.LastReadUtc is { } lr && now - lr > ObserveGap) { w.Candidate = null; w.CandidateSinceUtc = null; }
             var stored = ledger.GroupTotals?.GetValueOrDefault(group);
             var s = stored is { } st && st.AsOfUtc >= weekStart ? st.Cleared : 0;
 
