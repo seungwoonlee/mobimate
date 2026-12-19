@@ -59,9 +59,10 @@ public static partial class HomeworkEvaluator
         // 성장 가이드는 캐릭터별이라 캐릭터를 바꾼 직후 첫 관찰(이전 캐릭터 값일 수 있다)은 쓰지 않는다. 같은 내용이면 다시 쓰지 않는다.
         if (!characterJustSwitched && obs.GrowthGuide?.Contents is { Count: > 0 } guideList && !SameGuide(character.GrowthGuide, guideList))
             character.GrowthGuide = guideList.ToList();
+        if (!characterJustSwitched && obs.GrowthGuide?.Contents is { Count: > 0 } groupGuide) HomeworkGroupTotals.Observe(character, groupGuide, nowUtc);   // 가이드가 같아도 3분 확인은 계속 진행한다
         var questsUsable = !characterJustSwitched && obs.Quests != null;   // 캐릭터를 바꾼 직후의 퀘스트 목록은 이전 캐릭터 것일 수 있다
         var raidSuggestions = ObserveRaidTokens(character, catalog, obs, nowUtc, questsUsable);
-        if (characterJustSwitched) character.GuideWatches.Clear();   // 캐릭터를 바꾼 직후 가이드는 이전 값일 수 있다: 신뢰 기억을 처음부터
+        if (characterJustSwitched) { character.GuideWatches.Clear(); character.GroupWatches.Clear(); }   // 캐릭터를 바꾼 직후 가이드는 이전 값일 수 있다: 신뢰 기억을 처음부터
         if (characterJustSwitched) character.ClearMissionCountsUtc = null;   // 이 캐릭터를 지켜보지 않은 동안 계정 카운터는 다른 캐릭터 몫으로 올랐을 수 있다
         // 클리어 미션 카운터(레이드·어비스·필드 보스): 카운터가 오른 순간은 더 확실한 근거라, 같은 항목의 약한 근거(지역 진입 등)를 덮는다.
         // 애매해서 항목을 못 가린 "클리어 추정"은 이미 있는 근거를 약하게 만들지 않도록 비어 있는 항목에만 담는다.

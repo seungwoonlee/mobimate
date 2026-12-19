@@ -458,7 +458,7 @@ public sealed class HomeworkService
     /// </summary>
     private static void KeepGuideWatches(HomeworkFile from, HomeworkFile to)
     {
-        static void Copy(HomeworkLedger a, HomeworkLedger b) { foreach (var (k, w) in a.GuideWatches) b.GuideWatches.TryAdd(k, w); }
+        static void Copy(HomeworkLedger a, HomeworkLedger b) { foreach (var (k, w) in a.GuideWatches) b.GuideWatches.TryAdd(k, w); foreach (var (k, w) in a.GroupWatches) b.GroupWatches.TryAdd(k, w); }
         Copy(from.Account, to.Account);
         foreach (var (key, ledger) in from.Characters)
             if (to.Characters.TryGetValue(key, out var next)) Copy(ledger, next);
