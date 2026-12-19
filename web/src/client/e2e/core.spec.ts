@@ -76,7 +76,8 @@ test('숙제: 소환의 결계(7단계)·검은 구멍(14회)은 눌러서 올�
   }
 });
 
-test('숙제: 나이트메어 드릴은 1~30구역을 눌러 올리고, 드릴 랭킹은 -에서 눌러 순위를 입력한다 (2026-11-02)', async ({ page }) => {
+// 나이트메어 드릴·드릴 랭킹 칸은 시즌 초반 미운영이라 숨겼다(2026-12-19). 칸을 되살리면 다시 켠다.
+test.skip('숙제: 나이트메어 드릴은 1~30구역을 눌러 올리고, 드릴 랭킹은 -에서 눌러 순위를 입력한다 (2026-11-02)', async ({ page }) => {
   await page.goto('/homework');
   const row = page.locator('.hw-row.current');
   const drill = row.getByRole('button', { name: /^나이트메어 드릴 / });
