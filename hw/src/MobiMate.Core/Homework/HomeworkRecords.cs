@@ -46,6 +46,13 @@ public sealed class HomeworkLedger
     [System.Text.Json.Serialization.JsonIgnore]
     public Dictionary<string, GuideWatch> GuideWatches { get; } = new(StringComparer.OrdinalIgnoreCase);
 
+    /// <summary>묶음(raid·abyss·fieldBoss)별 성장 가이드 이번 주 클리어 합계. 믿을 때만 저장한다. 키 = clearGroup. 다른 PC·모바일에서 한 클리어까지 센다.</summary>
+    public Dictionary<string, GroupTotal>? GroupTotals { get; set; }
+
+    /// <summary>묶음 합계 신뢰 판정용 실행 중 기억(저장하지 않는다)</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public Dictionary<string, GroupWatch> GroupWatches { get; } = new(StringComparer.OrdinalIgnoreCase);
+
     /// <summary>가공 수거 관찰용: 직전 성공 조회의 (시설|작업명)별 완료 작업 수 (FR-HW-05). 캐릭터 장부에만 쓴다.</summary>
     public Dictionary<string, int>? AlteringDoneCounts { get; set; }
     public DateTimeOffset? AlteringObservedUtc { get; set; }

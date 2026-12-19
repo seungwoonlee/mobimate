@@ -12,23 +12,26 @@ public enum HomeworkCardStatus
 public sealed record HomeworkCard(
     string Id, string Category, string CategoryTitle, HomeworkPeriod Period, HomeworkShare Share, HomeworkMode Mode,
     string Title, string Subtitle, string Icon, int Count, int Goal, HomeworkCardStatus Status,
-    string? Evidence, string? Pool, string? Reward, string? NeedsMeasurement, HomeworkSuggestion? Suggestion = null, int? Remaining = null)
+    string? Evidence, string? Pool, string? Reward, string? NeedsMeasurement, HomeworkSuggestion? Suggestion = null, int? Remaining = null, bool Maybe = false)
 {
     public bool IsDone => Status is HomeworkCardStatus.AutoDone or HomeworkCardStatus.ManualDone or HomeworkCardStatus.PoolDone;
 }
 
 /// <summary>캐릭터 카드에 보여 줄 자동 판정 숙제 한 줄. State: done / todo / unknown.</summary>
 /// <param name="Guess">"클리어 추정": 주간 미션 카운터는 올랐는데 어느 항목인지 못 가렸다(눌러서 확인). 완료가 아닐 때만 true.</param>
-public sealed record HomeworkAutoStatus(string Id, string Title, string Period, string State, string? Evidence, int? Remaining = null, string Category = "", bool Guess = false, int? Value = null, string? Locked = null, int? Goal = null);
+public sealed record HomeworkAutoStatus(string Id, string Title, string Period, string State, string? Evidence, int? Remaining = null, string Category = "", bool Guess = false, int? Value = null, string? Locked = null, int? Goal = null, string? GuessLabel = null, string? GroupNote = null);
 
 /// <summary>공유 풀(필드 보스 택1)의 캐릭터별 현황. State: done / todo / unknown, Item = 넘긴 보스 이름(완료일 때).</summary>
 public sealed record HomeworkPoolStatus(string State, string? Item, bool Guess = false);
 
 public sealed record HomeworkProgress(int Done, int Total);
 
+/// <summary>게임 성장 가이드의 묶음(레이드·어비스·필드 보스) 이번 주 합계와, 그중 어느 칸인지 모르는 수.</summary>
+public sealed record HomeworkGroupTotalView(string Group, string Title, int Cleared, int Max, int Unconfirmed, DateTimeOffset AsOfUtc);
+
 public sealed record HomeworkBoard(
     IReadOnlyList<HomeworkCard> Cards, HomeworkProgress Daily, HomeworkProgress Weekly,
-    DateTimeOffset NextDailyResetUtc, DateTimeOffset NextWeeklyResetUtc);
+    DateTimeOffset NextDailyResetUtc, DateTimeOffset NextWeeklyResetUtc, IReadOnlyList<HomeworkGroupTotalView>? Groups = null);
 
 public enum HomeworkChangeReason { Auto, Manual, Reset, External }
 
@@ -308,8 +311,14 @@ public sealed class HomeworkService
                 .ThenBy(c => order[c.Id])
                 .ToList();
 
+            var groups = HomeworkGroupTotals.GuideTargets.Keys
+                .Select(g => HomeworkGroupTotals.Current(character, g, now) is { } t
+                    ? new HomeworkGroupTotalView(g, HomeworkCatalog.CategoryTitles.GetValueOrDefault(g, g), t.Cleared, t.Max,
+                        HomeworkGroupTotals.Unconfirmed(character, _catalog, g, now), t.AsOfUtc)
+                    : null)
+                .OfType<HomeworkGroupTotalView>().ToList();
             return new HomeworkBoard(cards, Progress(all, HomeworkPeriod.Daily), Progress(all, HomeworkPeriod.Weekly),
-                KstClock.NextDailyReset(now), KstClock.NextWeeklyReset(now));
+                KstClock.NextDailyReset(now), KstClock.NextWeeklyReset(now), groups);
         }
     }
 
@@ -332,6 +341,10 @@ public sealed class HomeworkService
             {
                 file.Characters.TryGetValue(key, out var ledger);
                 var list = new List<HomeworkAutoStatus>();
+                var totals = new Dictionary<string, (GroupTotal T, int Unconfirmed)>(StringComparer.OrdinalIgnoreCase);   // 이번 주 게임 합계가 있는 레이드·어비스 묶음
+                if (ledger != null)
+                    foreach (var g in new[] { "raid", "abyss" })
+                        if (HomeworkGroupTotals.Current(ledger, g, now) is { } gt) totals[g] = (gt, HomeworkGroupTotals.Unconfirmed(ledger, _catalog, g, now));
                 foreach (var def in defs)
                 {
                     var cycleStart = def.Period == HomeworkPeriod.Daily ? lastDaily : lastWeekly;
@@ -352,11 +365,24 @@ public sealed class HomeworkService
                     else if (!string.IsNullOrWhiteSpace(def.TokenCurrency)) state = fresh && ledger!.RaidTokensObservedUtc >= cycleStart ? "todo" : "unknown";
                     else state = "unknown";
                     var guess = state != "done" && st?.Suggestion is { Code: "missionCleared" };
+                    string? guessLabel = null, groupNote = null;
+                    if (def.ClearGroup != null && totals.TryGetValue(def.ClearGroup, out var gi))
+                    {
+                        groupNote = HomeworkGroupTotals.Note(gi.T);
+                        if (state != "done")
+                        {
+                            // 게임 합계가 있으면: 어느 칸인지 모르는 몫이 남았으면 "?", 다 가렸으면 게임이 확인한 미완료
+                            state = gi.Unconfirmed > 0 ? "unknown" : "todo";
+                            guess = gi.Unconfirmed > 0;
+                            if (guess) guessLabel = "?";
+                        }
+                    }
                     list.Add(new HomeworkAutoStatus(def.Id, def.CardLabel ?? def.Title, def.Period == HomeworkPeriod.Daily ? "daily" : "weekly", state, st?.Evidence,
                         def.EffectiveMode == HomeworkMode.ManualStepCounter ? (state == "todo" ? Math.Max(0, goal - (stepN ?? 0)) : null) : state == "todo" ? st?.RemainingCount : null,   // 단계 카운터: 남은 단계 = 목표 − 지금 단계
                         def.Category, guess, def.EffectiveMode == HomeworkMode.ManualValue && st?.Completed == true ? st.Count : null,
                         HomeworkEvaluator.GrowthLockHint(def, ledger?.GrowthGuide),   // 게임의 잠금 안내(레벨·퀘스트 조건): 입장 불가 표시에 쓴다
-                        def.EffectiveMode == HomeworkMode.ManualStepCounter ? goal : null));   // 단계 카운터의 목표(게임 최대 횟수): 화면이 단계를 계산한다
+                        def.EffectiveMode == HomeworkMode.ManualStepCounter ? goal : null,   // 단계 카운터의 목표(게임 최대 횟수): 화면이 단계를 계산한다
+                        guessLabel, groupNote));
                 }
                 result[key] = list;
             }
@@ -373,7 +399,8 @@ public sealed class HomeworkService
         lock (_lock)
         {
             TryLoad(out var file);
-            var lastWeekly = KstClock.LastWeeklyReset(_now());
+            var now = _now();
+            var lastWeekly = KstClock.LastWeeklyReset(now);
             var defs = _catalog.Items.Where(d => d.Active && d.Pool == pool && d.Share == HomeworkShare.Character).ToList();
             var result = new Dictionary<string, HomeworkPoolStatus>(StringComparer.OrdinalIgnoreCase);
             foreach (var key in characterKeys)
@@ -385,7 +412,9 @@ public sealed class HomeworkService
                 var counted = cleared == null && fresh && defs.Any(d => ledger!.Items.GetValueOrDefault(d.Id)?.Suggestion is { Code: "missionCleared" });
                 result[key] = cleared != null ? new HomeworkPoolStatus("done", cleared.Title)
                     : counted ? new HomeworkPoolStatus("done", null)
-                    : new HomeworkPoolStatus("unknown", null);   // 미완료는 CLI로 확인할 수 없다(위 GetAutoStatuses 참고)
+                    : HomeworkGroupTotals.Current(ledger, "fieldBoss", now) is { } gt   // 다른 PC·모바일에서 한 것도 게임 성장 가이드의 이번 주 횟수로 안다
+                        ? new HomeworkPoolStatus(gt.Cleared >= gt.Max ? "done" : gt.Cleared == 0 ? "todo" : "unknown", null)
+                    : new HomeworkPoolStatus("unknown", null);   // 게임 합계가 없으면 미완료는 CLI로 확인할 수 없다(위 GetAutoStatuses 참고)
             }
             return result;
         }
@@ -397,7 +426,7 @@ public sealed class HomeworkService
         var st = (def.Share == HomeworkShare.Account ? file.Account : character).Items.GetValueOrDefault(def.Id);
         HomeworkCardStatus status;
         if (st?.Completed == true) status = st.Auto ? HomeworkCardStatus.AutoDone : HomeworkCardStatus.ManualDone;
-        else if (def.Pool != null && PoolDone(def.Pool, file, character)) status = HomeworkCardStatus.PoolDone;
+        else if (def.Pool != null && PoolDone(def.Pool, file, character, now)) status = HomeworkCardStatus.PoolDone;
         else if (signals != null && signals.TryGetValue(def.Id, out var at) && now - at <= SignalLifetime) status = HomeworkCardStatus.InProgress;
         else status = HomeworkCardStatus.Pending;
 
@@ -405,17 +434,20 @@ public sealed class HomeworkService
             def.Period, def.Share, def.EffectiveMode, def.Title, def.Subtitle, def.Icon,
             st?.Count ?? 0, st?.Goal ?? def.Goal, status, st?.Evidence, def.Pool, def.Reward, def.NeedsMeasurement,
             status is HomeworkCardStatus.Pending or HomeworkCardStatus.InProgress ? st?.Suggestion : null,
-            status is HomeworkCardStatus.Pending or HomeworkCardStatus.InProgress ? st?.RemainingCount : null);
+            status is HomeworkCardStatus.Pending or HomeworkCardStatus.InProgress ? st?.RemainingCount : null,
+            status is HomeworkCardStatus.Pending or HomeworkCardStatus.InProgress && def.Share == HomeworkShare.Character
+                && def.ClearGroup is "raid" or "abyss" && HomeworkGroupTotals.Unconfirmed(character, _catalog, def.ClearGroup, now) > 0);
     }
 
     /// <summary>
     /// 공유 풀 완료 = 풀 안 항목 중 하나라도 완료, 또는 클리어 미션 카운터가 올랐는데 어느 항목인지 못 가린 경우("클리어 추정").
     /// 택1 풀(필드 보스)은 카운터가 오른 것만으로 이번 주기가 끝났다(2026-10-22 승운 결정). 형제 상태를 복사하지 않고 매번 계산한다.
     /// </summary>
-    private bool PoolDone(string pool, HomeworkFile file, HomeworkLedger character) =>
+    private bool PoolDone(string pool, HomeworkFile file, HomeworkLedger character, DateTimeOffset now) =>
         _catalog.Items.Where(d => d.Pool == pool)
             .Any(d => (d.Share == HomeworkShare.Account ? file.Account : character).Items.GetValueOrDefault(d.Id) is { } st
-                && (st.Completed || st.Suggestion is { Code: "missionCleared" }));
+                && (st.Completed || st.Suggestion is { Code: "missionCleared" })
+                || d.ClearGroup is "fieldBoss" && HomeworkGroupTotals.Current(character, "fieldBoss", now) is { } t && t.Cleared >= t.Max);   // 게임 합계가 필드 보스를 다 끝냈다고 하면 체크가 없어도 풀 완료
 
     private static HomeworkProgress Progress(IReadOnlyList<HomeworkCard> cards, HomeworkPeriod period)
     {
@@ -458,7 +490,7 @@ public sealed class HomeworkService
     /// </summary>
     private static void KeepGuideWatches(HomeworkFile from, HomeworkFile to)
     {
-        static void Copy(HomeworkLedger a, HomeworkLedger b) { foreach (var (k, w) in a.GuideWatches) b.GuideWatches.TryAdd(k, w); }
+        static void Copy(HomeworkLedger a, HomeworkLedger b) { foreach (var (k, w) in a.GuideWatches) b.GuideWatches.TryAdd(k, w); foreach (var (k, w) in a.GroupWatches) b.GroupWatches.TryAdd(k, w); }
         Copy(from.Account, to.Account);
         foreach (var (key, ledger) in from.Characters)
             if (to.Characters.TryGetValue(key, out var next)) Copy(ledger, next);
