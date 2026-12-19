@@ -91,7 +91,7 @@ public sealed partial class CellViewModel : ObservableObject
         Suggested = d.Suggestion != null;
         Tooltip = IsSeason ? $"{Label}: {(Value is > 0 ? Value.ToString() : "미입력")} — 눌러서 숫자 입력" : HomeworkBoardLayout.TooltipOf(d);
         // 넓은 단계의 상태 줄: 필드 보스는 완료하면 넘긴 보스 이름
-        StatusText = IsSeason || IsStep ? ValueText : d.Def.IsBoss && d.State == CellState.Done && !string.IsNullOrWhiteSpace(d.Note) ? d.Note : HomeworkBoardLayout.StatusText(d);
+        StatusText = IsSeason || IsStep ? ValueText : d.Def.IsBoss && d.State == CellState.Done ? (string.IsNullOrWhiteSpace(d.Note) ? "다른 곳" : d.Note) : HomeworkBoardLayout.StatusText(d);   // 칸이 좁아 "끝 · 다른 곳에서 함"은 툴팁에
         AutomationName = IsSeason ? Tooltip : IsStep || d.State == CellState.Locked ? Tooltip : $"{d.Def.Label} {HomeworkBoardLayout.StatusText(d)}" + (d.Def.IsBoss && !string.IsNullOrWhiteSpace(d.Note) ? $" ({d.Note})" : "")
             + $" — 눌러서 {(d.State == CellState.Done ? "미완료로" : d.Def.IsBoss ? "넘긴 보스 고르기" : "완료로")} 바꾸기";
     }

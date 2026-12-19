@@ -24,7 +24,7 @@ public sealed record BossDef(string Id, string Title);
 
 /// <summary>한 캐릭터의 칸 하나가 지금 어떤 모습인가. 화면 모델이 이 값을 받아 그린다.</summary>
 public sealed record CellData(
-    CellDef Def, CellState State, int? Left, string? Evidence, string? Note, HomeworkSuggestion? Suggestion, bool InProgress, int? Value = null, int? Step = null, int? Goal = null)
+    CellDef Def, CellState State, int? Left, string? Evidence, string? Note, HomeworkSuggestion? Suggestion, bool InProgress, int? Value = null, int? Step = null, int? Goal = null, string? GuessLabel = null, string? GroupNote = null)
 {
     /// <summary>단계 칸의 목표: 게임 최대 횟수(Goal)를 알면 그 값, 모르면 칸 정의의 기본값</summary>
     public int StepGoal => Goal ?? Def.StepGoal;
@@ -116,10 +116,14 @@ public static class HomeworkBoardLayout
                 continue;
             }
             var st = StateOf(h?.State);
+            // 게임 합계가 체크보다 많은데 어느 칸인지 모르면 "?": 클리어 추정 칸 모양을 쓰고 글자만 GuessLabel로 바꾼다
+            var groupGuess = h is { Guess: true, GuessLabel: not null } && st != CellState.Done;
             var goal = h?.Goal ?? def.StepGoal;   // 결계·검은 구멍: 게임 최대 횟수(MaxCount)를 따른다
             int? step = def.IsStep ? (st == CellState.Done ? goal : st == CellState.Todo && h?.Remaining is { } r ? Math.Clamp(goal - r, 0, goal) : 0) : null;
             list.Add(new CellData(def, st, def.IsStep ? null : st == CellState.Todo && h?.Remaining > 1 ? h.Remaining : null, h?.Evidence, null,
-                st == CellState.Done ? null : h?.Suggestion, c.InProgressIds.Contains(def.Id, StringComparer.OrdinalIgnoreCase), null, step, def.IsStep ? goal : null));
+                st == CellState.Done ? null : h?.Suggestion ?? (groupGuess ? new HomeworkSuggestion("groupTotal", def.Label, 0, 0) : null),
+                c.InProgressIds.Contains(def.Id, StringComparer.OrdinalIgnoreCase), null, step, def.IsStep ? goal : null,
+                groupGuess ? h!.GuessLabel : null, h?.GroupNote));
         }
         return list;
     }
@@ -152,12 +156,17 @@ public static class HomeworkBoardLayout
         _ => CellState.Unknown,
     };
 
+    /// <summary>필드 보스를 게임 합계로 다른 곳에서 끝냈다고 알 때(어느 보스인지 모름)의 칸 글.</summary>
+    public const string OtherPlaceText = "끝 · 다른 곳에서 함";
+
     /// <summary>칸 상태 글: 완료 / 미완료 / 남은 N회 / 미확인.</summary>
     public static string StatusText(CellData d) => d.State switch
     {
         CellState.Locked => "입장 불가",
         _ when d.Def.IsStep => $"{d.Step ?? 0}/{d.StepGoal}",
+        CellState.Done when d.Def.IsBoss && string.IsNullOrWhiteSpace(d.Note) => OtherPlaceText,
         CellState.Done => "완료",
+        _ when d.GuessLabel != null => d.GuessLabel,
         CellState.Todo => d.Left is { } n ? $"남은 {n}{d.Def.LeftUnit}" : "미완료",
         _ => "미확인",
     };
@@ -183,7 +192,7 @@ public static class HomeworkBoardLayout
         {
             lines.Add(d.State switch
             {
-                CellState.Done => $"{d.Def.Label} · 완료 — 넘긴 보스: {(string.IsNullOrWhiteSpace(d.Note) ? "알 수 없음" : d.Note)}",
+                CellState.Done => string.IsNullOrWhiteSpace(d.Note) ? $"{d.Def.Label} · {OtherPlaceText} — 어느 보스인지 모릅니다" : $"{d.Def.Label} · 완료 — 넘긴 보스: {d.Note}",
                 CellState.Todo => $"{d.Def.Label} · 미완료 (여섯 보스 중 하나, 주 1회)",
                 _ => $"{d.Def.Label} · 아직 확인 전 — 미완료로 봅니다",
             });
@@ -197,6 +206,7 @@ public static class HomeworkBoardLayout
                 _ => $"{d.Def.Label} · 아직 확인 전 — 미완료로 봅니다",
             });
         }
+        if (!string.IsNullOrWhiteSpace(d.GroupNote)) lines.Add(d.GroupNote);
         if (d.Suggestion is { } s) lines.Add("완료 제안: " + SuggestionText(s));
         if (d.InProgress) lines.Add("진행 중 — 지금 이 숙제의 지역에 있습니다");
         lines.Add(d.Def.IsBoss && d.State != CellState.Done ? "누르면 넘긴 보스를 고릅니다"
@@ -209,6 +219,7 @@ public static class HomeworkBoardLayout
         "raidTokenIncreased" => $"{s.Item}이(가) {s.From:N0}에서 {s.To:N0}(으)로 늘었습니다",
         "raidMapEntered" => $"레이드 지역({s.Item})에 들어왔습니다",
         "bossCleared" => $"보스 처치를 확인했습니다 ({s.Item})",
+        "groupTotal" => "게임의 이번 주 합계가 체크보다 많습니다 — 어느 것을 깼는지 눌러서 확인하세요(클리어 추정)",
         "missionCleared" => $"주간 미션 '{s.Item}'이 올랐습니다 — 어느 것을 깼는지 눌러서 확인하세요(클리어 추정)",
         _ => string.IsNullOrWhiteSpace(s.Item) ? s.Code : s.Item,
     };

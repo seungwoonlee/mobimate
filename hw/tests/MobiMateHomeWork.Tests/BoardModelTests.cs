@@ -169,6 +169,29 @@ public class BoardModelTests
     }
 
     [Fact]
+    public void CellsOf_GroupGuess_ShowsQuestionMarkInGuessLookWithNoteInTooltip()
+    {
+        var g = new HomeworkAutoStatus("raid_cavrak", "카브락", "weekly", "unknown", null, null, "", null, null, null, null, true, "?", "게임: 이번 주 2/4 · 15:07 기준");
+        var todo = new HomeworkAutoStatus("raid_airel", "에이렐", "weekly", "todo", null, null, "", null, null, null, null, false, null, "게임: 이번 주 2/4 · 15:07 기준");
+        var cells = HomeworkBoardLayout.CellsOf(Char("a", hw: [g, todo])).ToDictionary(x => x.Def.Id);
+        var q = cells["raid_cavrak"];
+        Assert.Equal("?", HomeworkBoardLayout.StatusText(q));
+        Assert.NotNull(q.Suggestion);
+        Assert.Contains("게임: 이번 주 2/4 · 15:07 기준", HomeworkBoardLayout.TooltipOf(q));
+        Assert.Equal(CellState.Todo, cells["raid_airel"].State);
+        Assert.Null(cells["raid_airel"].Suggestion);
+        Assert.Equal("미완료", HomeworkBoardLayout.StatusText(cells["raid_airel"]));
+    }
+
+    [Fact]
+    public void CellsOf_FieldBossDoneElsewhere_FullTextInTooltipShortInCell()
+    {
+        var d = HomeworkBoardLayout.CellsOf(Char("a", boss: new HomeworkPoolStatus("done", null))).Last();
+        Assert.Equal("끝 · 다른 곳에서 함", HomeworkBoardLayout.StatusText(d));
+        Assert.Contains("끝 · 다른 곳에서 함", HomeworkBoardLayout.TooltipOf(d));
+    }
+
+    [Fact]
     public void CellsOf_InProgress_FollowsTheCharactersCurrentArea()
     {
         var abyss = HomeworkBoardLayout.CellsOf(Char("a", current: true, inProgress: ["abyss_illusory_anchorage"]));
@@ -209,7 +232,7 @@ public class BoardModelTests
     {
         var boss = HomeworkBoardLayout.Cells.Last();
         Assert.Contains("넘긴 보스: 크라마", HomeworkBoardLayout.TooltipOf(new CellData(boss, CellState.Done, null, null, "크라마", null, false)));
-        Assert.Contains("넘긴 보스: 알 수 없음", HomeworkBoardLayout.TooltipOf(new CellData(boss, CellState.Done, null, null, null, null, false)));
+        Assert.Contains("끝 · 다른 곳에서 함", HomeworkBoardLayout.TooltipOf(new CellData(boss, CellState.Done, null, null, null, null, false)));
         Assert.Contains("누르면 넘긴 보스를 고릅니다", HomeworkBoardLayout.TooltipOf(new CellData(boss, CellState.Todo, null, null, null, null, false)));
 
         var airel = HomeworkBoardLayout.Cells.Single(c => c.Id == "raid_airel");
