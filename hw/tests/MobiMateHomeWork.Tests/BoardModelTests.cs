@@ -13,16 +13,16 @@ public class BoardModelTests
     public void Layout_HasTheWebAppGroupsAndCells()
     {
         Assert.Equal(["일일·주간", "레이드", "어비스", "필드"], HomeworkBoardLayout.Groups.Select(g => g.Title));
-        Assert.Equal([7, 4, 3, 1], HomeworkBoardLayout.Groups.Select(g => g.Cells.Count));
+        Assert.Equal([5, 4, 3, 1], HomeworkBoardLayout.Groups.Select(g => g.Cells.Count));
         Assert.Equal(
-            ["daily_silver_coin", "daily_deep_dungeon", "daily_day_dungeon", "weekly_guild_regular", "weekly_vanguard_breach", "weekly_barrier_1_7", "weekly_black_hole_1_7", "raid_scars", "raid_cavrak", "raid_airel", "raid_white_succubus",
+            ["daily_day_dungeon", "weekly_guild_regular", "weekly_vanguard_breach", "weekly_barrier_1_7", "weekly_black_hole_1_7", "raid_scars", "raid_cavrak", "raid_airel", "raid_white_succubus",
              "abyss_illusory_anchorage", "abyss_madness_cave", "abyss_scattered_waterway", "field_boss"],
             HomeworkBoardLayout.Cells.Select(c => c.Id));
         Assert.Equal(
-            ["은동전", "심층 던전", "요일던전", "길드의뢰", "뱅가드", "소환의 결계", "검은 구멍", "적월의 스카스", "카브락", "에이렐", "화이트 서큐버스", "허상의 정박지", "광기의 동굴", "흩어진 물길", "필드보스"],
+            ["요일던전", "길드의뢰", "뱅가드", "소환의 결계", "검은 구멍", "적월의 스카스", "카브락", "에이렐", "화이트 서큐버스", "허상의 정박지", "광기의 동굴", "흩어진 물길", "필드보스"],
             HomeworkBoardLayout.Cells.Select(c => c.Label));
         // 좁게·보통 머리의 두 글자 약칭
-        Assert.Equal(["은동", "심층", "요일", "길드", "뱅가", "결계", "구멍", "스카", "카브", "에이", "화이", "허상", "광기", "물길", "보스"], HomeworkBoardLayout.Cells.Select(c => c.Short));
+        Assert.Equal(["요일", "길드", "뱅가", "결계", "구멍", "스카", "카브", "에이", "화이", "허상", "광기", "물길", "보스"], HomeworkBoardLayout.Cells.Select(c => c.Short));
         Assert.All(HomeworkBoardLayout.Cells, c => Assert.Equal(2, c.Short.Length));
         // 필드 보스 여섯: 웹앱 BOSSES와 같은 id·순서
         Assert.Equal(
@@ -113,15 +113,15 @@ public class BoardModelTests
         var locked = new HomeworkAutoStatus("abyss_madness_cave", "광기의 동굴", "weekly", "unknown", null, null, "", null, "85레벨에 사용할 수 있습니다.");
         var row = new CharacterRowViewModel("a");
         row.Apply(Char("a", hw: [locked, St("weekly_barrier_1_7", "todo", remaining: 4)]), Now);
-        Assert.Equal(12, row.Total);                                    // 열세 칸 − 입장 불가 하나, 단계 카운터 둘은 처음부터 빠진다
+        Assert.Equal(10, row.Total);                                    // 열한 칸 − 입장 불가 하나, 단계 카운터 둘은 처음부터 빠진다
         Assert.Equal(0, row.DoneCount);
     }
 
     [Fact]
-    public void CellsOf_AlwaysFifteenCells_MissingStatusIsUnknown()
+    public void CellsOf_AlwaysThirteenCells_MissingStatusIsUnknown()
     {
         var cells = HomeworkBoardLayout.CellsOf(Char("a"));
-        Assert.Equal(15, cells.Count);   // 합계에 들어가는 열세 칸 + 단계 카운터 둘
+        Assert.Equal(13, cells.Count);   // 합계에 들어가는 열한 칸 + 단계 카운터 둘
         Assert.All(cells, c => Assert.Equal(CellState.Unknown, c.State));
         Assert.All(cells, c => Assert.Null(c.Left));
     }

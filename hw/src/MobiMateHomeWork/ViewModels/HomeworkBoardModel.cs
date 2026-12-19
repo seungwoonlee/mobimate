@@ -41,8 +41,6 @@ public static class HomeworkBoardLayout
     [
         new("일일·주간",
         [
-            new("daily_silver_coin", "은동전", "은동", "은동전", "", LeftUnit: "개"),   // 성장 가이드: 은동전 10개 미만이면 완료, 미완료면 더 쓸 개수
-            new("daily_deep_dungeon", "심층 던전", "심층", "심층", "던전", LeftUnit: "개"),   // 성장 가이드: 마족 공물을 다 쓰면 완료
             new("daily_day_dungeon", "요일던전", "요일", "요일", "던전"),
             new("weekly_guild_regular", "길드의뢰", "길드", "길드", "의뢰"),
             new("weekly_vanguard_breach", "뱅가드", "뱅가", "뱅가드", "", EntryCombat: 30_000),

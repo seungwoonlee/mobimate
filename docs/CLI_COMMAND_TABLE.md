@@ -1,6 +1,6 @@
 # 게임 CLI 명령 표 (MabinogiMobile_CLI)
 
-> 자동 생성: `web/tools/CliResearch/make_doc.py` — 마지막 생성 2026-12-17 09:57 (게임에서 새로 읽음). CLI 실행 파일 2026-12-17 09:42.
+> 자동 생성: `web/tools/CliResearch/make_doc.py` — 마지막 생성 2026-12-19 20:39 (게임에서 새로 읽음). CLI 실행 파일 2026-12-19 01:06.
 > 손으로 쓰는 실측 메모는 `notes.json`에 더하고 다시 생성한다. 게임하는 동안 `record.py`(녹화기)를 켜 두면 값이 바뀐 필드가 `records/`에 쌓인다.
 
 ## 개요
@@ -79,17 +79,17 @@
 
 | 필드 | 타입 | 녹화 중 바뀐 횟수 |
 |---|---|---|
-| `ChannelDisplayName` | string |  |
-| `GameSpaceDisplayName` | string |  |
-| `WorldPosition.X` | number |  |
-| `WorldPosition.Y` | number |  |
-| `Weather` | string |  |
-| `ErinnNow` | string |  |
-| `Housing.IsInHousing` | bool |  |
-| `Housing.IsOwnedHousing` | bool |  |
-| `Housing.CanEnterHousing` | bool |  |
-| `Housing.CannotEnterHousingReason` | string |  |
-| `Housing.CanExitHousing` | bool |  |
+| `ChannelDisplayName` | string | 212 |
+| `GameSpaceDisplayName` | string | 211 |
+| `WorldPosition.X` | number | 880 |
+| `WorldPosition.Y` | number | 883 |
+| `Weather` | string | 158 |
+| `ErinnNow` | string | 3069 |
+| `Housing.IsInHousing` | bool | 381 |
+| `Housing.IsOwnedHousing` | bool | 107 |
+| `Housing.CanEnterHousing` | bool | 380 |
+| `Housing.CannotEnterHousingReason` | string | 108 |
+| `Housing.CanExitHousing` | bool | 107 |
 
 ### `write_chat`
 
@@ -111,44 +111,44 @@
 
 | 필드 | 타입 | 녹화 중 바뀐 횟수 |
 |---|---|---|
-| `IsAutoPlaying` | bool |  |
-| `CanStartAutoPlay` | bool |  |
-| `AutoPlayTarget` | string |  |
-| `AutoPlayTargetDisplayName` | string |  |
-| `IsAutoTraveling` | bool |  |
-| `AutoTravelRemainingPositionCount` | int |  |
-| `IsDead` | bool |  |
-| `IsInCombat` | bool |  |
-| `IsDialoguePlaying` | bool |  |
-| `IsDialogueNextAvailable` | bool |  |
-| `IsWaitingForSelection` | bool |  |
-| `Dungeon.State` | string |  |
-| `Dungeon.IsBossBattleInProgress` | bool |  |
-| `Battlefield.IsInBattleField` | bool |  |
-| `IsAbyssResultSequencePlaying` | bool |  |
-| `Tutorial.IsPlaying` | bool |  |
-| `Scenario.IsInScenario` | bool |  |
-| `Scenario.IsSequencePlaying` | bool |  |
-| `Performance.IsPlaying` | bool |  |
-| `Performance.InstrumentName` | string |  |
-| `Performance.MusicTitle` | string |  |
-| `Performance.IsCopyingAllowed` | bool |  |
-| `Performance.IsLoop` | bool |  |
-| `Performance.StartAt` | string |  |
-| `Performance.TotalDurationSeconds` | number |  |
-| `Performance.ElapsedSeconds` | number |  |
-| `Performance.RemainingSeconds` | number |  |
-| `Performance.ChannelCount` | int |  |
-| `Interaction.HasTarget` | bool |  |
-| `Interaction.IsTargetAttackable` | bool |  |
-| `Interaction.AvailableInteractionType` | string |  |
-| `Interaction.LastRunningInteractionType` | string |  |
-| `Interaction.TargetKind` | string |  |
-| `Mode.MainButtonState` | string |  |
-| `Mode.MountPartState` | string |  |
-| `Mode.SitState` | string |  |
-| `Mode.IsPlayingMiniGame` | bool |  |
-| `Mode.IsHousingEditMode` | bool |  |
+| `IsAutoPlaying` | bool | 625 |
+| `CanStartAutoPlay` | bool | 113 |
+| `AutoPlayTarget` | string | 360 |
+| `AutoPlayTargetDisplayName` | string | 344 |
+| `IsAutoTraveling` | bool | 996 |
+| `AutoTravelRemainingPositionCount` | int | 1696 |
+| `IsDead` | bool | 111 |
+| `IsInCombat` | bool | 475 |
+| `IsDialoguePlaying` | bool | 326 |
+| `IsDialogueNextAvailable` | bool | 283 |
+| `IsWaitingForSelection` | bool | 206 |
+| `Dungeon.State` | string | 228 |
+| `Dungeon.IsBossBattleInProgress` | bool | 174 |
+| `Battlefield.IsInBattleField` | bool | 127 |
+| `IsAbyssResultSequencePlaying` | bool | 111 |
+| `Tutorial.IsPlaying` | bool | 111 |
+| `Scenario.IsInScenario` | bool | 201 |
+| `Scenario.IsSequencePlaying` | bool | 259 |
+| `Performance.IsPlaying` | bool | 111 |
+| `Performance.InstrumentName` | string | 115 |
+| `Performance.MusicTitle` | string | 111 |
+| `Performance.IsCopyingAllowed` | bool | 111 |
+| `Performance.IsLoop` | bool | 111 |
+| `Performance.StartAt` | string | 111 |
+| `Performance.TotalDurationSeconds` | number | 111 |
+| `Performance.ElapsedSeconds` | number | 111 |
+| `Performance.RemainingSeconds` | number | 111 |
+| `Performance.ChannelCount` | int | 111 |
+| `Interaction.HasTarget` | bool | 938 |
+| `Interaction.IsTargetAttackable` | bool | 542 |
+| `Interaction.AvailableInteractionType` | string | 512 |
+| `Interaction.LastRunningInteractionType` | string | 269 |
+| `Interaction.TargetKind` | string | 946 |
+| `Mode.MainButtonState` | string | 1430 |
+| `Mode.MountPartState` | string | 521 |
+| `Mode.SitState` | string | 111 |
+| `Mode.IsPlayingMiniGame` | bool | 111 |
+| `Mode.IsHousingEditMode` | bool | 111 |
 
 ### `get_my_info`
 
@@ -159,63 +159,63 @@
 
 | 필드 | 타입 | 녹화 중 바뀐 횟수 |
 |---|---|---|
-| `Title` | string |  |
-| `RealmName` | string |  |
-| `Level` | int |  |
-| `EnabledCombatJobDisplayName` | string |  |
-| `CombatScore.DisplayName` | string |  |
-| `CombatScore.Value` | int |  |
-| `LivingScore.DisplayName` | string |  |
-| `LivingScore.Value` | int |  |
-| `AttractivenessScore.DisplayName` | string |  |
-| `AttractivenessScore.Value` | int |  |
-| `DecorScore.DisplayName` | string |  |
-| `DecorScore.Value` | int |  |
-| `HealthMax.DisplayName` | string |  |
-| `HealthMax.Value` | int |  |
-| `AttackPower.DisplayName` | string |  |
-| `AttackPower.Value` | int |  |
-| `DefencePower.DisplayName` | string |  |
-| `DefencePower.Value` | int |  |
-| `ArcaneResistance.DisplayName` | string |  |
-| `ArcaneResistance.Value` | int |  |
-| `STR.DisplayName` | string |  |
-| `STR.Value` | int |  |
-| `DEX.DisplayName` | string |  |
-| `DEX.Value` | int |  |
-| `INT.DisplayName` | string |  |
-| `INT.Value` | int |  |
-| `LUCK.DisplayName` | string |  |
-| `LUCK.Value` | int |  |
-| `WILL.DisplayName` | string |  |
-| `WILL.Value` | int |  |
-| `PaladinStats.PaladinAttackPower.DisplayName` | string |  |
-| `PaladinStats.PaladinAttackPower.Value` | int |  |
-| `PaladinStats.PaladinDefencePower.DisplayName` | string |  |
-| `PaladinStats.PaladinDefencePower.Value` | int |  |
-| `PaladinStats.JusticePower.DisplayName` | string |  |
-| `PaladinStats.JusticePower.Value` | int |  |
-| `PaladinStats.JudgementPower.DisplayName` | string |  |
-| `PaladinStats.JudgementPower.Value` | int |  |
-| `PaladinStats.OrderPower.DisplayName` | string |  |
-| `PaladinStats.OrderPower.Value` | int |  |
-| `PaladinStats.BlessingPower.DisplayName` | string |  |
-| `PaladinStats.BlessingPower.Value` | int |  |
-| `Vitals.HealthCurrent` | int |  |
-| `Vitals.HealthMax` | int |  |
-| `Vitals.ShieldAmount` | int |  |
-| `Vitals.ShieldMax` | int |  |
-| `Vitals.SatietyValue` | int |  |
-| `Vitals.SatietyMax` | int |  |
-| `Vitals.SatietyRatio` | number |  |
-| `Vitals.InventoryWeightCurrent` | number |  |
-| `Vitals.InventoryWeightMax` | number |  |
-| `Vitals.ActiveBuffCount` | int |  |
+| `Title` | string | 181 |
+| `RealmName` | string | 61 |
+| `Level` | int | 61 |
+| `EnabledCombatJobDisplayName` | string | 62 |
+| `CombatScore.DisplayName` | string | 61 |
+| `CombatScore.Value` | int | 206 |
+| `LivingScore.DisplayName` | string | 61 |
+| `LivingScore.Value` | int | 75 |
+| `AttractivenessScore.DisplayName` | string | 61 |
+| `AttractivenessScore.Value` | int | 182 |
+| `DecorScore.DisplayName` | string | 61 |
+| `DecorScore.Value` | int | 63 |
+| `HealthMax.DisplayName` | string | 61 |
+| `HealthMax.Value` | int | 431 |
+| `AttackPower.DisplayName` | string | 61 |
+| `AttackPower.Value` | int | 447 |
+| `DefencePower.DisplayName` | string | 61 |
+| `DefencePower.Value` | int | 207 |
+| `ArcaneResistance.DisplayName` | string | 61 |
+| `ArcaneResistance.Value` | int | 71 |
+| `STR.DisplayName` | string | 61 |
+| `STR.Value` | int | 205 |
+| `DEX.DisplayName` | string | 61 |
+| `DEX.Value` | int | 204 |
+| `INT.DisplayName` | string | 61 |
+| `INT.Value` | int | 206 |
+| `LUCK.DisplayName` | string | 61 |
+| `LUCK.Value` | int | 228 |
+| `WILL.DisplayName` | string | 61 |
+| `WILL.Value` | int | 198 |
+| `PaladinStats.PaladinAttackPower.DisplayName` | string | 61 |
+| `PaladinStats.PaladinAttackPower.Value` | int | 62 |
+| `PaladinStats.PaladinDefencePower.DisplayName` | string | 61 |
+| `PaladinStats.PaladinDefencePower.Value` | int | 62 |
+| `PaladinStats.JusticePower.DisplayName` | string | 61 |
+| `PaladinStats.JusticePower.Value` | int | 62 |
+| `PaladinStats.JudgementPower.DisplayName` | string | 61 |
+| `PaladinStats.JudgementPower.Value` | int | 62 |
+| `PaladinStats.OrderPower.DisplayName` | string | 61 |
+| `PaladinStats.OrderPower.Value` | int | 62 |
+| `PaladinStats.BlessingPower.DisplayName` | string | 61 |
+| `PaladinStats.BlessingPower.Value` | int | 62 |
+| `Vitals.HealthCurrent` | int | 462 |
+| `Vitals.HealthMax` | int | 431 |
+| `Vitals.ShieldAmount` | int | 174 |
+| `Vitals.ShieldMax` | int | 172 |
+| `Vitals.SatietyValue` | int | 1313 |
+| `Vitals.SatietyMax` | int | 61 |
+| `Vitals.SatietyRatio` | number | 1313 |
+| `Vitals.InventoryWeightCurrent` | number | 461 |
+| `Vitals.InventoryWeightMax` | number | 189 |
+| `Vitals.ActiveBuffCount` | int | 614 |
 | `LivingSkills[]` | array |  |
-| `LivingSkills[].DisplayName` | string |  |
-| `LivingSkills[].Level` | int |  |
-| `LivingSkills[].Exp` | int |  |
-| `LivingSkills[].MaxExp` | int |  |
+| `LivingSkills[].DisplayName` | string | 1220 |
+| `LivingSkills[].Level` | int | 1220 |
+| `LivingSkills[].Exp` | int | 1126 |
+| `LivingSkills[].MaxExp` | int | 1111 |
 
 ### `get_quests`
 
@@ -233,7 +233,15 @@
 
 | 필드 | 타입 | 녹화 중 바뀐 횟수 |
 |---|---|---|
-| `[]` | array |  |
+| `[]` | array | 1245 |
+| `[].QuestTitle` | string | 6322 |
+| `[].Source` | string | 6326 |
+| `[].SourceDisplayName` | string | 5893 |
+| `[].Objectives[]` | array | 6 |
+| `[].Objectives[].Description` | string | 7468 |
+| `[].Objectives[].IsCompleted` | bool | 7486 |
+| `[].Objectives[].Count` | int | 7471 |
+| `[].Objectives[].Goal` | int | 7468 |
 
 ### `get_currencies`
 
@@ -244,12 +252,13 @@
 - 실측: 뱅가드 브리치 1회(2026-10-22): 골드 +100,000, 마물 퇴치 증표 +10, 정령의 날개 +300.
 - 실측: 뱅가드 브리치 2·3회(2026-10-22): 2회째 골드 +100,000, 3회째 +120,000(정령의 날개 +300·증표 +10은 같다). 던전 안 몹 골드는 +99 수준.
 - 실측: **어비스 클리어 보상 4건**(2026-10-23, 결과 연출이 시작되는 순간 한꺼번에): 허상의 정박지 골드 +140,250·증표 +300·심해의 화석 +20·하트 +1(난이도 미확인) / 광기의 동굴 매우 어려움 +100,200·증표 +300·화석 없음·하트 +1 / 광기의 동굴 매우 어려움 2 +140,250·+300·화석 +20·+1 / 흩어진 물길 매우 어려움 2 +40,250·+300·화석 +20·+1. 해석: 매우 어려움 2의 기본 골드는 +40,250이고 앞의 세 판에 +100,000이 더 붙었다(140,250=40,250+100,000, 100,200=100,000+200). 네 번째 판에는 그 +100,000이 없었다 → 하루 3회 보너스일 가능성(추측, 2026-10-04에 3곳 모두 +100,200이었던 것과 맞음). **골드 총액으로 난이도를 구분하면 안 된다.** 난이도 신호 후보는 심해의 화석 +20(매우 어려움 2에만 붙음). 증표 +300·하트 +1은 난이도와 무관하다. 앱의 어비스 완료 판정(지역 안 증표 +200 이상)은 어느 난이도에서도 맞다.
+- 실측: 2026-12-17 시즌3: 새 재화 `자동 나침반 배터리`(상시 재화로 보임)·`겨울 냥 발바닥 스탬프`(이벤트)가 목록에 생김. 2026-12-19부터 앱 캐릭터 재화 표에 배터리를 갱신권 다음 열로 보인다.
 
 | 필드 | 타입 | 녹화 중 바뀐 횟수 |
 |---|---|---|
 | `[]` | array |  |
-| `[].DisplayName` | string |  |
-| `[].Amount` | int |  |
+| `[].DisplayName` | string | 3219 |
+| `[].Amount` | int | 4023 |
 
 ### `get_near_npcs`
 
@@ -259,11 +268,7 @@
 
 | 필드 | 타입 | 녹화 중 바뀐 횟수 |
 |---|---|---|
-| `[]` | array |  |
-| `[].Name` | string |  |
-| `[].Title` | string |  |
-| `[].DisplayName` | string |  |
-| `[].Distance` | number |  |
+| `[]` | array | 87 |
 
 ### `get_near_pcs`
 
@@ -275,7 +280,35 @@
 
 | 필드 | 타입 | 녹화 중 바뀐 횟수 |
 |---|---|---|
-| `[]` | array |  |
+| `[]` | array | 343 |
+| `[].RealmName` | string | 7731 |
+| `[].Title` | string | 7726 |
+| `[].Distance` | number | 11026 |
+| `[].ClothesCount` | int | 8232 |
+| `[].CrowdAppearanceColorCount` | int | 7726 |
+| `[].IsRobeWeared` | bool | 7987 |
+| `[].IsHoodOn` | bool | 8062 |
+| `[].IsWeaponHidden` | bool | 7972 |
+| `[].Performance.IsPlaying` | bool | 7740 |
+| `[].Performance.MusicTitle` | string | 7740 |
+| `[].Performance.IsCopyingAllowed` | bool | 7740 |
+| `[].Performance.IsLoop` | bool | 7734 |
+| `[].Performance.StartAt` | string | 7740 |
+| `[].Performance.TotalDurationSeconds` | number | 7740 |
+| `[].Performance.ElapsedSeconds` | number | 7795 |
+| `[].Performance.RemainingSeconds` | number | 7795 |
+| `[].Performance.ChannelCount` | int | 7740 |
+| `[].Level` | int | 7748 |
+| `[].EnabledCombatJobDisplayName` | string | 8313 |
+| `[].CombatScore` | int | 8515 |
+| `[].LivingScore` | int | 8393 |
+| `[].AttractivenessScore` | int | 8406 |
+| `[].IsFriend` | bool | 7727 |
+| `[].IsInParty` | bool | 7755 |
+| `[].HasGuild` | bool | 7844 |
+| `[].IsSameGuild` | bool | 7739 |
+| `[].IsCoOwner` | bool | 7726 |
+| `[].IsInCombat` | bool | 8040 |
 
 ### `get_inventory`
 
@@ -286,10 +319,10 @@
 
 | 필드 | 타입 | 녹화 중 바뀐 횟수 |
 |---|---|---|
-| `CurrentInventoryWeight` | number |  |
-| `CurrentInventoryWeightAsDecimal` | int |  |
-| `MaxInventoryWeight` | number |  |
-| `MaxInventoryWeightAsDecimal` | int |  |
+| `CurrentInventoryWeight` | number | 465 |
+| `CurrentInventoryWeightAsDecimal` | int | 406 |
+| `MaxInventoryWeight` | number | 193 |
+| `MaxInventoryWeightAsDecimal` | int | 193 |
 
 ### `get_music_scores`
 
@@ -300,10 +333,10 @@
 | 필드 | 타입 | 녹화 중 바뀐 횟수 |
 |---|---|---|
 | `[]` | array |  |
-| `[].Location` | string |  |
-| `[].DisplayTitle` | string |  |
-| `[].IsCopyingAllowed` | bool |  |
-| `[].IsLocked` | bool |  |
+| `[].Location` | string | 74 |
+| `[].DisplayTitle` | string | 74 |
+| `[].IsCopyingAllowed` | bool | 74 |
+| `[].IsLocked` | bool | 74 |
 
 ### `play_music_score`
 
@@ -321,9 +354,9 @@
 | 필드 | 타입 | 녹화 중 바뀐 횟수 |
 |---|---|---|
 | `[]` | array |  |
-| `[].Name` | string |  |
-| `[].Durability` | int |  |
-| `[].IsEquipped` | bool |  |
+| `[].Name` | string | 195 |
+| `[].Durability` | int | 195 |
+| `[].IsEquipped` | bool | 206 |
 
 ### `change_instrument`
 
@@ -344,12 +377,12 @@
 | 필드 | 타입 | 녹화 중 바뀐 횟수 |
 |---|---|---|
 | `[]` | array |  |
-| `[].Location` | string |  |
-| `[].DisplayName` | string |  |
-| `[].Category` | string |  |
-| `[].CategoryDisplayName` | string |  |
-| `[].Count` | int |  |
-| `[].IsLocked` | bool |  |
+| `[].Location` | string | 12392 |
+| `[].DisplayName` | string | 12392 |
+| `[].Category` | string | 12392 |
+| `[].CategoryDisplayName` | string | 12392 |
+| `[].Count` | int | 15428 |
+| `[].IsLocked` | bool | 12401 |
 
 ### `get_social_actions`
 
@@ -360,11 +393,11 @@
 | 필드 | 타입 | 녹화 중 바뀐 횟수 |
 |---|---|---|
 | `Behaviours[]` | array |  |
-| `Behaviours[].DisplayName` | string |  |
-| `Behaviours[].ChatCommands[]` | string |  |
+| `Behaviours[].DisplayName` | string | 1621 |
+| `Behaviours[].ChatCommands[]` | string | 1875 |
 | `Facials[]` | array |  |
-| `Facials[].DisplayName` | string |  |
-| `Facials[].EmojiText` | string |  |
+| `Facials[].DisplayName` | string | 350 |
+| `Facials[].EmojiText` | string | 350 |
 
 ### `stop_action`
 
@@ -388,13 +421,13 @@
 | 필드 | 타입 | 녹화 중 바뀐 횟수 |
 |---|---|---|
 | `[]` | array |  |
-| `[].Title` | string |  |
-| `[].Description` | string |  |
-| `[].CurrentCount` | int |  |
-| `[].GoalCount` | int |  |
-| `[].IsCompleted` | bool |  |
-| `[].IsRewardReceived` | bool |  |
-| `[].HasShortcut` | bool |  |
+| `[].Title` | string | 649 |
+| `[].Description` | string | 649 |
+| `[].CurrentCount` | int | 857 |
+| `[].GoalCount` | int | 649 |
+| `[].IsCompleted` | bool | 730 |
+| `[].IsRewardReceived` | bool | 785 |
+| `[].HasShortcut` | bool | 649 |
 
 ### `get_weekly_missions`
 
@@ -410,13 +443,13 @@
 | 필드 | 타입 | 녹화 중 바뀐 횟수 |
 |---|---|---|
 | `[]` | array |  |
-| `[].Title` | string |  |
-| `[].Description` | string |  |
-| `[].CurrentCount` | int |  |
-| `[].GoalCount` | int |  |
-| `[].IsCompleted` | bool |  |
-| `[].IsRewardReceived` | bool |  |
-| `[].HasShortcut` | bool |  |
+| `[].Title` | string | 854 |
+| `[].Description` | string | 854 |
+| `[].CurrentCount` | int | 859 |
+| `[].GoalCount` | int | 854 |
+| `[].IsCompleted` | bool | 856 |
+| `[].IsRewardReceived` | bool | 859 |
+| `[].HasShortcut` | bool | 854 |
 
 ### `get_growth_guide`
 
@@ -425,17 +458,19 @@
 - 명세 메모: 게임 안 콘텐츠 가이드가 열린 뒤에만 동작한다. 그 전에는 guide_locked로 거절되고 unlockHint가 게임 안 해금 조건이다. DayType은 Daily 또는 Weekly. 잠긴 콘텐츠는 IsUnlocked false와 UnlockHint(게임 가이드의 잠긴 버튼 문구와 같음)로 나오고 IsCompleted·RemainingCount·MaxCount·OwnedAmount는 빠진다. 숫자는 게임 안 콘텐츠 가이드 판에 보이는 것과 같다. 던전과 사냥터, 심층 던전은 OwnedAmount(보유한 은동전·심층 공물)가 있고, 은동전 10개 미만 또는 심층 공물 1개 미만이면 완료다. 나머지 콘텐츠는 RemainingCount(그 기간에 남은 입장·보상 횟수)가 있고, 기간 최대치가 정해져 있으면 MaxCount도 있다. 요일 던전은 요일 아르바이트 진행 중이면 1/1, 아니면 0/1. 검은 구멍(차원의 구멍)은 RemainingCount가 지금 입장 가능한 횟수, MaxCount가 일일+주간 입장 한도다. 게임 가이드가 지금 숨기는 콘텐츠(예: 닫힌 레이드·어비스 시즌, 내 레벨에 추천 뱅가드 브리치 없음)는 나오지 않는다. 관련: get_daily_missions, get_weekly_missions
 - 실측: 2026-12-17 시즌3: 9개 항목 — 던전과 사냥터(OwnedAmount 129)·심층 던전(OwnedAmount 9)·요일 던전 1/1(Daily), 소환의 결계 7/7·검은 구멍 8/8·필드 보스 0/1 완료·레이드 2/4·어비스 3/3·뱅가드 브리치 완료(MaxCount 없음)(Weekly). 숫자는 RemainingCount/MaxCount.
 - 실측: 앱은 RemainingCount를 숙제 판정에 쓰고, MaxCount·OwnedAmount는 아직 쓰지 않는다(2026-12-17).
+- 실측: 2026-12-19 실측: 심층 던전의 OwnedAmount(심층 공물)는 같은 순간 `get_currencies`의 `마족 공물` 값과 같다. 던전과 사냥터의 OwnedAmount는 `은동전`과 같다.
+- 실측: 앱 사용(2026-12-19): 레이드·어비스·필드 보스의 MaxCount − RemainingCount를 '이번 주 게임 합계'로 저장해, 다른 PC·모바일에서 한 판을 '?'로 보인다. 은동전·심층 던전 숙제는 같은 날 화면에서 껐다(판정 기능은 남아 있음).
 
 | 필드 | 타입 | 녹화 중 바뀐 횟수 |
 |---|---|---|
 | `Contents[]` | array |  |
-| `Contents[].Target` | string |  |
-| `Contents[].DayType` | string |  |
-| `Contents[].IsUnlocked` | bool |  |
-| `Contents[].IsCompleted` | bool |  |
-| `Contents[].OwnedAmount` | int |  |
-| `Contents[].RemainingCount` | int |  |
-| `Contents[].MaxCount` | int |  |
+| `Contents[].Target` | string | 549 |
+| `Contents[].DayType` | string | 549 |
+| `Contents[].IsUnlocked` | bool | 549 |
+| `Contents[].IsCompleted` | bool | 581 |
+| `Contents[].OwnedAmount` | int | 186 |
+| `Contents[].RemainingCount` | int | 455 |
+| `Contents[].MaxCount` | int | 366 |
 
 ### `get_gatherable_items`
 
@@ -447,8 +482,8 @@
 | 필드 | 타입 | 녹화 중 바뀐 횟수 |
 |---|---|---|
 | `items[]` | array |  |
-| `items[].DisplayName` | string |  |
-| `items[].ToolOk` | bool |  |
+| `items[].DisplayName` | string | 2455 |
+| `items[].ToolOk` | bool | 2525 |
 
 ### `execute_gathering`
 
@@ -468,14 +503,14 @@
 | 필드 | 타입 | 녹화 중 바뀐 횟수 |
 |---|---|---|
 | `items[]` | array |  |
-| `items[].DisplayName` | string |  |
-| `items[].Alterable` | bool |  |
-| `items[].ProducedPerWork` | int |  |
-| `items[].Reason` | string |  |
+| `items[].DisplayName` | string | 1372 |
+| `items[].Alterable` | bool | 1517 |
+| `items[].ProducedPerWork` | int | 1372 |
+| `items[].Reason` | string | 1431 |
 | `items[].MissingIngredients[]` | array |  |
-| `items[].MissingIngredients[].DisplayName` | string |  |
-| `items[].MissingIngredients[].Required` | int |  |
-| `items[].MissingIngredients[].Owned` | int |  |
+| `items[].MissingIngredients[].DisplayName` | string | 1918 |
+| `items[].MissingIngredients[].Required` | int | 1925 |
+| `items[].MissingIngredients[].Owned` | int | 2185 |
 
 ### `get_altering_works`
 
@@ -486,13 +521,13 @@
 
 | 필드 | 타입 | 녹화 중 바뀐 횟수 |
 |---|---|---|
-| `completedCount` | int |  |
+| `completedCount` | int | 41 |
 | `works[]` | array |  |
-| `works[].DisplayName` | string |  |
-| `works[].FacilityName` | string |  |
-| `works[].State` | string |  |
-| `works[].IsCompleted` | bool |  |
-| `works[].RemainingSeconds` | int |  |
+| `works[].DisplayName` | string | 169 |
+| `works[].FacilityName` | string | 169 |
+| `works[].State` | string | 199 |
+| `works[].IsCompleted` | bool | 186 |
+| `works[].RemainingSeconds` | int | 504 |
 
 ### `execute_altering`
 
@@ -518,19 +553,19 @@
 
 | 필드 | 타입 | 녹화 중 바뀐 횟수 |
 |---|---|---|
-| `craftingUnlocked` | bool |  |
+| `craftingUnlocked` | bool | 14 |
 | `items[]` | array |  |
-| `items[].DisplayName` | string |  |
-| `items[].Craftable` | bool |  |
-| `items[].ProducedPerCraft` | int |  |
-| `items[].SuccessRate` | number |  |
-| `items[].CriticalSuccessRate` | number |  |
-| `items[].Ingredients[]` | array |  |
-| `items[].Ingredients[].DisplayName` | string |  |
-| `items[].Ingredients[].Required` | int |  |
-| `items[].Ingredients[].Owned` | int |  |
-| `items[].Reason` | string |  |
-| `items[].Variant` | int |  |
+| `items[].DisplayName` | string | 26850 |
+| `items[].Craftable` | bool | 30767 |
+| `items[].ProducedPerCraft` | int | 26850 |
+| `items[].Reason` | string | 26648 |
+| `items[].SuccessRate` | number | 26850 |
+| `items[].CriticalSuccessRate` | number | 26850 |
+| `items[].Ingredients[]` | array | 8 |
+| `items[].Ingredients[].DisplayName` | string | 107094 |
+| `items[].Ingredients[].Required` | int | 107094 |
+| `items[].Ingredients[].Owned` | int | 166806 |
+| `items[].Variant` | int | 3238 |
 
 ### `execute_crafting`
 
@@ -567,7 +602,7 @@
 
 게임의 IL2CPP 문자열 표(`MabinogiMobile_Data/il2cpp_data/Metadata/global-metadata.dat`)에서 뽑은 이름이다. 공개 목록(capabilities)에는 없다. 조회형만 실제로 불러 확인한다.
 
-| 명령 | 상태 (확인 2026-12-17T09:57) |
+| 명령 | 상태 (확인 2026-12-19T20:39) |
 |---|---|
 | `game_list_destinations` | 닫힘(unknown_command) |
 | `get_camera_state` | 닫힘(unknown_command) |
@@ -733,3 +768,4 @@
 - 2026-10-23: 어비스 4판 연속 녹화(허상·광기 2판·물길) — 연출 플래그·퀘스트 사라짐·보상이 같은 순간. 골드 +100,000 보너스가 앞 세 판에만 붙은 것을 보고, 먼저 적었던 '골드로 난이도 구분'을 정정함.
 - 2026-11-05: 공개 명령 28 → 31개. `get_growth_guide`(콘텐츠 가이드)가 열리고 `get_market_prices`·`get_market_price_detail`(거래소 시세)이 새로 생김. `get_craftable_items`에 CriticalSuccessRate·Ingredients·SuccessRate·Variant, `get_my_info`에 Exp·LivingSkills·MaxExp가 생기고 `get_activity`의 IsReviving이 빠짐(앱 변경 감시 기록).
 - 2026-12-17: 시즌3 대규모 업데이트(CLI 실행 파일 09:42 갱신). 공개 명령은 31개 그대로, 설명·메모도 그대로. `get_growth_guide` 출력에 MaxCount·OwnedAmount가 생김 — 소환의 결계·검은 구멍 주간 총횟수, 던전과 사냥터·심층 던전의 은동전·심층 공물 보유량을 CLI로 읽을 수 있게 됨. 게임 코드의 명령 클래스는 86 → 118개: 공개 대상 후보로 `get_guild_info`·`get_housing_layout`·`create_guild`·`exit_to_title`, 나머지는 개발·테스트용(가상 게임패드·프로파일링·비헤이비어 트리·월드/지형 데이터 덮어쓰기·SNL/QDBL 다시 읽기·`click_ui` 등). `play_growth_guide` 클래스는 사라짐. 조회형 숨은 명령 21개를 불러 보니 모두 unknown_command(길드·랭킹 정보는 여전히 없음).
+- 2026-12-19: CLI 실행 파일이 다시 배포됐지만 기능 변화는 없음 — 공개 명령 31개, 출력 필드, 숨은 명령(모두 unknown_command) 그대로(재조사).

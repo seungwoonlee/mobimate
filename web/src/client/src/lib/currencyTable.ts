@@ -12,7 +12,7 @@ const SHARED = ['M캐시', 'M캐쉬', '데카', '길드 토큰', '캐시샵 포�
 export const isSharedCurrency = (name: string): boolean => SHARED.includes(name.trim()) || name.trim().startsWith('패키지 포인트');
 
 /** 캐릭터 표의 열 순서(앞이 먼저). 여기 없는 재화는 뒤에 이름 순으로 붙는다. */
-export const CHAR_COLUMN_ORDER = ['골드', '정령의 날개', '냥 토큰', '은동전', '마족 공물', '하트 토큰', '마물 퇴치 증표', '갱신권', '심해의 화석', '심연의 마석'];
+export const CHAR_COLUMN_ORDER = ['골드', '정령의 날개', '냥 토큰', '은동전', '마족 공물', '하트 토큰', '마물 퇴치 증표', '갱신권', '자동 나침반 배터리', '심해의 화석', '심연의 마석'];
 
 export interface WalletRow {
   key: string; name: string; job: string; level: number; isCurrent: boolean;

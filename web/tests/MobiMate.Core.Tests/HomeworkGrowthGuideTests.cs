@@ -7,7 +7,9 @@ namespace MobiMate.Tests;
 public class HomeworkGrowthGuideTests : IDisposable
 {
     private readonly string _dir = Path.Combine(Path.GetTempPath(), "mm-hwgrowth-" + Guid.NewGuid().ToString("N"));
-    private readonly HomeworkCatalog _catalog = HomeworkCatalog.LoadEmbedded();
+    // 은동전·심층 던전은 화면에서 잠시 껐다(active:false, 2026-12-19). 판정 기능은 그대로 두었으니 여기서만 다시 켜서 검증한다.
+    private readonly HomeworkCatalog _catalog = HomeworkCatalog.Parse(new StreamReader(typeof(HomeworkCatalog).Assembly.GetManifestResourceStream("MobiMate.Homework.homework_catalog.json")!).ReadToEnd()
+        .Replace("\"cardLabel\": \"은동전\", \"active\": false", "\"cardLabel\": \"은동전\"").Replace("\"cardLabel\": \"심층 던전\", \"active\": false", "\"cardLabel\": \"심층 던전\""));
     private DateTimeOffset _now = new DateTimeOffset(2026, 11, 12, 20, 0, 0, TimeSpan.FromHours(9)).ToUniversalTime();   // 목요일 저녁
     private const string Main = "아이라_화염술사";
 
