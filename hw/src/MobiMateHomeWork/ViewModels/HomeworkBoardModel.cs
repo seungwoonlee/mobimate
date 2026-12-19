@@ -203,11 +203,12 @@ public static class HomeworkBoardLayout
             {
                 CellState.Done => $"{d.Def.Label} · 완료 — {(string.IsNullOrWhiteSpace(d.Evidence) ? "수동" : d.Evidence)}",
                 CellState.Todo => $"{d.Def.Label} · {StatusText(d)}{(string.IsNullOrWhiteSpace(d.Evidence) ? "" : " — " + d.Evidence)}",
+                _ when d.GuessLabel != null => $"{d.Def.Label} · 다른 곳에서 했을 수도 있어요 — 눌러서 확인",
                 _ => $"{d.Def.Label} · 아직 확인 전 — 미완료로 봅니다",
             });
         }
         if (!string.IsNullOrWhiteSpace(d.GroupNote)) lines.Add(d.GroupNote);
-        if (d.Suggestion is { } s) lines.Add("완료 제안: " + SuggestionText(s));
+        if (d.Suggestion is { Code: not "groupTotal" } s) lines.Add("완료 제안: " + SuggestionText(s));
         if (d.InProgress) lines.Add("진행 중 — 지금 이 숙제의 지역에 있습니다");
         lines.Add(d.Def.IsBoss && d.State != CellState.Done ? "누르면 넘긴 보스를 고릅니다"
             : d.State == CellState.Done ? "누르면 미완료로 바꿉니다" : "누르면 완료로 바꿉니다");

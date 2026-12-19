@@ -184,6 +184,31 @@ public class BoardModelTests
     }
 
     [Fact]
+    public void GroupGuessCell_AutomationNameCarriesGroupNote_AndTooltipFirstLineExplainsQuestionMark()
+    {
+        const string note = "게임: 이번 주 2/4 · 15:07 기준";
+        var g = new HomeworkAutoStatus("raid_cavrak", "카브락", "weekly", "unknown", null, null, "", null, null, null, null, true, "?", note);
+        var d = HomeworkBoardLayout.CellsOf(Char("a", hw: [g])).Single(x => x.Def.Id == "raid_cavrak");
+        var vm = new CellViewModel(d.Def, "a");
+        vm.Apply(d);
+        Assert.Contains($"— {note} — 눌러서", vm.AutomationName);
+        var lines = vm.Tooltip.Split('\n');
+        Assert.Equal("카브락 · 다른 곳에서 했을 수도 있어요 — 눌러서 확인", lines[0]);
+        Assert.Single(lines, l => l == note);
+        Assert.DoesNotContain("완료 제안", vm.Tooltip);
+    }
+
+    [Fact]
+    public void FieldBossDoneElsewhere_CellTextIsShort()
+    {
+        var d = HomeworkBoardLayout.CellsOf(Char("a", boss: new HomeworkPoolStatus("done", null))).Last();
+        var vm = new CellViewModel(d.Def, "a");
+        vm.Apply(d);
+        Assert.Equal("다른 곳", vm.StatusText);
+        Assert.Contains("끝 · 다른 곳에서 함", vm.AutomationName);
+    }
+
+    [Fact]
     public void CellsOf_FieldBossDoneElsewhere_FullTextInTooltipShortInCell()
     {
         var d = HomeworkBoardLayout.CellsOf(Char("a", boss: new HomeworkPoolStatus("done", null))).Last();
