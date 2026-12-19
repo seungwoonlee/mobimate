@@ -1,0 +1,85 @@
+namespace MobiMate;
+
+/// <summary>게임 성장 가이드가 준 묶음(레이드·어비스·필드 보스)의 이번 주 클리어 합계. Max는 그 주의 최대 횟수.</summary>
+public sealed record GroupTotal(int Cleared, int Max, DateTimeOffset AsOfUtc);
+
+/// <summary>묶음 합계를 믿을지 가리는 실행 중 기억(저장하지 않는다). 가이드는 접속 직후 옛 값을 줄 수 있어 큰 값은 바로 믿지 않는다.</summary>
+public sealed class GroupWatch
+{
+    public int? LastRead { get; set; }
+    public DateTimeOffset? LastReadUtc { get; set; }
+    public int? Candidate { get; set; }
+    public DateTimeOffset? CandidateSinceUtc { get; set; }
+}
+
+/// <summary>
+/// 다른 PC·모바일에서 한 클리어를 게임 성장 가이드의 이번 주 횟수로 알아내 장부(<see cref="HomeworkLedger.GroupTotals"/>)에 남긴다.
+/// 작은 값(클리어 수가 줄거나 같음)은 바로 믿고, 큰 값은 직접 오르는 것을 봤거나 같은 값이 3분 이어질 때만 믿는다.
+/// </summary>
+public static class HomeworkGroupTotals
+{
+    /// <summary>묶음 키(clearGroup) → 성장 가이드 Target</summary>
+    public static readonly IReadOnlyDictionary<string, string> GuideTargets = new Dictionary<string, string>
+    {
+        ["raid"] = "레이드",
+        ["abyss"] = "어비스",
+        ["fieldBoss"] = "필드 보스",
+    };
+
+    private static readonly TimeSpan AsOfRefresh = TimeSpan.FromMinutes(10);
+
+    internal static void Observe(HomeworkLedger ledger, IReadOnlyList<GrowthGuideItem> guide, DateTimeOffset now)
+    {
+        var weekStart = KstClock.LastWeeklyReset(now);
+        foreach (var (group, target) in GuideTargets)
+        {
+            var g = guide.FirstOrDefault(x => x.Target == target && x.DayType == "Weekly");
+            if (g is not { IsUnlocked: true, MaxCount: > 0 }) continue;   // 항목이 없거나 잠겼으면 저장값을 그대로 둔다
+            var max = g.MaxCount!.Value;
+            var v = g.IsCompleted && group == "fieldBoss" ? max : Math.Clamp(max - (g.RemainingCount ?? max), 0, max);
+
+            if (!ledger.GroupWatches.TryGetValue(group, out var w)) ledger.GroupWatches[group] = w = new GroupWatch();
+            var stored = ledger.GroupTotals?.GetValueOrDefault(group);
+            var s = stored is { } st && st.AsOfUtc >= weekStart ? st.Cleared : 0;
+
+            var save = v <= s;
+            if (!save)
+            {
+                // 이번 실행에서 더 작은 값을 본 뒤 올랐거나(직접 본 변화), 같은 큰 값이 3분 이어졌을 때만 믿는다
+                var sawRise = w.LastRead is { } last && last < v && w.LastReadUtc >= weekStart;
+                var stable = w.Candidate == v && w.CandidateSinceUtc is { } since && now - since >= HomeworkEvaluator.GuideConfirm;
+                save = sawRise || stable;
+                if (!save && w.Candidate != v) { w.Candidate = v; w.CandidateSinceUtc = now; }
+            }
+            if (save)
+            {
+                w.Candidate = null; w.CandidateSinceUtc = null;
+                var same = stored is { } p && p.AsOfUtc >= weekStart && p.Cleared == v && p.Max == max;
+                if (!(same && now - stored!.AsOfUtc < AsOfRefresh))
+                    (ledger.GroupTotals ??= new())[group] = new GroupTotal(v, max, now);
+            }
+            w.LastRead = v;
+            w.LastReadUtc = now;
+        }
+    }
+
+    /// <summary>이번 주에 남긴 합계. 없거나 지난주 것이면 null.</summary>
+    public static GroupTotal? Current(HomeworkLedger? ledger, string group, DateTimeOffset now) =>
+        ledger?.GroupTotals?.GetValueOrDefault(group) is { } t && t.AsOfUtc >= KstClock.LastWeeklyReset(now) ? t : null;
+
+    /// <summary>게임 합계 중 어느 칸인지 모르는 수 = 게임 클리어 수 − 이 PC에서 완료 체크된 열린 칸 수(0 미만 없음). 이번 주 합계가 없으면 0.</summary>
+    public static int Unconfirmed(HomeworkLedger ledger, HomeworkCatalog catalog, string group, DateTimeOffset now)
+    {
+        if (Current(ledger, group, now) is not { } t) return 0;
+        var checkedCount = 0;
+        if (ledger.LastWeeklyResetUtc >= KstClock.LastWeeklyReset(now))   // 지난주 체크는 세지 않는다
+            checkedCount = catalog.Items.Count(d => d.Active && d.Share == HomeworkShare.Character
+                && string.Equals(d.ClearGroup, group, StringComparison.OrdinalIgnoreCase)
+                && ledger.Items.GetValueOrDefault(d.Id)?.Completed == true);
+        return Math.Max(0, t.Cleared - checkedCount);
+    }
+
+    /// <summary>칸 툴팁용: "게임: 이번 주 2/4 · 15:07 기준" (시각은 KST).</summary>
+    public static string Note(GroupTotal t) =>
+        $"게임: 이번 주 {t.Cleared}/{t.Max} · {t.AsOfUtc.ToOffset(TimeSpan.FromHours(9)):HH:mm} 기준";
+}
