@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useCharacter, useHeader, useHomework, useInventory, useNearby, useOverview } from '../api/queries';
-import type { CutoffContent, Header, HomeworkCard, InvItem, Life, Nearby, Overview as OverviewData } from '../api/types';
+import type { CutoffContent, Header, HomeworkCard, HomeworkGroup, InvItem, Life, Nearby, Overview as OverviewData } from '../api/types';
 import { CardHead, Delta, Dialog, ErrorCard, Fresh, Gauge, Icon, JobIcon, LevelState, LinkCard, Pill, Ring, Skeleton } from '../components/ui';
 import { useLayout, useNow } from '../hooks/layout';
 import { collectAll, stopAction } from '../lib/actions';
@@ -176,7 +176,7 @@ function HomeworkChecklist({ kind, d }: { kind: 'daily' | 'weekly'; d: OverviewD
         right={<span className="faint small hw-reset"><Icon name="clock" size={12} /> {until(reset, now)}</span>} />
       {q.isPending ? <p className="faint small m0">불러오는 중…</p> : cards.length === 0 ? <p className="faint small m0">표시할 숙제가 없어요.</p> : (
         <ul className="hw-ck">
-          {checklistRows(cards).map(r => (
+          {checklistRows(cards, q.data?.data.groups).map(r => (
             <li key={r.key} className={r.cls}>
               <span className="ck" aria-hidden="true">{r.done && <Icon name="check" size={12} />}</span>
               <span className="t">{r.title}{r.done && <span className="sr-only"> 완료</span>}</span>
@@ -195,10 +195,18 @@ export interface CheckRow { key: string; title: string; done: boolean; cls: stri
  * 체크 목록의 줄. 택1 풀(필드 보스 여섯)은 한 줄로 묶는다(2026-10-22): 하나만 넘기면 되므로 보스마다 줄을 두면 여섯 줄이 한꺼번에 체크된다.
  * 완료면 넘긴 보스 이름을 오른쪽에 쓰고, 미션 카운터로만 확인돼 이름을 모르면 비워 둔다.
  */
-export function checklistRows(cards: HomeworkCard[]): CheckRow[] {
+export function checklistRows(cards: HomeworkCard[], groups?: HomeworkGroup[] | null): CheckRow[] {
   const rows: CheckRow[] = [];
   const seenPools = new Set<string>();
+  const headed = new Set<string>();
   for (const c of cards) {
+    const g = c.pool ? undefined : groups?.find(x => x.group === c.category && x.group !== 'fieldBoss');   // 필드 보스는 택1 줄이 따로 있어 머리줄을 두지 않는다
+    if (g && !headed.has(g.group)) {
+      headed.add(g.group);
+      const hm = new Date(g.asOfUtc);
+      const at = `${String(hm.getHours()).padStart(2, '0')}:${String(hm.getMinutes()).padStart(2, '0')}`;
+      rows.push({ key: `group:${g.group}`, title: `${g.title} ${g.cleared}/${g.max} · ${at} 기준`, done: false, cls: '', right: g.unconfirmed > 0 ? `${g.unconfirmed}개는 다른 곳에서 깸, 어느 것인지 눌러 주세요` : '' });
+    }
     if (c.pool) {
       if (seenPools.has(c.pool)) continue;
       seenPools.add(c.pool);
@@ -206,14 +214,14 @@ export function checklistRows(cards: HomeworkCard[]): CheckRow[] {
       const done = group.some(x => x.isDone);
       const picked = group.find(x => x.status === 'autoDone' || x.status === 'manualDone');
       const doing = !done && group.some(x => x.status === 'inProgress');
-      rows.push({ key: `pool:${c.pool}`, title: `${c.categoryTitle} (택1)`, done, cls: done ? 'done' : doing ? 'doing' : '', right: done ? picked?.title ?? '' : doing ? '진행 중' : '' });
+      rows.push({ key: `pool:${c.pool}`, title: `${c.categoryTitle} (택1)`, done, cls: done ? 'done' : doing ? 'doing' : '', right: done ? picked?.title ?? '끝 · 다른 곳에서 함' : doing ? '진행 중' : '' });
       continue;
     }
-    const guess = c.suggestion?.code === 'missionCleared';
+    const guess = c.suggestion?.code === 'missionCleared' || !!c.maybe;
     rows.push({
       key: c.id, title: c.title, done: c.isDone,
       cls: c.isDone ? 'done' : guess ? 'guess' : c.status === 'inProgress' ? 'doing' : '',
-      right: c.isDone ? '' : guess ? '클리어 추정' : c.remaining != null ? `남은 ${c.remaining}${leftUnit(c.id)}` : c.goal > 1 ? `${c.count}/${c.goal}` : c.status === 'inProgress' ? '진행 중' : '',
+      right: c.isDone ? '' : guess ? (c.maybe ? '?' : '클리어 추정') : c.remaining != null ? `남은 ${c.remaining}${leftUnit(c.id)}` : c.goal > 1 ? `${c.count}/${c.goal}` : c.status === 'inProgress' ? '진행 중' : '',
     });
   }
   return rows;

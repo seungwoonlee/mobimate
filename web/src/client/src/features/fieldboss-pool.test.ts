@@ -18,11 +18,24 @@ describe('필드 보스 택1 (2026-10-22)', () => {
   it('카운터로만 확인돼 보스를 모르면 완료지만 이름은 비운다', () => {
     const rows = checklistRows([card('페리', 'poolDone', 'p'), card('크라마', 'poolDone', 'p')]);
     expect(rows).toHaveLength(1);
-    expect(rows[0]).toMatchObject({ done: true, right: '' });
+    expect(rows[0]).toMatchObject({ done: true, right: '끝 · 다른 곳에서 함' });
   });
   it('미완료에 한 보스와 싸우는 중이면 진행 중', () => {
     const rows = checklistRows([card('페리', 'pending', 'p'), card('크라마', 'inProgress', 'p')]);
     expect(rows[0]).toMatchObject({ done: false, cls: 'doing', right: '진행 중' });
+  });
+  it('레이드 묶음 머리줄은 첫 레이드 카드 앞에 생기고, 미확인이 있으면 안내가 붙는다', () => {
+    const asOfUtc = '2026-12-19T06:07:00Z';
+    const hm = new Date(asOfUtc);
+    const at = `${String(hm.getHours()).padStart(2, '0')}:${String(hm.getMinutes()).padStart(2, '0')}`;
+    const g = (unconfirmed: number) => [{ group: 'raid', title: '레이드', cleared: 2, max: 4, unconfirmed, asOfUtc }];
+    const cards = [card('raid_a', 'pending'), card('raid_b', 'pending', null, { maybe: true })];
+    const rows = checklistRows(cards, g(1));
+    expect(rows.map(r => r.key)).toEqual(['group:raid', 'raid_a', 'raid_b']);
+    expect(rows[0]).toMatchObject({ title: `레이드 2/4 · ${at} 기준`, right: '1개는 다른 곳에서 깸, 어느 것인지 눌러 주세요' });
+    expect(checklistRows(cards, g(0))[0].right).toBe('');
+    expect(rows[2]).toMatchObject({ cls: 'guess', right: '?' });
+    expect(checklistRows(cards).map(r => r.key)).toEqual(['raid_a', 'raid_b']);
   });
   it('캐릭터 카드는 개별 보스 칩 대신 "필드보스" 칩 하나', () => {
     const hw: HomeworkAuto[] = [

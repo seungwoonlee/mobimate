@@ -135,13 +135,17 @@ export interface HomeworkCard {
   mode: string; title: string; subtitle: string; icon: string; count: number; goal: number; status: HomeworkStatus;
   evidence: string | null; pool: string | null; reward: string | null; needsMeasurement: string | null;
   suggestion: HomeworkSuggestion | null; isDone: boolean;
+  /** 게임 횟수로 보면 했을 수도 있는 칸("?") */ maybe?: boolean;
   /** 남은 횟수 (뱅가드 등, 아직 끝나지 않았고 알 때만) */ remaining: number | null;
 }
 export interface Progress { done: number; total: number }
 export interface HomeworkBoard {
   characterKey: string; cards: HomeworkCard[]; daily: Progress; weekly: Progress;
   nextDailyResetUtc: string; nextWeeklyResetUtc: string;
+  /** 레이드·어비스·필드 보스 이번 주 묶음 합계(게임 성장 가이드). 믿을 값이 없으면 null */
+  groups?: HomeworkGroup[] | null;
 }
+export interface HomeworkGroup { group: string; title: string; cleared: number; max: number; unconfirmed: number; asOfUtc: string }
 
 /** 내 캐릭터 전체 현황 카드 (FR-AL). 지금 접속한 캐릭터는 실시간 값, 나머지는 마지막으로 관찰한 값이다. */
 /** 충전 재화(은동전·마족 공물)의 예상 보유 상태. 가득이면 충전이 멈춰 있다. */
@@ -168,7 +172,7 @@ export interface CharacterCard {
   recommend: { id: string; name: string; status: CutoffStatus; tier: string | null; maxEntry: string | null; entry?: number; entryLevel?: number }[];
 }
 export interface CharStats { str: number | null; dex: number | null; int: number | null; will: number | null; luck: number | null; attack: number | null; defence: number | null; health: number | null; decor: number | null }
-export interface HomeworkAuto { id: string; title: string; period: 'daily' | 'weekly'; state: 'done' | 'todo' | 'unknown'; evidence: string | null; /** 남은 횟수 (뱅가드 등, 알 때만) */ remaining: number | null; category?: string; /** 클리어 추정: 주간 미션 카운터는 올랐는데 어느 항목인지 못 가렸다 */ guess?: boolean; /** 손으로 입력한 수치(랭킹 순위 등), 입력 전이면 없음 */ value?: number | null; /** 게임의 잠금 안내(레벨·퀘스트 조건). 있으면 아직 못 하는 콘텐츠 */ locked?: string | null; /** 단계 칸의 목표(게임 최대 횟수, 결계·검은 구멍). 없으면 화면 기본값 */ goal?: number | null }
+export interface HomeworkAuto { id: string; title: string; period: 'daily' | 'weekly'; state: 'done' | 'todo' | 'unknown'; evidence: string | null; /** 남은 횟수 (뱅가드 등, 알 때만) */ remaining: number | null; category?: string; /** 클리어 추정: 주간 미션 카운터는 올랐는데 어느 항목인지 못 가렸다 */ guess?: boolean; /** 클리어 추정 칸의 글자("?"): 게임 횟수로 보면 했을 수도 있다 */ guessLabel?: string; /** 칸 툴팁: 게임: 이번 주 2/4 · 15:07 기준 */ groupNote?: string; /** 손으로 입력한 수치(랭킹 순위 등), 입력 전이면 없음 */ value?: number | null; /** 게임의 잠금 안내(레벨·퀘스트 조건). 있으면 아직 못 하는 콘텐츠 */ locked?: string | null; /** 단계 칸의 목표(게임 최대 횟수, 결계·검은 구멍). 없으면 화면 기본값 */ goal?: number | null }
 export interface AccountGroup {
   id: string; name: string; solo: boolean; deca: number; mcash: number;
   /** 계정 공통 재화(우선순위 순) · 그 값을 마지막으로 읽은 시각과 캐릭터. sub는 패키지 포인트의 시즌 이름 */
