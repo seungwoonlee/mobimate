@@ -271,12 +271,12 @@ button{cursor:pointer}
 .msg .meta .fail{color:var(--danger);font-weight:600}
 .msg.fail{border-color:var(--danger-soft)}
 .msg .retry{margin-top:6px}
-.composer{border-top:1px solid var(--line);padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px));display:grid;gap:6px;background:var(--bg-1)}
+.composer{border-top:1px solid var(--line);padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px));display:grid;grid-template-columns:minmax(0,1fr);gap:6px;background:var(--bg-1)}
 .comp-row{display:flex;gap:8px;align-items:center}
 .comp-row input{flex:1;min-width:0;height:44px;border:1px solid var(--line);border-radius:12px;background:var(--bg-2);padding:0 12px;font-size:0.9375rem;outline:0}
 .comp-row input:focus{border-color:var(--accent)}
 .send{width:44px;height:44px;border-radius:12px;border:0;background:var(--accent);color:var(--on-accent);display:grid;place-items:center;flex:none}
-.comp-meta{display:flex;justify-content:space-between;gap:8px;font-size:0.75rem;color:var(--text-3);min-height:18px}
+.comp-meta{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;font-size:0.75rem;color:var(--text-3);min-height:18px}
 .comp-meta .cnt.warn{color:var(--warn);font-weight:600}
 .comp-meta .cnt.over{color:var(--danger);font-weight:600}
 .mic{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg-2);color:var(--text-1);display:grid;place-items:center;flex:none;cursor:pointer}
