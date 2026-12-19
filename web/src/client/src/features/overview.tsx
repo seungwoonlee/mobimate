@@ -181,6 +181,7 @@ function HomeworkChecklist({ kind, d }: { kind: 'daily' | 'weekly'; d: OverviewD
               <span className="ck" aria-hidden="true">{r.done && <Icon name="check" size={12} />}</span>
               <span className="t">{r.title}{r.done && <span className="sr-only"> 완료</span>}</span>
               <span className="r num faint">{r.right}</span>
+              {r.note && <span className="hd-note faint small">{r.note}</span>}
             </li>
           ))}
         </ul>
@@ -189,7 +190,7 @@ function HomeworkChecklist({ kind, d }: { kind: 'daily' | 'weekly'; d: OverviewD
   );
 }
 
-export interface CheckRow { key: string; title: string; done: boolean; cls: string; right: string }
+export interface CheckRow { key: string; title: string; done: boolean; cls: string; right: string; /** 머리줄 아래 안내(제목과 따로 줄바꿈) */ note?: string }
 
 /**
  * 체크 목록의 줄. 택1 풀(필드 보스 여섯)은 한 줄로 묶는다(2026-10-22): 하나만 넘기면 되므로 보스마다 줄을 두면 여섯 줄이 한꺼번에 체크된다.
@@ -205,7 +206,7 @@ export function checklistRows(cards: HomeworkCard[], groups?: HomeworkGroup[] | 
       headed.add(g.group);
       const hm = new Date(g.asOfUtc);
       const at = `${String(hm.getHours()).padStart(2, '0')}:${String(hm.getMinutes()).padStart(2, '0')}`;
-      rows.push({ key: `group:${g.group}`, title: `${g.title} ${g.cleared}/${g.max} · ${at} 기준`, done: false, cls: '', right: g.unconfirmed > 0 ? `${g.unconfirmed}개는 다른 곳에서 깸, 어느 것인지 눌러 주세요` : '' });
+      rows.push({ key: `group:${g.group}`, title: `${g.title} ${g.cleared}/${g.max} · ${at} 기준`, done: false, cls: 'head', right: '', note: g.unconfirmed > 0 ? `${g.unconfirmed}개는 다른 곳에서 깸, 어느 것인지 눌러 주세요` : undefined });
     }
     if (c.pool) {
       if (seenPools.has(c.pool)) continue;

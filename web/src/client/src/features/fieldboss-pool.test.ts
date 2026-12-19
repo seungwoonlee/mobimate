@@ -32,8 +32,8 @@ describe('필드 보스 택1 (2026-10-22)', () => {
     const cards = [card('raid_a', 'pending'), card('raid_b', 'pending', null, { maybe: true })];
     const rows = checklistRows(cards, g(1));
     expect(rows.map(r => r.key)).toEqual(['group:raid', 'raid_a', 'raid_b']);
-    expect(rows[0]).toMatchObject({ title: `레이드 2/4 · ${at} 기준`, right: '1개는 다른 곳에서 깸, 어느 것인지 눌러 주세요' });
-    expect(checklistRows(cards, g(0))[0].right).toBe('');
+    expect(rows[0]).toMatchObject({ title: `레이드 2/4 · ${at} 기준`, cls: 'head', right: '', note: '1개는 다른 곳에서 깸, 어느 것인지 눌러 주세요' });
+    expect(checklistRows(cards, g(0))[0].note).toBeUndefined();
     expect(rows[2]).toMatchObject({ cls: 'guess', right: '?' });
     expect(checklistRows(cards).map(r => r.key)).toEqual(['raid_a', 'raid_b']);
   });

@@ -768,6 +768,9 @@ button.hw-cell:focus-visible { outline: 2px solid var(--accent); outline-offset:
 .ov .hw-ck li.doing .ck { border-color: var(--accent); }
 .ov .hw-ck .t { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ov .hw-ck .r { font-size: 0.75rem; white-space: nowrap; }
+.ov .hw-ck li.head { grid-template-columns: minmax(0, 1fr); gap: 0; font-weight: 600; }
+.ov .hw-ck li.head .ck, .ov .hw-ck li.head .r { display: none; }
+.ov .hw-ck li.head .hd-note { font-weight: 400; white-space: normal; }
 
 /* 서버 랭킹: 한 줄에 순위, 아래 줄에 점수·시각 (가로로 흩어지지 않게) */
 .ov .rank-panel { gap: 4px; }
