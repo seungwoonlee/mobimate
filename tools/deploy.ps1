@@ -1,6 +1,7 @@
-# 최종 빌드본을 V:\workspace\MobiMate 바로 아래에 둔다 (항상 덮어쓰기). 실행 중이면 종료하고, 배포 뒤 다시 실행한다.
-#   사용: powershell -File tools\deploy.ps1 [-Only web|hw] [-NoLaunch]
-param([ValidateSet('all','web','hw')][string]$Only = 'all', [switch]$NoLaunch)
+# 웹앱 최종 빌드본을 V:\workspace\MobiMate 바로 아래에 둔다 (항상 덮어쓰기). 실행 중이면 종료하고, 배포 뒤 다시 실행한다.
+#   사용: powershell -File tools\deploy.ps1 [-NoLaunch]
+# 숙제 앱(hw)은 2026-12-19부터 개발·배포를 멈췄다: 웹앱이 릴리스 수준이 되면 웹앱을 따라 다시 만든다. 그때까지 빌드도 막아 둔다.
+param([ValidateSet('all','web')][string]$Only = 'all', [switch]$NoLaunch)
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path $PSScriptRoot -Parent
 $out  = 'V:\workspace\MobiMate'
@@ -17,10 +18,8 @@ function Publish($name, $proj, $files) {
 }
 
 if ($Only -in 'all','web') { Publish 'MobiMateWeb' 'web\src\MobiMate.Web' @('MobiMateWeb.exe','allow-lan-firewall.bat') }
-if ($Only -in 'all','hw')  { Publish 'MobiMateHomeWork' 'hw\src\MobiMateHomeWork' @('MobiMateHomeWork.exe') }
 Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue
 
 if (-not $NoLaunch) {
     if ($Only -in 'all','web') { Start-Process (Join-Path $out 'MobiMateWeb.exe') -WorkingDirectory $out }
-    if ($Only -in 'all','hw')  { Start-Process (Join-Path $out 'MobiMateHomeWork.exe') -WorkingDirectory $out }
 }

@@ -78,4 +78,10 @@
     <InternalsVisibleTo Include="MobiMateHomeWork.Tests" />
   </ItemGroup>
 
+  <!-- 2026-12-19 개발 중단: 웹앱과 공유 파일 형식이 어긋난 옛 숙제 앱이 기록을 망가뜨리지 않도록 빌드를 막는다.
+       웹앱이 릴리스 수준이 되면 웹앱을 따라 다시 개발한다. 그때 이 Target을 지운다(급하면 -p:AllowHomeworkBuild=true). -->
+  <Target Name="BlockHomeworkBuild" BeforeTargets="Build" Condition="'$(AllowHomeworkBuild)' != 'true'">
+    <Error Text="숙제 앱은 개발 중단 상태입니다(2026-12-19). 웹앱 릴리스 뒤 웹앱을 따라 다시 개발합니다." />
+  </Target>
+
 </Project>
