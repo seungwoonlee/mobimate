@@ -10,10 +10,10 @@
     "fieldBoss": [ "필드 보스 1회 토벌", "필드 보스 2회 토벌" ]
   },
   "items": [
-    { "id": "daily_silver_coin", "category": "daily", "period": "daily", "share": "character", "mode": "manual", "autoCheck": true, "cardLabel": "은동전",
+    { "id": "daily_silver_coin", "category": "daily", "period": "daily", "share": "character", "mode": "manual", "autoCheck": true, "cardLabel": "은동전", "active": false,
       "title": "던전과 사냥터 (은동전)", "subtitle": "콘텐츠 가이드 일일 던전과 사냥터: 은동전을 10개 미만까지 쓰면 완료 (게임이 판정, 충전으로 다시 늘어도 오늘은 완료)", "icon": "dungeon", "goal": 1,
       "growthTarget": "던전과 사냥터", "growthDay": "Daily", "ownedDoneBelow": 10 },
-    { "id": "daily_deep_dungeon", "category": "daily", "period": "daily", "share": "character", "mode": "manual", "autoCheck": true, "cardLabel": "심층 던전",
+    { "id": "daily_deep_dungeon", "category": "daily", "period": "daily", "share": "character", "mode": "manual", "autoCheck": true, "cardLabel": "심층 던전", "active": false,
       "title": "심층 던전 (마족 공물)", "subtitle": "콘텐츠 가이드 일일 심층 던전: 마족 공물을 다 쓰면 완료 (게임이 판정, 충전으로 다시 늘어도 오늘은 완료)", "icon": "dungeon", "goal": 1,
       "growthTarget": "심층 던전", "growthDay": "Daily", "ownedDoneBelow": 1 },
     { "id": "daily_day_dungeon", "category": "daily", "period": "daily", "share": "character", "mode": "questVanish", "autoCheck": true, "cardLabel": "요일던전", "clearOnDungeonCleared": true, "growthTarget": "요일 던전", "growthDay": "Daily",

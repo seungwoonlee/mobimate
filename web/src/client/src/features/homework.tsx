@@ -14,7 +14,7 @@ import { charName } from './characters';
  * 칸을 누르면 미완료 ↔ 완료를 수동으로 바꾼다(캐릭터마다, 자동 판정이 놓친 경우). 접속 안 한 캐릭터는 마지막으로 본 값에 수동 체크가 겹친다.
  */
 export const HW_GROUPS: { title: string; cells: { id: string; label: string }[] }[] = [
-  { title: '일일·주간', cells: [{ id: 'daily_silver_coin', label: '은동전' }, { id: 'daily_deep_dungeon', label: '심층 던전' }, { id: 'daily_day_dungeon', label: '요일던전' }, { id: 'weekly_guild_regular', label: '길드의뢰' }, { id: 'weekly_vanguard_breach', label: '뱅가드' }, { id: 'weekly_barrier_1_7', label: '소환의 결계' }, { id: 'weekly_black_hole_1_7', label: '검은 구멍' }, { id: 'weekly_nightmare_drill', label: '나이트메어 드릴' }, { id: 'weekly_nightmare_rank', label: '드릴 랭킹' }] },
+  { title: '일일·주간', cells: [{ id: 'daily_day_dungeon', label: '요일던전' }, { id: 'weekly_guild_regular', label: '길드의뢰' }, { id: 'weekly_vanguard_breach', label: '뱅가드' }, { id: 'weekly_barrier_1_7', label: '소환의 결계' }, { id: 'weekly_black_hole_1_7', label: '검은 구멍' }, { id: 'weekly_nightmare_drill', label: '나이트메어 드릴' }, { id: 'weekly_nightmare_rank', label: '드릴 랭킹' }] },
   { title: '레이드', cells: [{ id: 'raid_scars', label: '적월의 스카스' }, { id: 'raid_cavrak', label: '카브락' }, { id: 'raid_airel', label: '에이렐' }, { id: 'raid_white_succubus', label: '화이트 서큐버스' }] },
   { title: '어비스', cells: [{ id: 'abyss_illusory_anchorage', label: '허상의 정박지' }, { id: 'abyss_madness_cave', label: '광기의 동굴' }, { id: 'abyss_scattered_waterway', label: '흩어진 물길' }] },
 ];
