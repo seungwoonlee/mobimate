@@ -193,7 +193,7 @@ function HomeworkChecklist({ kind, d }: { kind: 'daily' | 'weekly'; d: OverviewD
 export interface CheckRow { key: string; title: string; done: boolean; cls: string; right: string; /** 머리줄 아래 안내(제목과 따로 줄바꿈) */ note?: string }
 
 /**
- * 체크 목록의 줄. 택1 풀(필드 보스 여섯)은 한 줄로 묶는다(2026-10-22): 하나만 넘기면 되므로 보스마다 줄을 두면 여섯 줄이 한꺼번에 체크된다.
+ * 체크 목록의 줄. 택1 풀(필드 보스)은 한 줄로 묶는다(2026-10-22): 하나만 넘기면 되므로 보스마다 줄을 두면 여섯 줄이 한꺼번에 체크된다.
  * 완료면 넘긴 보스 이름을 오른쪽에 쓰고, 미션 카운터로만 확인돼 이름을 모르면 비워 둔다.
  */
 export function checklistRows(cards: HomeworkCard[], groups?: HomeworkGroup[] | null): CheckRow[] {

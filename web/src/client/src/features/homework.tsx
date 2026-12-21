@@ -46,10 +46,11 @@ export function cellsOf(c: Pick<CharacterCard, 'homework' | 'fieldBoss'> & Parti
 const OTHER_PC = '끝 · 다른 곳에서 함';
 const STATE_TEXT: Record<State, string> = { done: '완료', todo: '미완료', unknown: '미확인', locked: '입장 불가' };
 
-/** 필드 보스 여섯 (카탈로그 `field_boss_weekly` 풀). 다른 캐릭터도 고칠 수 있어야 해서 숙제 보드(현재 캐릭터)와 별개로 둔다 */
-const BOSSES: { id: string; title: string }[] = [
+/** 필드 보스 목록 (카탈로그 `field_boss_weekly` 풀). 다른 캐릭터도 고칠 수 있어야 해서 숙제 보드(현재 캐릭터)와 별개로 둔다 */
+export const BOSSES: { id: string; title: string }[] = [
   { id: 'fieldboss_peri', title: '페리' }, { id: 'fieldboss_crabbach', title: '크라브바흐' }, { id: 'fieldboss_krama', title: '크라마' },
   { id: 'fieldboss_drochenem', title: '드로흐에넴' }, { id: 'fieldboss_tormog', title: '토르모그' }, { id: 'fieldboss_angrbahan', title: '앙그르바한' },
+  { id: 'fieldboss_aerakan', title: '아에라칸' },
 ];
 
 export function HomeworkView() {
@@ -218,13 +219,13 @@ function CustomTitleDialog({ col, canRemove, onClose }: { col: { id: string; tit
   );
 }
 
-/** 필드 보스: 여섯 중 하나만 넘기면 된다. 이번 주에 넘긴 보스를 고른다. */
+/** 필드 보스: 하나만 넘기면 된다. 이번 주에 넘긴 보스를 고른다. */
 function BossDialog({ c, onClose }: { c: CharacterCard; onClose: () => void }) {
   const characterKey = c.isCurrent ? undefined : c.key;
   return (
     <Dialog title={`필드 보스 (주 1회, 택1) — ${charName(c)}`} onClose={onClose}
       actions={<button type="button" className="btn" onClick={onClose}>닫기</button>}>
-      <p className="small muted m0">이번 주에 넘긴 보스를 고르세요. 여섯 중 하나만 넘기면 됩니다.</p>
+      <p className="small muted m0">이번 주에 넘긴 보스를 고르세요. 하나만 넘기면 됩니다.</p>
       <div className="hw-boss-list">
         {BOSSES.map(b => (
           <button key={b.id} type="button" className="btn" onClick={() => { void setHomework(b.id, { completed: true, characterKey }); onClose(); }}>{b.title}</button>
