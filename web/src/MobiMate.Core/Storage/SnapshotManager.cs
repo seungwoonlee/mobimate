@@ -293,6 +293,12 @@ public class SnapshotManager
         }
     }
 
+    /// <summary>이보다 오래된 날은 그날의 마지막 기록 1건만 남긴다. 파일이 끝없이 커지면 저장할 때마다 통째로 다시 쓰는 양도 커진다.</summary>
+    private const int HistoryFullDays = 7;
+
+    private static List<CharacterHistoryRecord> ThinHistory(List<CharacterHistoryRecord> h, DateTime fullFrom) =>
+        h.Where((r, i) => r.Timestamp >= fullFrom || i == h.Count - 1 || h[i + 1].Timestamp.Date != r.Timestamp.Date).ToList();
+
     /// <summary>공유 잠금과 _lock 안에서 부른다. 메모리에서 바뀐(dirty) 파일을 같은 잠금 안에서 함께 저장한다. 실패하면 dirty를 남겨 다음에 다시 저장한다.</summary>
     private bool SaveLocked(bool snapshots = false, bool db = false)
     {
@@ -306,6 +312,7 @@ public class SnapshotManager
         }
         if (db)
         {
+            foreach (var p in _characterDb.Values) p.History = ThinHistory(p.History, DateTime.Today.AddDays(-HistoryFullDays));
             var dbToSave = _characterDb.Values.Select(p => new CharacterProfile
             {
                 CharacterKey = p.CharacterKey,

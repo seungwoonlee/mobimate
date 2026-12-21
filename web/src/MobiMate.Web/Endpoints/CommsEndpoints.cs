@@ -57,7 +57,7 @@ public static class CommsEndpoints
         api.MapGet("/chat/game/log", (ChatService chat) => ApiResults.Ok(chat.Log()));
 
         // ── 아무말 한마디 (FR-CH-02) ──
-        api.MapPost("/chatter/line", async (ChatterRequest req, ChatterLineService lines, SnapshotManager snapshots, GameStateCache state, GameViews views, CancellationToken ct) =>
+        api.MapPost("/chatter/line", async (HttpContext ctx, ChatterRequest req, AiEngineManager engines, ChatterLineService lines, SnapshotManager snapshots, GameStateCache state, GameViews views, CancellationToken ct) =>
         {
             if (!Enum.TryParse<ChatterPersona>(req.Persona, ignoreCase: true, out var persona))
                 return ApiResults.Error(400, "VALIDATION", "알 수 없는 페르소나입니다.");
@@ -67,6 +67,7 @@ public static class CommsEndpoints
                 custom = snapshots.LoadCustomPersonas().FirstOrDefault(p => p.Id == req.CustomId);
                 if (custom == null) return ApiResults.Error(404, "NOT_FOUND", "없는 커스텀 페르소나입니다.");
             }
+            if (SttGuard.CheckPaidEngine(ctx, engines.CurrentEngine) is { } denied) return denied;
             if (state.IsHeaderStale) await views.HeaderAsync(ct);
             var line = await lines.GenerateLineAsync(persona, custom, state.BuildChatterContext(), ct);
             return ApiResults.Ok(new { text = line.Raw, final = line.Text, usedFallback = line.UsedFallback, count = ChatText.Count(line.Text) });
@@ -104,10 +105,11 @@ public static class CommsEndpoints
             return ApiResults.Ok(new { deleted = id });
         });
 
-        api.MapPost("/personas/generate", async (PersonaGenerateRequest req, AiEngineManager engines, AiService ai, CancellationToken ct) =>
+        api.MapPost("/personas/generate", async (HttpContext ctx, PersonaGenerateRequest req, AiEngineManager engines, AiService ai, CancellationToken ct) =>
         {
             if (string.IsNullOrWhiteSpace(req.Request) || req.Request.Length > 200) return ApiResults.Error(400, "VALIDATION", "요청은 1~200자입니다.");
             await ai.EnsureDiscoveredAsync(ct);
+            if (SttGuard.CheckPaidEngine(ctx, engines.CurrentEngine) is { } denied) return denied;
             var draft = await PersonaGenerator.GenerateAsync(req.Request, engines.CurrentEngine, ct);
             return ApiResults.Ok(draft);   // 초안만 돌려주고 저장하지 않는다
         });
@@ -137,9 +139,10 @@ public static class CommsEndpoints
             return ApiResults.Ok(new { started, install = OllamaInstaller.Dto(i.State) });
         });
 
-        api.MapPut("/ai/engines/current", async (EngineSelectRequest req, AiService ai, CancellationToken ct) =>
+        api.MapPut("/ai/engines/current", async (HttpContext ctx, EngineSelectRequest req, AiEngineManager engines, AiService ai, CancellationToken ct) =>
         {
             await ai.EnsureDiscoveredAsync(ct);
+            if (SttGuard.CheckPaidEngine(ctx, engines.AvailableEngines.FirstOrDefault(e => e.Info.Id == req.Id)) is { } denied) return denied;
             return ai.Select(req.Id ?? "", req.ConfirmPaid == true) switch
             {
                 SelectEngineResult.Selected => ApiResults.Ok(ai.Describe()),

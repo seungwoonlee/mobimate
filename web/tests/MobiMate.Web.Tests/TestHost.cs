@@ -47,6 +47,9 @@ public sealed class TestHost : WebApplicationFactory<Program>
     public FakeStylist Stylist { get; } = new();
     public const string LanIp = "192.168.0.23";
 
+    /// <summary>설치된 것으로 보일 claude 경로. 없는 파일이라 실제로 실행되지는 않는다.</summary>
+    public string? ClaudePath { get; init; }
+
     public TestHost(string? storageDir = null)
     {
         StorageDir = storageDir ?? Path.Combine(Path.GetTempPath(), "mm-web-" + Guid.NewGuid().ToString("N"));
@@ -89,7 +92,7 @@ public sealed class TestHost : WebApplicationFactory<Program>
         builder.ConfigureServices(s => s.AddSingleton<IStartupFilter, RemoteIpStartupFilter>());
         builder.ConfigureTestServices(s =>
         {
-            s.AddSingleton(new AiEngineManager(new NoOllama(), (_, _) => System.Threading.Tasks.Task.FromResult<string?>(null)));   // 이 PC의 Ollama·CLI와 무관하게 내장 가이드로 시작한다
+            s.AddSingleton(new AiEngineManager(new NoOllama(), (cmd, _) => System.Threading.Tasks.Task.FromResult(cmd == "claude" ? ClaudePath : null)));   // 이 PC의 Ollama·CLI와 무관하게 내장 가이드로 시작한다
             s.AddSingleton<INetworkProfileSource>(Network);
             s.AddSingleton<IPortProbe>(Probe);
             s.AddSingleton<IMdnsAdvertiser>(Mdns);

@@ -65,6 +65,34 @@ public class SecurityHardeningTests
     }
 
     [Fact]
+    public async Task PaidAiEngine_IsForThePcOnly()
+    {
+        using var host = new TestHost { ClaudePath = @"C:\없는폴더\claude.exe" };
+        var local = await host.LocalAsync();
+        var phone = await host.LanAsync(local);
+        var pick = new { id = "cli:claude", confirmPaid = true };
+
+        Assert.Equal("PC_ONLY", await TestHost.ErrorCode(await phone.SendAsync(Put("/api/ai/engines/current", pick))));
+        Assert.Equal(HttpStatusCode.Forbidden, (await local.SendAsync(Put("/api/ai/engines/current", pick, header: false))).StatusCode);   // 다른 웹페이지
+        Assert.Equal(HttpStatusCode.Forbidden, (await local.SendAsync(Put("/api/ai/engines/current", pick, host: "attacker.example:17800"))).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await phone.SendAsync(Put("/api/ai/engines/current", new { id = "builtin:guide" }))).StatusCode);   // 무료는 폰에서도 된다
+        Assert.Equal(HttpStatusCode.OK, (await local.SendAsync(Put("/api/ai/engines/current", pick))).StatusCode);
+
+        // PC에서 유료로 골라 둔 동안에도 폰의 요청은 유료 엔진에 닿지 않는다
+        async Task<string> Post(HttpClient c, string url, object body)
+        {
+            var r = Put(url, body);
+            r.Method = HttpMethod.Post;
+            return await (await c.SendAsync(r)).Content.ReadAsStringAsync();
+        }
+        Assert.Contains("PC 본체에서만", await Post(phone, "/api/ai/ask", new { text = "골드 버는 법" }));
+        Assert.Contains("PC_ONLY", await Post(phone, "/api/personas/generate", new { request = "공주기사" }));
+        Assert.Contains("PC_ONLY", await Post(phone, "/api/chatter/line", new { persona = "Scrooge" }));
+        Assert.Contains("\"stop\"", await Post(phone, "/api/ai/ask", new { text = "멈춰!" }));   // 게임 명령은 폰에서도 그대로 된다
+        Assert.Contains("시작 실패", await Post(local, "/api/ai/ask", new { text = "골드 버는 법" }));   // PC에서는 엔진까지 간다
+    }
+
+    [Fact]
     public void ClientErrorLog_LineBreaksBecomeSpaces() =>
         Assert.Equal("a  b c", CommsEndpoints.OneLine("a\r\nb\tc"));
 }

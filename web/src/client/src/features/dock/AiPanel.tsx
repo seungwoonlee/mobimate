@@ -71,7 +71,7 @@ async function ask(text: string) {
   try {
     const res = await fetch('/api/ai/ask', {
       method: 'POST', signal: abort.signal,
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', 'X-MobiMate-Req': '1' },
       body: JSON.stringify({ text }),
     });
     if (!res.ok || !res.body) {

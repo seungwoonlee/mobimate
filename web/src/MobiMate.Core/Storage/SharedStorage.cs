@@ -216,11 +216,10 @@ public sealed class SharedFileTracker(string path)
                 return RefreshResult.Unavailable;
 
             case LoadStatus.Quarantined:
-                // 손상 파일은 .bak으로 격리됐다. 이미 읽은 값이 있으면 그것을 지키고, 없으면 빈 기록으로 시작한다(원래 동작)
+                // 손상 파일은 .bak으로 격리됐다. 이미 읽은 값이 있으면 그것을 지키고(백업보다 새것), 없으면 되살린 백업이나 빈 기록으로 시작한다(원래 동작)
                 _stamp = FileStamp.Of(Path);
                 _loadedOnce = true;
                 _missingSinceMs = -1;
-                value = null;
                 return hasMemory ? RefreshResult.KeepMemory : RefreshResult.Reloaded;
 
             default:   // Missing

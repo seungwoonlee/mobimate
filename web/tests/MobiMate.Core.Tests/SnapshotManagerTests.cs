@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Text.Json;
 using Xunit;
 
@@ -108,6 +110,60 @@ public class SnapshotManagerTests : IDisposable
         var dbBaks = Directory.GetFiles(_testDir, "character_history_db.json.corrupted.*.bak");
         Assert.Single(snapBaks);
         Assert.Single(dbBaks);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("{ broken")]
+    [InlineData("\0\0\0\0")]   // 정전 뒤 0으로 채워진 파일
+    public void DamagedDb_IsRestoredFromTheBackup_AndSurvivesTheNextSaves(string damaged)
+    {
+        var m = new SnapshotManager(_testDir);
+        m.SetCustomName("류트", "전사", "하나");
+        m.SetCustomName("류트", "궁수", "둘");   // 두 번째 저장이 .bak을 남긴다
+        var db = Path.Combine(_testDir, "character_history_db.json");
+        File.WriteAllText(db, damaged);
+
+        Assert.Equal("하나", new SnapshotManager(_testDir).GetProfile("류트", "전사")!.CustomName);
+        Assert.Single(Directory.GetFiles(_testDir, "character_history_db.json.corrupted.*.bak"));
+
+        var again = new SnapshotManager(_testDir);   // 저장하기 전에 다시 켜도 남아 있다
+        again.SetCustomName("류트", "마법사", "셋");
+        again.SetCustomName("류트", "음유시인", "넷");
+        Assert.Equal("하나", new SnapshotManager(_testDir).GetProfile("류트", "전사")!.CustomName);
+    }
+
+    [Fact]
+    public void DamagedDb_WhileRunning_KeepsTheNewerMemory_NotTheOlderBackup()
+    {
+        var m = new SnapshotManager(_testDir);
+        m.SetCustomName("류트", "전사", "옛이름");
+        m.SetCustomName("류트", "전사", "새이름");
+        File.WriteAllText(Path.Combine(_testDir, "character_history_db.json"), "{ broken");
+        m.RefreshExternal();
+        Assert.Equal("새이름", m.GetProfile("류트", "전사")!.CustomName);
+    }
+
+    [Fact]
+    public void Save_KeepsSevenDaysOfHistory_AndTheLastRecordOfEachOlderDay()
+    {
+        var today = DateTime.Today;
+        var m = new SnapshotManager(_testDir);
+        m.SetCustomName("류트", "전사", "하나");
+        m.GetProfile("류트", "전사")!.History = new List<CharacterHistoryRecord>
+        {
+            new() { Timestamp = today.AddDays(-9).AddHours(1), Gold = 1 },
+            new() { Timestamp = today.AddDays(-9).AddHours(5), Gold = 2 },
+            new() { Timestamp = today.AddDays(-8).AddHours(1), Gold = 3 },
+            new() { Timestamp = today.AddDays(-8).AddHours(23), Gold = 4 },
+            new() { Timestamp = today.AddDays(-7), Gold = 5 },
+            new() { Timestamp = today.AddDays(-7).AddHours(1), Gold = 6 },
+            new() { Timestamp = today, Gold = 7 },
+        };
+        m.SaveSnapshotsNow();
+
+        var kept = new SnapshotManager(_testDir).GetProfile("류트", "전사")!.History.Select(h => h.Gold);
+        Assert.Equal(new long[] { 2, 4, 5, 6, 7 }, kept);
     }
 
     [Fact]
