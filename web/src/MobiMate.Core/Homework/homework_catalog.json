@@ -66,6 +66,8 @@
       "title": "앙그르바한", "subtitle": "필드 보스 앙그르바한 (주간 1회 택1 · 보스 전용 지역에 들어가면 완료)", "icon": "field-boss", "goal": 1, "bossNames": ["앙그르바한", "앙그라바한"],
       "spaceNames": ["원념이 메아리치는 곳"], "entrySpaceNames": ["원념이 메아리치는 곳"], "clearQuestTitles": ["앙그르바한의 영역 나가기"],
       "tokenCurrency": "미스틱 다이스 열쇠 상자", "tokenIsItem": true, "tokenMinIncrease": 6, "tokenRequiresSpace": true, "tokenAuto": true, "autoCheck": true, "cardLabel": "앙그르바한" },
+    { "id": "fieldboss_aerakan", "category": "fieldBoss", "period": "weekly", "share": "character", "mode": "manual", "clearGroup": "fieldBoss", "pool": "field_boss_weekly",
+      "title": "아에라칸", "subtitle": "거인의 무덤 필드 보스 (주간 1회 택1)", "icon": "field-boss", "goal": 1, "bossNames": ["아에라칸"] },
 
     { "id": "raid_scars", "growthLockTarget": "레이드", "category": "raid", "period": "weekly", "share": "character", "mode": "manual", "clearGroup": "raid",
       "title": "적월의 스카스", "subtitle": "주간 레이드 적월의 스카스 (새로 생김 · 자동 판정 정보는 아직 모름, 직접 체크)", "icon": "raid", "goal": 1, "bossNames": ["적월의 스카스"], "autoCheck": true, "cardLabel": "스카스" },

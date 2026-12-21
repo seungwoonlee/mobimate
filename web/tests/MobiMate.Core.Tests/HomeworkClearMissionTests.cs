@@ -185,6 +185,17 @@ public class HomeworkClearMissionTests : IDisposable
     }
 
     [Fact]
+    public void FieldBoss_Aerakan_CompletesByTheCounterAfterFightingIt()
+    {
+        var svc = NewService();
+        svc.Evaluate(Main, Obs("거인의 무덤", new[] { Boss1(0), Boss2(0) }, Fighting("아에라칸")));
+        _now += TimeSpan.FromMinutes(4);
+        svc.Evaluate(Main, Obs("거인의 무덤", new[] { Boss1(1), Boss2(1) }, Idle()));
+        Assert.Equal(HomeworkCardStatus.AutoDone, Card(svc, Main, "fieldboss_aerakan").Status);
+        Assert.Equal(HomeworkCardStatus.PoolDone, Card(svc, Main, "fieldboss_angrbahan").Status);
+    }
+
+    [Fact]
     public void WithoutTheMissionInTheList_NothingChanges_AndTheFirstObservationAfterSwitchingIsIgnored()
     {
         var svc = NewService();

@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import type { HomeworkAuto, HomeworkCard } from '../api/types';
 import { withFieldBossChip, splitHwRows } from './characters';
 import { checklistRows } from './overview';
+import { BOSSES } from './homework';
+import catalogText from '../../../MobiMate.Core/Homework/homework_catalog.json?raw';
 
 const card = (id: string, status: HomeworkCard['status'], pool: string | null = null, extra: Partial<HomeworkCard> = {}): HomeworkCard => ({
   id, category: pool ? 'fieldBoss' : 'raid', categoryTitle: pool ? '필드 보스' : '레이드', period: 'weekly', share: 'character', mode: 'manual',
@@ -10,7 +12,11 @@ const card = (id: string, status: HomeworkCard['status'], pool: string | null = 
 });
 
 describe('필드 보스 택1 (2026-10-22)', () => {
-  it('체크 목록은 여섯 보스를 한 줄로 묶고 넘긴 보스 이름을 보여 준다', () => {
+  it('보스 고르기 창에는 카탈로그의 필드 보스가 모두 있다', () => {
+    const items = (JSON.parse(catalogText) as { items: { id: string; title: string; pool?: string }[] }).items;
+    expect(BOSSES).toEqual(items.filter(i => i.pool === 'field_boss_weekly').map(({ id, title }) => ({ id, title })));
+  });
+  it('체크 목록은 모든 보스를 한 줄로 묶고 넘긴 보스 이름을 보여 준다', () => {
     const rows = checklistRows([card('raid_a', 'pending'), card('크라마', 'autoDone', 'p'), card('페리', 'poolDone', 'p'), card('토르모그', 'poolDone', 'p')]);
     expect(rows.map(r => r.title)).toEqual(['raid_a', '필드 보스 (택1)']);
     expect(rows[1]).toMatchObject({ done: true, right: '크라마' });
