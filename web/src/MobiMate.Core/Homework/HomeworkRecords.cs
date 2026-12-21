@@ -55,6 +55,9 @@ public sealed class HomeworkLedger
     /// <summary>묶음(raid·abyss·fieldBoss)별 성장 가이드 이번 주 클리어 합계. 믿을 때만 저장한다. 키 = clearGroup. 다른 PC·모바일에서 한 클리어까지 센다.</summary>
     public Dictionary<string, GroupTotal>? GroupTotals { get; set; }
 
+    /// <summary>묶음별로 가이드가 주간 미션과 어긋난다고 확인한 시각. 이번 주 것이면 그 묶음의 가이드를 쓰지 않는다(지난주 어비스 보상 수령 등).</summary>
+    public Dictionary<string, DateTimeOffset>? GuideDistrustUtc { get; set; }
+
     /// <summary>묶음 합계 신뢰 판정용 실행 중 기억(저장하지 않는다)</summary>
     [System.Text.Json.Serialization.JsonIgnore]
     public Dictionary<string, GroupWatch> GroupWatches { get; } = new(StringComparer.OrdinalIgnoreCase);

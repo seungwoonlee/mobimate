@@ -36,7 +36,7 @@ export const SEASON_IDS: ReadonlySet<string> = new Set(['weekly_nightmare_drill'
 /** 숙제 칸 → 추천(전투력 기준) 콘텐츠. 입장 전투력에 못 미치는 캐릭터는 그 칸을 비활성화한다 */
 export const HW_CUTOFF: Record<string, string> = {
   weekly_vanguard_breach: 'vanguard_breach',
-  raid_scars: 'scars', raid_cavrak: 'cavrak', raid_airel: 'airel', raid_white_succubus: 'white_succubus',
+  raid_crateya: 'crateya', raid_scars: 'scars', raid_cavrak: 'cavrak', raid_airel: 'airel', raid_white_succubus: 'white_succubus',
   abyss_illusory_anchorage: 'abyss', abyss_madness_cave: 'abyss', abyss_scattered_waterway: 'abyss',
 };
 

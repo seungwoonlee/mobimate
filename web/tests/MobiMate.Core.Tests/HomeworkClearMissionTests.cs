@@ -185,6 +185,21 @@ public class HomeworkClearMissionTests : IDisposable
     }
 
     [Fact]
+    public void FieldBoss_Aerakan_IsDoneByTheRewardInItsArea_NotByEntering()
+    {
+        const string area = "섬뜩한 바람이 휘몰아치는 곳";   // 2026-12-21 실측 2회: 골드 +210,100
+        HomeworkObservation Gold(string space, long gold) => new(Environment: new EnvironmentInfo("채널 1", null, null, space), Currencies: new List<CurrencyItem> { new("골드", gold) });
+        var svc = NewService();
+        svc.Evaluate(Main, Gold("거인의 무덤", 24_460_160));
+        _now += TimeSpan.FromSeconds(30);
+        svc.Evaluate(Main, Gold(area, 24_460_160));
+        Assert.NotEqual(HomeworkCardStatus.AutoDone, Card(svc, Main, "fieldboss_aerakan").Status);
+        _now += TimeSpan.FromMinutes(1);
+        svc.Evaluate(Main, Gold(area, 24_670_260));
+        Assert.Equal(HomeworkCardStatus.AutoDone, Card(svc, Main, "fieldboss_aerakan").Status);
+    }
+
+    [Fact]
     public void FieldBoss_Aerakan_CompletesByTheCounterAfterFightingIt()
     {
         var svc = NewService();

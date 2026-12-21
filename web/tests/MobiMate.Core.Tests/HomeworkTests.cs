@@ -26,9 +26,9 @@ public class HomeworkTests : IDisposable
     // ── TST-10 카탈로그 ──
 
     [Fact]
-    public void Catalog_Has33Items_AndPassesValidation()
+    public void Catalog_Has34Items_AndPassesValidation()
     {
-        Assert.Equal(33, _catalog.Items.Count);   // 메모리얼 사가는 2026-11-30에 뺐다. 2026-12-19: 일일 검은 구멍 −1, 은동전·심층 던전 +2, 2026-12-21: 아에라칸 +1
+        Assert.Equal(34, _catalog.Items.Count);   // 메모리얼 사가는 2026-11-30에 뺐다. 2026-12-19: 일일 검은 구멍 −1, 은동전·심층 던전 +2, 2026-12-21: 아에라칸·크라테야 +2
         Assert.Empty(_catalog.Validate());
         Assert.Equal(7, _catalog.Items.Count(i => i.Pool == "field_boss_weekly"));
     }
