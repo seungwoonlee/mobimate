@@ -21,7 +21,7 @@ export const HW_GROUPS: { title: string; cells: { id: string; label: string }[] 
 
 type State = 'done' | 'todo' | 'unknown' | 'locked';
 
-interface Cell { key: string; label: string; state: State; note?: string; /** 클리어 추정(미션 카운터는 올랐는데 어느 항목인지 모름): 눌러서 확인 */ guess?: boolean; guessLabel?: string; groupNote?: string; /** 남은 횟수 (뱅가드, 미완료일 때) */ left?: number; /** 여러 번 해야 끝나는 숙제의 목표 횟수와 지금 횟수: 누를 때마다 0→1→…→목표→0 */ steps?: number; step?: number; /** 손으로 입력하는 수치 칸(랭킹): 단위와 지금 값 */ unit?: string; value?: number; toggleId?: string; boss?: boolean }
+interface Cell { key: string; label: string; state: State; note?: string; /** 클리어 추정(미션 카운터는 올랐는데 어느 항목인지 모름): 눌러서 확인 */ guess?: boolean; guessLabel?: string; groupNote?: string; /** 남은 횟수 (뱅가드, 미완료일 때) */ left?: number; /** 여러 번 해야 끝나는 숙제의 목표 횟수와 지금 횟수: 누를 때마다 0→1→…→목표→0 */ steps?: number; step?: number; /** 검은 구멍: 오늘 완료/오늘 가능/이번 주 가능 */ stepText?: string; /** 손으로 입력하는 수치 칸(랭킹): 단위와 지금 값 */ unit?: string; value?: number; toggleId?: string; boss?: boolean }
 
 /** 한 캐릭터의 칸들: 일반 숙제 8개 + 필드 보스 1개 */
 export function cellsOf(c: Pick<CharacterCard, 'homework' | 'fieldBoss'> & Partial<Pick<CharacterCard, 'combat' | 'level' | 'recommend'>>): Cell[] {
@@ -31,11 +31,12 @@ export function cellsOf(c: Pick<CharacterCard, 'homework' | 'fieldBoss'> & Parti
     const why = entryShort(c, x.id);
     if (why != null) return { key: x.id, label: x.label, state: 'locked', note: why } as Cell;
     const state = h?.state ?? 'unknown';
-    const steps = STEP_GOALS[x.id] ? (h?.goal ?? STEP_GOALS[x.id]) : undefined;   // 서버가 게임 최대 횟수를 주면 그 값
+    const e = h?.entries;   // 검은 구멍: 칸을 누르면 오늘 완료 횟수가 0 → 오늘 가능 → 0으로 돈다
+    const steps = e ? e.today : STEP_GOALS[x.id] ? (h?.goal ?? STEP_GOALS[x.id]) : undefined;   // 서버가 게임 최대 횟수를 주면 그 값
     // 단계 칸의 현재 단계는 남은 횟수 그대로 쓴다(남은 1회=7/8을 0으로 읽으면 안 된다). 아래 left는 칩 표시용이라 1회는 뺀다
     const left = state === 'todo' && h?.remaining != null && h.remaining > 1 ? h.remaining : undefined;   // "남은 1회"는 보이지 않는다
     const unit = VALUE_UNITS[x.id];
-    return { key: x.id, label: x.label, state, left, guess: h?.guess, guessLabel: h?.guessLabel, groupNote: h?.groupNote, toggleId: x.id, steps, step: steps ? stepOf(steps, state === 'done', state === 'todo' ? h?.remaining : undefined) : undefined, unit, value: unit ? (h?.value ?? 0) : undefined } as Cell;
+    return { key: x.id, label: x.label, state, left, guess: h?.guess, guessLabel: h?.guessLabel, groupNote: h?.groupNote, toggleId: x.id, steps, stepText: e ? `${e.doneToday}/${e.today}/${e.week}` : undefined, step: e ? e.doneToday : steps ? stepOf(steps, state === 'done', state === 'todo' ? h?.remaining : undefined) : undefined, unit, value: unit ? (h?.value ?? 0) : undefined } as Cell;
   }));
   cells.push({ key: 'field_boss', label: '필드보스', state: c.fieldBoss.state, note: c.fieldBoss.item ?? undefined, guess: c.fieldBoss.guess, boss: true });
   return cells;
@@ -100,6 +101,7 @@ export function HomeworkView() {
             칸을 누르면 <b>미완료 ↔ 완료</b>가 바뀝니다(수동 체크).<br />
             <b>사용자지정</b> 칸은 내가 정하는 숙제입니다. 머리글을 누르면 이름을 바꾸고, ＋로 칸을 더합니다. 누르면 켜짐/꺼짐이 바뀌고, <b>매주 월요일 06시</b>에 모두 꺼집니다{custom.nextResetUtc && <> (리셋까지 {until(custom.nextResetUtc, now)})</>}.<br />
             횟수 칸(소환의 결계 7단계, 검은 구멍)은 누를 때마다 <b>0 → 1 → 2 → … → 완료 → 0</b>으로 돕니다. 한 단계 뒤로는 Shift+클릭이나 우클릭입니다.<br />
+            검은 구멍은 <b>오늘 완료/오늘 가능/이번 주 가능</b> 횟수입니다. 주간 7회에 매일 1회가 더해지고, 안 쓴 매일 1회는 06시에 사라집니다.<br />
             <span className="hw-legend done">✓ 완료</span> <span className="hw-legend todo">○ 미완료(이번 주기에 확인)</span> <span className="hw-legend unknown">· 미확인(아직 확인 전, 미완료로 봅니다)</span> ·
             입장 조건(전투력·레벨·퀘스트)이 안 되는 캐릭터의 칸은 비워 둡니다. 지금 접속한 캐릭터만 실시간이고, 다른 캐릭터는 마지막으로 접속했을 때 본 값입니다.
           </p>
@@ -174,9 +176,10 @@ function CellView({ x, c, onBoss }: { x: Cell; c: CharacterCard; onBoss: (c: Cha
   const guess = !!x.guess && !done;   // 미션 카운터는 올랐는데 어느 항목인지 못 가렸다
   const stepped = x.steps != null && x.step != null;
   const stepUnit = STEP_UNITS[x.key];
-  const text = stepped ? (stepUnit ? `${x.step}${stepUnit}` : `${x.step}/${x.steps}`) : guess ? (x.guessLabel === '?' ? '?' : '클리어 추정') : x.left != null ? `남은 ${x.left}${leftUnit(x.key)}` : STATE_TEXT[x.state];
+  const text = x.stepText ?? (stepped ? (stepUnit ? `${x.step}${stepUnit}` : `${x.step}/${x.steps}`) : guess ? (x.guessLabel === '?' ? '?' : '클리어 추정') : x.left != null ? `남은 ${x.left}${leftUnit(x.key)}` : STATE_TEXT[x.state]);
   const otherPc = x.boss && done && !x.note;   // 필드 보스를 다른 곳에서 끝냈고 이름은 모른다
-  const label = `${x.label} ${text}${x.note ? ` (${x.note})` : ''}`;
+  const entriesTip = x.stepText && `오늘 ${x.step}회 완료 · 오늘 ${x.steps}회 가능 · 이번 주 ${x.stepText.split('/')[2]}회 가능`;
+  const label = `${x.label} ${entriesTip ?? text}${x.note ? ` (${x.note})` : ''}`;
   const characterKey = c.isCurrent ? undefined : c.key;
   const onClick = (e: MouseEvent<HTMLButtonElement>) => {
     if (stepped) {   // 일부만 했을 수 있어 0→1→2→…→목표(완료)→0. Shift를 누르고 누르면 한 단계 뒤로
@@ -190,7 +193,7 @@ function CellView({ x, c, onBoss }: { x: Cell; c: CharacterCard; onBoss: (c: Cha
     for (const b of cleared.length ? cleared : BOSSES) void setHomework(b.id, { completed: false, characterKey });
   };
   return (
-    <button type="button" className={`hw-cell ${x.state}${guess ? ' guess' : ''}${SEASON_IDS.has(x.key) ? ' season' : ''} btn-cell`} title={SEASON_IDS.has(x.key) ? SEASON_NOTE : otherPc ? OTHER_PC : x.groupNote} aria-pressed={done} onContextMenu={stepped ? (e => { e.preventDefault(); void setHomework(x.toggleId!, { count: prevStep(x.step!), characterKey }); }) : undefined} aria-label={`${label} — 눌러서 ${stepped ? `${nextStep(x.step!, x.steps!)}/${x.steps}회로` : done ? '미완료로' : '완료로'} 바꾸기`} onClick={onClick}>
+    <button type="button" className={`hw-cell ${x.state}${guess ? ' guess' : ''}${SEASON_IDS.has(x.key) ? ' season' : ''} btn-cell`} title={SEASON_IDS.has(x.key) ? SEASON_NOTE : otherPc ? OTHER_PC : entriesTip ?? x.groupNote} aria-pressed={done} onContextMenu={stepped ? (e => { e.preventDefault(); void setHomework(x.toggleId!, { count: prevStep(x.step!), characterKey }); }) : undefined} aria-label={`${label} — 눌러서 ${stepped ? `${nextStep(x.step!, x.steps!)}/${x.steps}회로` : done ? '미완료로' : '완료로'} 바꾸기`} onClick={onClick}>
       <span className="hw-cell-name">{x.label}</span>
       <span className="hw-cell-state">{done ? <Icon name="check" size={13} /> : x.state === 'todo' ? '○' : '·'} {x.note && done ? x.note : otherPc ? '다른 곳' : text}</span>
     </button>

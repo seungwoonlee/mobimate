@@ -57,12 +57,13 @@ test('숙제: 뱅가드는 주 1회라 다른 1회성 숙제처럼 완료/미완
   await expect(cell).toHaveAttribute('aria-pressed', 'false');
 });
 
-test('숙제: 소환의 결계(7단계)·검은 구멍(14회)은 눌러서 올리고 Shift+클릭으로 한 단계 뒤로 간다 (2026-10-24, 검은 구멍 14회 2026-11-02)', async ({ page }) => {
+test('숙제: 소환의 결계(7단계)·검은 구멍(오늘 8회)은 눌러서 올리고 Shift+클릭으로 한 단계 뒤로 간다 (2026-10-24, 검은 구멍 오늘/이번 주 표시 2026-12-21)', async ({ page }) => {
   await page.goto('/homework');
-  for (const [name, goal] of [['소환의 결계', 7], ['검은 구멍', 14]] as const) {
+  for (const [name, goal] of [['소환의 결계', 7], ['검은 구멍', 8]] as const) {
     const cell = page.locator('.hw-row.current').getByRole('button', { name: new RegExp(`^${name} `) });
     for (let i = 0; i < goal + 1 && !(await cell.textContent())!.includes(`0/${goal}`); i++) await cell.click();   // 0으로 맞추고 시작
     await expect(cell).toContainText(`0/${goal}`);
+    if (name === '검은 구멍') await expect(cell).toContainText(/0\/8\/(8|9|1[0-4])$/);   // 오늘 완료/오늘 가능/이번 주 가능(요일마다 다름)
     await cell.click(); await cell.click(); await cell.click();
     await expect(cell).toContainText(`3/${goal}`);
     await expect(cell).toHaveAttribute('aria-pressed', 'false');

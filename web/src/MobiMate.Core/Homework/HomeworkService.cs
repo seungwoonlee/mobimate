@@ -19,7 +19,10 @@ public sealed record HomeworkCard(
 
 /// <summary>캐릭터 카드에 보여 줄 자동 판정 숙제 한 줄. State: done / todo / unknown.</summary>
 /// <param name="Guess">"클리어 추정": 주간 미션 카운터는 올랐는데 어느 항목인지 못 가렸다(눌러서 확인). 완료가 아닐 때만 true.</param>
-public sealed record HomeworkAutoStatus(string Id, string Title, string Period, string State, string? Evidence, int? Remaining = null, string Category = "", bool Guess = false, int? Value = null, string? Locked = null, int? Goal = null, string? GuessLabel = null, string? GroupNote = null);
+public sealed record HomeworkAutoStatus(string Id, string Title, string Period, string State, string? Evidence, int? Remaining = null, string Category = "", bool Guess = false, int? Value = null, string? Locked = null, int? Goal = null, string? GuessLabel = null, string? GroupNote = null, HomeworkEntries? Entries = null);
+
+/// <summary>주간 횟수에 매일 추가 횟수가 붙는 숙제(검은 구멍): 오늘 완료 / 오늘 가능(이미 한 것 포함) / 이번 주 가능(이미 한 것과 남은 날의 추가분 포함)</summary>
+public sealed record HomeworkEntries(int DoneToday, int Today, int Week);
 
 /// <summary>공유 풀(필드 보스 택1)의 캐릭터별 현황. State: done / todo / unknown, Item = 넘긴 보스 이름(완료일 때).</summary>
 public sealed record HomeworkPoolStatus(string State, string? Item, bool Guess = false);
@@ -193,7 +196,8 @@ public sealed class HomeworkService
             }
 
             var goal = HomeworkEvaluator.GoalOf(def, character.GrowthGuide);   // 횟수 숙제는 게임의 최대 횟수(MaxCount)를 따른다
-            var newCount = count.HasValue ? Math.Clamp(count.Value, 0, goal) : completed == true ? goal : 0;
+            var before = def.DailyExtra > 0 ? goal - (st.DayStartLeft ?? goal) : 0;   // 매일 횟수가 더해지는 숙제의 count는 오늘 한 횟수다
+            var newCount = count.HasValue ? before + Math.Clamp(count.Value, 0, goal - before) : completed == true ? goal : before;
             var done = count.HasValue ? newCount >= goal : completed == true;
 
             st.Count = newCount;
@@ -351,6 +355,7 @@ public sealed class HomeworkService
                     var fresh = ledger != null && (def.SeasonReset || (def.Period == HomeworkPeriod.Daily ? ledger.LastDailyResetUtc : ledger.LastWeeklyResetUtc) >= cycleStart);   // 시즌제는 주기 리셋이 없다
                     var st = fresh ? ledger!.Items.GetValueOrDefault(def.Id) : null;
                     var goal = HomeworkEvaluator.GoalOf(def, ledger?.GrowthGuide);   // 단계 카운터의 목표: 게임의 최대 횟수, 모르면 카탈로그 값
+                    if (def.DailyExtra > 0 && st != null && ledger!.LastDailyResetUtc < lastDaily) st = HomeworkEvaluator.RollDay(def, st, goal);   // 접속 안 한 캐릭터도 06:00에 하루를 넘겨 보인다
                     var stepN = st == null ? null : HomeworkEvaluator.StepCountUnder(st, goal);
                     string state;
                     if (st?.Completed == true) state = "done";
@@ -382,7 +387,8 @@ public sealed class HomeworkService
                         def.Category, guess, def.EffectiveMode == HomeworkMode.ManualValue && st?.Completed == true ? st.Count : null,
                         HomeworkEvaluator.GrowthLockHint(def, ledger?.GrowthGuide),   // 게임의 잠금 안내(레벨·퀘스트 조건): 입장 불가 표시에 쓴다
                         def.EffectiveMode == HomeworkMode.ManualStepCounter ? goal : null,   // 단계 카운터의 목표(게임 최대 횟수): 화면이 단계를 계산한다
-                        guessLabel, groupNote));
+                        guessLabel, groupNote,
+                        def.DailyExtra > 0 ? HomeworkEvaluator.EntriesOf(def, st, goal, now) : null));
                 }
                 result[key] = list;
             }
