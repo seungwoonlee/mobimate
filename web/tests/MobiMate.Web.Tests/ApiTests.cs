@@ -41,13 +41,11 @@ public class ApiTests
         Assert.Equal("매우 어려움 2", abyss.GetProperty("next").GetProperty("tier").GetString());
         Assert.Equal(0, abyss.GetProperty("next").GetProperty("mdefShort").GetInt64());   // 저항은 충분하고 전투력만 모자란다
         Assert.False(cut.GetProperty("stale").GetBoolean());
-        var succubus = cut.GetProperty("contents").EnumerateArray().Single(x => x.GetProperty("id").GetString() == "white_succubus");
-        Assert.Equal(System.Text.Json.JsonValueKind.Null, succubus.GetProperty("next").ValueKind);   // 최고 난이도
         var cavrak = cut.GetProperty("contents").EnumerateArray().Single(x => x.GetProperty("id").GetString() == "cavrak");
         Assert.Equal(System.Text.Json.JsonValueKind.Null, cavrak.GetProperty("entryShort").ValueKind);
 
         var ov = await TestHost.Data(await c.GetAsync("/api/overview"));
-        Assert.Equal(7, ov.GetProperty("cutoffs").GetProperty("contents").GetArrayLength());
+        Assert.Equal(6, ov.GetProperty("cutoffs").GetProperty("contents").GetArrayLength());
     }
 
     [Fact]
@@ -449,7 +447,7 @@ public class ApiTests
         using var host = new TestHost();
         var c = await host.LocalAsync();
         var board = await TestHost.Data(await c.GetAsync("/api/homework"));
-        Assert.Equal(28, board.GetProperty("cards").GetArrayLength());   // 열려 있지 않은 레이드 2종과 잠시 끈 은동전·심층 던전은 목록에서 빠지고, 수치 입력(드릴 랭킹)은 카드가 아니다
+        Assert.Equal(27, board.GetProperty("cards").GetArrayLength());   // 열려 있지 않은 레이드 3종과 잠시 끈 은동전·심층 던전은 목록에서 빠지고, 수치 입력(드릴 랭킹)은 카드가 아니다
         Assert.Equal("pending", Card(board, "raid_cavrak").GetProperty("status").GetString());   // 계정 도전과제로 오탐 안 됨
 
         Assert.Equal(HttpStatusCode.OK, (await c.PutAsJsonAsync("/api/homework/raid_cavrak", new { completed = true })).StatusCode);

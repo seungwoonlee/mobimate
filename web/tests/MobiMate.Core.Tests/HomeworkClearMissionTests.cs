@@ -75,7 +75,7 @@ public class HomeworkClearMissionTests : IDisposable
         Assert.Equal(HomeworkCardStatus.AutoDone, airel.Status);
         Assert.Contains("레이드 1회 토벌", airel.Evidence);
         Assert.Equal(HomeworkCardStatus.Pending, Card(svc, Main, "raid_cavrak").Status);
-        Assert.Equal(HomeworkCardStatus.Pending, Card(svc, Main, "raid_white_succubus").Status);
+        Assert.Equal(HomeworkCardStatus.Pending, Card(svc, Main, "raid_scars").Status);
     }
 
     [Fact]
@@ -85,7 +85,7 @@ public class HomeworkClearMissionTests : IDisposable
         svc.Evaluate(Main, Obs(Town, new[] { Raid(0) }));
         _now += TimeSpan.FromMinutes(5);
         svc.Evaluate(Main, Obs(Town, new[] { Raid(1) }));                               // 어느 레이드인지 알 길이 없다
-        foreach (var id in new[] { "raid_cavrak", "raid_airel", "raid_white_succubus" })
+        foreach (var id in new[] { "raid_cavrak", "raid_airel" })
         {
             var c = Card(svc, Main, id);
             Assert.Equal(HomeworkCardStatus.Pending, c.Status);                         // 추측으로 완료하지 않는다
@@ -247,7 +247,7 @@ public class HomeworkClearMissionTests : IDisposable
         _now += TimeSpan.FromMinutes(5);
         svc.Evaluate(Main, Obs(Town, new[] { Raid(1), Boss1(1) }));                       // 레이드·필드 보스 모두 올랐지만 어느 것인지는 모른다
         var autos = svc.GetAutoStatuses(new[] { Main })[Main];
-        Assert.All(autos.Where(a => a.Id is "raid_cavrak" or "raid_airel" or "raid_white_succubus"), a => Assert.True(a.Guess, a.Id));
+        Assert.All(autos.Where(a => a.Id is "raid_cavrak" or "raid_airel"), a => Assert.True(a.Guess, a.Id));
         Assert.All(autos.Where(a => a.Id.StartsWith("abyss_")), a => Assert.False(a.Guess, a.Id));   // 어비스 미션은 안 올랐다
         var boss = svc.GetFieldBossStatuses(new[] { Main })[Main];
         Assert.Equal("done", boss.State);                                                  // 필드 보스는 택1: 카운터가 오른 것만으로 이번 주 끝
@@ -284,11 +284,11 @@ public class HomeworkClearMissionTests : IDisposable
     public void GoldRisingInsideTheRaidArea_CompletesThatRaid_EvenWhenTheAccountMissionIsAlreadyFull()
     {
         var svc = NewService();
-        svc.Evaluate(Main, Gold("먼 바다의 빛바랜 환영", 37_127_037));
-        Assert.Equal(HomeworkCardStatus.InProgress, Card(svc, Main, "raid_white_succubus").Status);   // 들어온 것은 진행 중
+        svc.Evaluate(Main, Gold("먼 바다의 춤추는 바람", 37_127_037));
+        Assert.Equal(HomeworkCardStatus.InProgress, Card(svc, Main, "raid_airel").Status);   // 들어온 것은 진행 중
         _now += TimeSpan.FromSeconds(40);
-        svc.Evaluate(Main, Gold("먼 바다의 빛바랜 환영", 37_228_237, 3168));
-        var card = Card(svc, Main, "raid_white_succubus");
+        svc.Evaluate(Main, Gold("먼 바다의 춤추는 바람", 37_228_237, 3168));
+        var card = Card(svc, Main, "raid_airel");
         Assert.Equal(HomeworkCardStatus.AutoDone, card.Status);
         Assert.Contains("골드", card.Evidence);
         Assert.Equal(HomeworkCardStatus.Pending, Card(svc, Main, "raid_cavrak").Status);
@@ -301,7 +301,7 @@ public class HomeworkClearMissionTests : IDisposable
         svc.Evaluate(Main, Gold(Town, 1_000_000));
         _now += TimeSpan.FromSeconds(30);
         svc.Evaluate(Main, Gold(Town, 1_200_000));                                       // 마을에서 판매
-        Assert.All(new[] { "raid_cavrak", "raid_airel", "raid_white_succubus" }, id => Assert.Equal(HomeworkCardStatus.Pending, Card(svc, Main, id).Status));
+        Assert.All(new[] { "raid_cavrak", "raid_airel" }, id => Assert.Equal(HomeworkCardStatus.Pending, Card(svc, Main, id).Status));
 
         _now += TimeSpan.FromHours(3);                                                   // 오래 안 봤다
         svc.Evaluate(Main, Gold("먼 바다의 바위 협곡", 1_500_000));                       // 그 사이 다른 곳에서 번 골드
@@ -318,7 +318,6 @@ public class HomeworkClearMissionTests : IDisposable
     [Theory]
     [InlineData("<color=orange>에이렐</color> 토벌 완료", "raid_airel")]
     [InlineData("<color=orange>카브락</color> 토벌 완료", "raid_cavrak")]
-    [InlineData("<color=orange>화이트 서큐버스</color> 토벌 완료", "raid_white_succubus")]
     public void TheGamesKillCompleteQuest_CompletesThatRaid(string quest, string id)
     {
         var svc = NewService();
@@ -329,7 +328,7 @@ public class HomeworkClearMissionTests : IDisposable
         var card = Card(svc, Main, id);
         Assert.Equal(HomeworkCardStatus.AutoDone, card.Status);
         Assert.Contains("토벌 완료", card.Evidence);
-        Assert.All(new[] { "raid_cavrak", "raid_airel", "raid_white_succubus" }.Where(x => x != id),
+        Assert.All(new[] { "raid_cavrak", "raid_airel" }.Where(x => x != id),
             x => Assert.NotEqual(HomeworkCardStatus.AutoDone, Card(svc, Main, x).Status));
     }
 }

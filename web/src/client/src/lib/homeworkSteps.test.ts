@@ -45,9 +45,9 @@ describe('입장 전투력 미달 비활성화', () => {
     expect(entryShort({ combat: 100000, recommend: rec }, 'raid_cavrak')).toBeNull();
   });
   it('입장 레벨에 못 미쳐도 비활성화한다', () => {
-    const ws = [{ id: 'white_succubus', name: '화이트 서큐버스', status: 'locked' as const, tier: null, maxEntry: null, entry: 27000, entryLevel: 65 }];
-    expect(entryShort({ combat: 50000, level: 60, recommend: ws }, 'raid_white_succubus')).toBe('입장 레벨 65 필요 (현재 60)');
-    expect(entryShort({ combat: 50000, level: 65, recommend: ws }, 'raid_white_succubus')).toBeNull();
+    const ws = [{ id: 'airel', name: '에이렐', status: 'locked' as const, tier: null, maxEntry: null, entry: 27000, entryLevel: 65 }];
+    expect(entryShort({ combat: 50000, level: 60, recommend: ws }, 'raid_airel')).toBe('입장 레벨 65 필요 (현재 60)');
+    expect(entryShort({ combat: 50000, level: 65, recommend: ws }, 'raid_airel')).toBeNull();
   });
   it('전투력을 모르거나 전투력과 무관한 숙제는 건드리지 않는다', () => {
     expect(entryShort({ combat: 0, recommend: rec }, 'raid_scars')).toBeNull();
