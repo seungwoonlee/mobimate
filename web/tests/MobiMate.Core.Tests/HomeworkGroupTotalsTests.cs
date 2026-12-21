@@ -19,7 +19,7 @@ public class HomeworkGroupTotalsTests : IDisposable
     private static GrowthGuideItem G(string target, string day, bool done, int? remaining = null, int? max = null) =>
         new(target, day, true, done, remaining, null, max);
 
-    private static GrowthGuideItem Raid(int remaining) => G("레이드", "Weekly", false, remaining, 4);
+    private static GrowthGuideItem Raid(int remaining, int max = 4) => G("레이드", "Weekly", false, remaining, max);
 
     private static HomeworkObservation Obs(params GrowthGuideItem[] guide) => new(GrowthGuide: new GrowthGuideResponse(guide.ToList()));
 
@@ -164,7 +164,7 @@ public class HomeworkGroupTotalsTests : IDisposable
     private HomeworkItemState? Item(string id) =>
         new HomeworkStore(_dir).Load().Characters.GetValueOrDefault(Main)?.Items.GetValueOrDefault(id);
 
-    private static readonly string[] RaidIds = { "raid_scars", "raid_cavrak", "raid_airel", "raid_white_succubus" };
+    private static readonly string[] RaidIds = { "raid_crateya", "raid_scars", "raid_cavrak", "raid_airel", "raid_white_succubus" };
     private static readonly string[] AbyssIds = { "abyss_illusory_anchorage", "abyss_madness_cave", "abyss_scattered_waterway" };
 
     private HomeworkService WithGroup(string target, int max, int remaining)
@@ -177,9 +177,9 @@ public class HomeworkGroupTotalsTests : IDisposable
     }
 
     [Fact]
-    public void 레이드_4of4면_열린칸_모두_자동완료()
+    public void 레이드_5of5면_열린칸_모두_자동완료()
     {
-        WithGroup("레이드", 4, 0);
+        WithGroup("레이드", 5, 0);
         foreach (var id in RaidIds)
         {
             Assert.True(Item(id)!.Completed, id);
@@ -191,24 +191,24 @@ public class HomeworkGroupTotalsTests : IDisposable
     public void 수동_미완료도_이김()
     {
         var svc = Start();
-        svc.Evaluate(Main, Obs(Raid(4)));
+        svc.Evaluate(Main, Obs(Raid(5, 5)));
         svc.Set(Main, "raid_scars", completed: false);
         _now += TimeSpan.FromSeconds(5);
-        svc.Evaluate(Main, Obs(Raid(0)));
+        svc.Evaluate(Main, Obs(Raid(0, 5)));
         Assert.True(Item("raid_scars")!.Completed);
     }
 
     [Fact]
     public void 닫힌_레이드는_안_건드림()
     {
-        WithGroup("레이드", 4, 0);
+        WithGroup("레이드", 5, 0);
         Assert.Null(Item("raid_glasgivnen"));
     }
 
     [Fact]
     public void Max와_열린칸수가_다르면_안함()
     {
-        WithGroup("레이드", 5, 0);
+        WithGroup("레이드", 4, 0);   // 2026-12-21: 크라테야가 열렸는데 게임은 아직 4개로 센다
         foreach (var id in RaidIds) Assert.False(Item(id)?.Completed ?? false, id);
     }
 
@@ -229,6 +229,57 @@ public class HomeworkGroupTotalsTests : IDisposable
         var items = new HomeworkStore(_dir).Load().Characters[Main].Items;
         foreach (var d in _catalog.Items.Where(d => d.ClearGroup == "fieldBoss"))
             Assert.False(items.GetValueOrDefault(d.Id)?.Completed ?? false, d.Id);
+    }
+
+    // ---- 어비스 지난주 보상 수령(2026-12-21): 가이드는 3/3 끝이라는데 이번 주 미션 카운터는 0 ----
+
+    private static HomeworkObservation AbyssObs(int remaining, int missionCount) =>
+        Obs(G("어비스", "Weekly", remaining == 0, remaining, 3)) with
+        {
+            WeeklyMissions = new List<MissionItem> { new("심연이 나를 부른다", "어비스 1회 토벌", missionCount, 1, missionCount >= 1, false) },
+        };
+
+    private void Watch(HomeworkService svc, HomeworkObservation obs, int minutes)
+    {
+        for (var i = 0; i < minutes * 2; i++) { svc.Evaluate(Main, obs); _now += TimeSpan.FromSeconds(30); }
+    }
+
+    [Fact]
+    public void 미션이_0이면_가이드의_어비스_끝을_믿지_않음()
+    {
+        var svc = Start();
+        Watch(svc, AbyssObs(0, 0), 5);
+        foreach (var id in AbyssIds) { Assert.False(Item(id)?.Completed ?? false, id); Assert.Equal("todo", Cell(svc, id).State); Assert.False(Cell(svc, id).Guess); }
+    }
+
+    [Fact]
+    public void 이미_잘못_완료된_어비스는_되돌리고_다른캐릭터가_미션을_올려도_다시_믿지_않음()
+    {
+        var svc = Start();
+        svc.Evaluate(Main, Obs(G("어비스", "Weekly", false, 3, 3)));
+        _now += TimeSpan.FromSeconds(5);
+        svc.Evaluate(Main, Obs(G("어비스", "Weekly", true, 0, 3)));   // 미션 목록 없이 믿어 버린 상태
+        Assert.True(Item(AbyssIds[0])!.Completed);
+        _now += TimeSpan.FromSeconds(5);
+        Watch(svc, AbyssObs(0, 0), 2);
+        Assert.False(Item(AbyssIds[0])!.Completed);
+
+        var later = NewService();                                    // 앱을 다시 켜도 기억한다
+        _now += TimeSpan.FromHours(1);
+        Watch(later, AbyssObs(0, 1), 5);                             // 같은 계정의 다른 캐릭터가 깨서 미션(계정 공유)이 1
+        foreach (var id in AbyssIds) { Assert.False(Item(id)?.Completed ?? false, id); Assert.False(Cell(later, id).Guess); }
+    }
+
+    [Fact]
+    public void 미션이_가이드보다_잠깐_늦으면_진짜_클리어는_그대로_인정()
+    {
+        var svc = Start();
+        svc.Evaluate(Main, AbyssObs(3, 0));
+        _now += TimeSpan.FromSeconds(20);
+        svc.Evaluate(Main, AbyssObs(2, 0));
+        _now += TimeSpan.FromSeconds(20);
+        svc.Evaluate(Main, AbyssObs(2, 1));
+        Assert.Equal(1, Saved("abyss")!.Cleared);
     }
 
     // ---- 읽기 경로(작업 3): "?"·확인된 미완료·필드 보스·묶음 요약 ----
@@ -365,16 +416,16 @@ public class HomeworkGroupTotalsTests : IDisposable
     }
 
     [Fact]
-    public void 게임_4of4가_2of4로_정정되면_이_근거로_된_완료만_풀림()
+    public void 게임_5of5가_2of5로_정정되면_이_근거로_된_완료만_풀림()
     {
         var svc = Start();
-        svc.Evaluate(Main, Obs(Raid(4)));
+        svc.Evaluate(Main, Obs(Raid(5, 5)));
         svc.Set(Main, "raid_scars", completed: true);   // 수동 완료
         _now += TimeSpan.FromSeconds(5);
-        svc.Evaluate(Main, Obs(Raid(0)));
+        svc.Evaluate(Main, Obs(Raid(0, 5)));
         Assert.Equal(HomeworkEvaluator.GroupAllDoneEvidence, Item("raid_cavrak")!.Evidence);
         _now += TimeSpan.FromSeconds(5);
-        svc.Evaluate(Main, Obs(Raid(2)));
+        svc.Evaluate(Main, Obs(Raid(3, 5)));
         Assert.Equal(2, Saved()!.Cleared);
         Assert.True(Item("raid_scars")!.Completed);
         foreach (var id in new[] { "raid_cavrak", "raid_airel", "raid_white_succubus" })

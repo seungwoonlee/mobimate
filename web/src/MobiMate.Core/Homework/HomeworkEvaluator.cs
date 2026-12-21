@@ -64,7 +64,7 @@ public static partial class HomeworkEvaluator
         // 성장 가이드는 캐릭터별이라 캐릭터를 바꾼 직후 첫 관찰(이전 캐릭터 값일 수 있다)은 쓰지 않는다. 같은 내용이면 다시 쓰지 않는다.
         if (!characterJustSwitched && obs.GrowthGuide?.Contents is { Count: > 0 } guideList && !SameGuide(character.GrowthGuide, guideList))
             character.GrowthGuide = guideList.ToList();
-        if (!characterJustSwitched && obs.GrowthGuide?.Contents is { Count: > 0 } groupGuide) HomeworkGroupTotals.Observe(character, groupGuide, nowUtc);   // 가이드가 같아도 3분 확인은 계속 진행한다
+        if (!characterJustSwitched && obs.GrowthGuide?.Contents is { Count: > 0 } groupGuide) HomeworkGroupTotals.Observe(character, groupGuide, MissionCounts(catalog, obs), nowUtc);   // 가이드가 같아도 3분 확인은 계속 진행한다
         if (!characterJustSwitched) CompleteAllWhenGroupDone(character, catalog, nowUtc, changed);
         var questsUsable = !characterJustSwitched && obs.Quests != null;   // 캐릭터를 바꾼 직후의 퀘스트 목록은 이전 캐릭터 것일 수 있다
         var raidSuggestions = ObserveRaidTokens(character, catalog, obs, nowUtc, questsUsable);
@@ -760,11 +760,10 @@ public static partial class HomeworkEvaluator
             foreach (var d in items)
                 if (AreaNow(d, space) || IsProgressSignal(d, obs)) seen[d.Id] = now;   // 지금 지역 안이거나 보스와 싸우는 중
 
-            var wanted = descriptions.Select(HomeworkText.Normalize).ToHashSet();
-            var matched = missions.Where(m => wanted.Contains(HomeworkText.Normalize(m.Description))).ToList();
+            var matched = MatchedMissions(missions, descriptions);
             if (matched.Count == 0) continue;
 
-            var current = matched.Max(m => Math.Clamp(m.CurrentCount, 0, m.GoalCount > 0 ? m.GoalCount : Math.Max(m.CurrentCount, 0)));
+            var current = MissionCount(matched);
             var watching = readAt.TryGetValue(group, out var lastRead) && now - lastRead <= MissionWatchGap;
             readAt[group] = now;
             int? before = watching && counts.TryGetValue(group, out var p) ? p : null;   // 오래전 값과의 차이는 같은 계정의 다른 캐릭터 몫일 수 있다
@@ -792,6 +791,25 @@ public static partial class HomeworkEvaluator
             if (pick != null) result[pick.Id] = new HomeworkSuggestion("missionClearedHere", description, before!.Value, current);
             else foreach (var d in items) result[d.Id] = new HomeworkSuggestion("missionCleared", description, before!.Value, current);
         }
+        return result;
+    }
+
+    private static List<MissionItem> MatchedMissions(IReadOnlyList<MissionItem> missions, IEnumerable<string> descriptions)
+    {
+        var wanted = descriptions.Select(HomeworkText.Normalize).ToHashSet();
+        return missions.Where(m => wanted.Contains(HomeworkText.Normalize(m.Description))).ToList();
+    }
+
+    private static int MissionCount(List<MissionItem> matched) =>
+        matched.Max(m => Math.Clamp(m.CurrentCount, 0, m.GoalCount > 0 ? m.GoalCount : Math.Max(m.CurrentCount, 0)));
+
+    /// <summary>묶음별 이번 주 클리어 미션 카운터. 목록이나 그 미션이 없으면 넣지 않는다(모름).</summary>
+    private static Dictionary<string, int> MissionCounts(HomeworkCatalog catalog, HomeworkObservation obs)
+    {
+        var result = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        foreach (var (group, descriptions) in catalog.ClearMissions)
+            if (obs.WeeklyMissions is { Count: > 0 } missions && MatchedMissions(missions, descriptions) is { Count: > 0 } matched)
+                result[group] = MissionCount(matched);
         return result;
     }
 

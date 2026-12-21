@@ -10,6 +10,8 @@ public sealed class GroupWatch
     public DateTimeOffset? LastReadUtc { get; set; }
     public int? Candidate { get; set; }
     public DateTimeOffset? CandidateSinceUtc { get; set; }
+    /// <summary>가이드는 "했다"는데 주간 미션 카운터는 0인 상태가 이어진 시작 시각</summary>
+    public DateTimeOffset? ContradictSinceUtc { get; set; }
 }
 
 /// <summary>
@@ -31,7 +33,14 @@ public static class HomeworkGroupTotals
     /// <summary>직전 읽기에서 이만큼 넘게 지나면 관찰이 끊긴 것(재접속·잠김·꺼짐): 3분 확인 후보를 처음부터 다시 센다. 끊긴 사이 옛 값을 같은 값이라고 이어 세면 안 된다.</summary>
     private static readonly TimeSpan ObserveGap = TimeSpan.FromMinutes(2);
 
-    internal static void Observe(HomeworkLedger ledger, IReadOnlyList<GrowthGuideItem> guide, DateTimeOffset now)
+    /// <summary>가이드와 미션의 모순이 이만큼 이어지면 이번 주 내내 그 묶음의 가이드를 믿지 않는다(조회 캐시가 서로 어긋난 잠깐은 넘긴다).</summary>
+    private static readonly TimeSpan ContradictConfirm = TimeSpan.FromMinutes(1);
+
+    /// <summary>
+    /// <paramref name="missionCounts"/>: 묶음별 이번 주 "N회 토벌" 미션 카운터(계정 공유). 0이면 계정의 누구도 이번 주에 깨지 않았다는 뜻이라 가이드보다 우선한다.
+    /// 지난주 어비스 보상을 이번 주에 받으면 가이드가 3/3 끝으로 바뀐다(2026-12-21 실측 2회).
+    /// </summary>
+    internal static void Observe(HomeworkLedger ledger, IReadOnlyList<GrowthGuideItem> guide, IReadOnlyDictionary<string, int> missionCounts, DateTimeOffset now)
     {
         var weekStart = KstClock.LastWeeklyReset(now);
         foreach (var (group, target) in GuideTargets)
@@ -46,7 +55,25 @@ public static class HomeworkGroupTotals
             var v = g.IsCompleted && group == "fieldBoss" ? max : Math.Clamp(max - (g.RemainingCount ?? max), 0, max);
 
             if (!ledger.GroupWatches.TryGetValue(group, out var w)) ledger.GroupWatches[group] = w = new GroupWatch();
-            if (w.LastReadUtc is { } lr && now - lr > ObserveGap) { w.Candidate = null; w.CandidateSinceUtc = null; }
+            if (w.LastReadUtc is { } lr && now - lr > ObserveGap) { w.Candidate = null; w.CandidateSinceUtc = null; w.ContradictSinceUtc = null; }
+
+            int? mission = missionCounts.TryGetValue(group, out var mc) ? mc : null;
+            if (v > 0 && mission == 0)
+            {
+                w.ContradictSinceUtc ??= now;
+                if (now - w.ContradictSinceUtc >= ContradictConfirm) (ledger.GuideDistrustUtc ??= new())[group] = now;
+                v = 0;
+            }
+            else
+            {
+                w.ContradictSinceUtc = null;
+                if (v > 0 && ledger.GuideDistrustUtc?.GetValueOrDefault(group) is { } bad && bad >= weekStart)
+                {
+                    ledger.GroupTotals?.Remove(group);   // 계정의 누군가 깼지만 이 캐릭터가 했는지는 가이드로 알 수 없다
+                    w.LastRead = null; w.LastReadUtc = now;
+                    continue;
+                }
+            }
             var stored = ledger.GroupTotals?.GetValueOrDefault(group);
             var s = stored is { } st && st.AsOfUtc >= weekStart ? st.Cleared : 0;
 
