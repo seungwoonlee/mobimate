@@ -410,9 +410,9 @@ public class HomeworkAutoCheckTests : IDisposable
         new(Currencies: new List<CurrencyItem> { new("마물 퇴치 증표", stamps) }, Environment: new EnvironmentInfo("1채널", null, null, space));
 
     [Theory]
-    [InlineData("허상의 정박지", "abyss_illusory_anchorage")]   // 실측 2026-10-04: 클리어하면 마물 퇴치 증표 +300
-    [InlineData("광기의 동굴", "abyss_madness_cave")]
-    [InlineData("흩어진 물길", "abyss_scattered_waterway")]
+    [InlineData("해저에 버려진 신전", "abyss_abandoned_temple")]   // 실측 2026-10-04: 클리어하면 마물 퇴치 증표 +300
+    [InlineData("환영의 닻", "abyss_phantom_anchor")]
+    [InlineData("진홍의 요람", "abyss_crimson_cradle")]
     public void Abyss_TokenGainedInsideTheArea_IsAutoDone(string space, string id)
     {
         var svc = NewService();
@@ -431,7 +431,7 @@ public class HomeworkAutoCheckTests : IDisposable
         svc.Evaluate(Main, Abyss("콜헨", 4477));
         _now += TimeSpan.FromMinutes(3);
         svc.Evaluate(Main, Abyss("콜헨", 4747));   // 카브락 +270 같은 다른 획득
-        Assert.All(new[] { "abyss_illusory_anchorage", "abyss_madness_cave", "abyss_scattered_waterway" },
+        Assert.All(new[] { "abyss_abandoned_temple", "abyss_phantom_anchor", "abyss_crimson_cradle" },
             id => Assert.NotEqual(HomeworkCardStatus.AutoDone, Card(svc.GetBoard(Main), id).Status));
     }
 
@@ -439,10 +439,10 @@ public class HomeworkAutoCheckTests : IDisposable
     public void Abyss_TokenSeenJustAfterLeavingTheArea_StillCounts()
     {
         var svc = NewService();
-        svc.Evaluate(Main, Abyss("허상의 정박지", 4477));
+        svc.Evaluate(Main, Abyss("해저에 버려진 신전", 4477));
         _now += TimeSpan.FromMinutes(3);
         svc.Evaluate(Main, Abyss("콜헨", 4777));   // 클리어 직후 지역을 벗어난 뒤 처음 읽었다
-        Assert.Equal(HomeworkCardStatus.AutoDone, Card(svc.GetBoard(Main), "abyss_illusory_anchorage").Status);
+        Assert.Equal(HomeworkCardStatus.AutoDone, Card(svc.GetBoard(Main), "abyss_abandoned_temple").Status);
     }
 
     [Fact]
@@ -672,7 +672,7 @@ public class HomeworkAutoCheckTests : IDisposable
     {
         var svc = NewService();
         var list = svc.GetAutoStatuses(new[] { "에린_없는캐릭터" })["에린_없는캐릭터"];
-        Assert.Equal(new[] { "daily_day_dungeon", "weekly_guild_regular", "weekly_vanguard_breach", "weekly_barrier_1_7", "weekly_black_hole_1_7", "weekly_nightmare_drill", "weekly_nightmare_rank", "raid_crateya", "raid_scars", "raid_cavrak", "raid_airel", "abyss_illusory_anchorage", "abyss_madness_cave", "abyss_scattered_waterway", "fieldboss_angrbahan" }.OrderBy(x => x), list.Select(x => x.Id).OrderBy(x => x));
+        Assert.Equal(new[] { "daily_day_dungeon", "weekly_guild_regular", "weekly_vanguard_breach", "weekly_barrier_1_7", "weekly_black_hole_1_7", "weekly_nightmare_drill", "weekly_nightmare_rank", "raid_crateya", "raid_scars", "raid_cavrak", "raid_airel", "abyss_abandoned_temple", "abyss_phantom_anchor", "abyss_crimson_cradle", "fieldboss_angrbahan" }.OrderBy(x => x), list.Select(x => x.Id).OrderBy(x => x));
         Assert.All(list, x => Assert.Equal("unknown", x.State));
     }
 

@@ -272,8 +272,8 @@ public class HomeworkGrowthGuideTests : IDisposable
         var svc = Observe(null,
             G("어비스", "Weekly", false, null, unlocked: false, hint: "85레벨에 사용할 수 있습니다."),
             G("레이드", "Weekly", false, null, unlocked: false, hint: "'저 바다를 향하여' 퀘스트 완료 후 사용할 수 있습니다."));
-        Assert.Equal("85레벨에 사용할 수 있습니다.", Auto(svc, "abyss_madness_cave").Locked);
-        Assert.Equal("85레벨에 사용할 수 있습니다.", Auto(svc, "abyss_illusory_anchorage").Locked);
+        Assert.Equal("85레벨에 사용할 수 있습니다.", Auto(svc, "abyss_phantom_anchor").Locked);
+        Assert.Equal("85레벨에 사용할 수 있습니다.", Auto(svc, "abyss_abandoned_temple").Locked);
         Assert.Equal("'저 바다를 향하여' 퀘스트 완료 후 사용할 수 있습니다.", Auto(svc, "raid_cavrak").Locked);
     }
 
@@ -281,7 +281,7 @@ public class HomeworkGrowthGuideTests : IDisposable
     public void UnlockedContent_IsNotLocked()
     {
         var svc = Observe(null, G("어비스", "Weekly", false, 3), G("레이드", "Weekly", false, 4));
-        Assert.Null(Auto(svc, "abyss_madness_cave").Locked);
+        Assert.Null(Auto(svc, "abyss_phantom_anchor").Locked);
         Assert.Null(Auto(svc, "raid_airel").Locked);
     }
 
@@ -305,7 +305,7 @@ public class HomeworkGrowthGuideTests : IDisposable
         var svc = NewService();
         svc.Evaluate(Main, new HomeworkObservation());
         Assert.Null(Auto(svc, "weekly_vanguard_breach").Locked);   // 모르는 것은 잠겼다고 하지 않는다
-        Assert.Null(Auto(svc, "abyss_madness_cave").Locked);
+        Assert.Null(Auto(svc, "abyss_phantom_anchor").Locked);
     }
 
     [Fact]
@@ -317,7 +317,7 @@ public class HomeworkGrowthGuideTests : IDisposable
         svc.Evaluate("몰리_힐러", new HomeworkObservation(GrowthGuide: new GrowthGuideResponse(new() { G("어비스", "Weekly", false, null, unlocked: false, hint: "85레벨에 사용할 수 있습니다.") })));
         _now += TimeSpan.FromSeconds(5);
         svc.Evaluate(Main, new HomeworkObservation());   // 다른 캐릭터로 바뀜
-        Assert.Equal("85레벨에 사용할 수 있습니다.", svc.GetAutoStatuses(new[] { "몰리_힐러" })["몰리_힐러"].Single(x => x.Id == "abyss_madness_cave").Locked);
+        Assert.Equal("85레벨에 사용할 수 있습니다.", svc.GetAutoStatuses(new[] { "몰리_힐러" })["몰리_힐러"].Single(x => x.Id == "abyss_phantom_anchor").Locked);
     }
 
     [Fact]

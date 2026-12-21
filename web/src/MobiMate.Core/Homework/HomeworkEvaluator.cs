@@ -76,6 +76,13 @@ public static partial class HomeworkEvaluator
             foreach (var (id, sug) in ObserveClearMissions(character, catalog, obs, nowUtc))
                 if (sug.Code == "missionClearedHere" || !raidSuggestions.ContainsKey(id)) raidSuggestions[id] = sug;
 
+        // 숙제에서 뺀 콘텐츠(시즌2 어비스)의 클리어는 화면에 보이지 않지만 이번 주 게임 합계를 설명하려고 기록한다
+        foreach (var def in catalog.Items.Where(d => !d.Active && d.Watched))
+            if (raidSuggestions.TryGetValue(def.Id, out var hidden) && AutoCompletes(def, hidden) && character.Items.GetValueOrDefault(def.Id) is not { Completed: true })
+            {
+                Complete(character.Items[def.Id] = new HomeworkItemState(), def.Goal, EvidenceOf(hidden), nowUtc);
+                changed.Add(def.Id);
+            }
 
         foreach (var def in catalog.Items.Where(d => d.Active))
         {
@@ -637,7 +644,7 @@ public static partial class HomeworkEvaluator
         if (questsUsable && obs.Quests is { Count: > 0 })
         {
             var since = character.RaidAreaSince ??= new Dictionary<string, DateTimeOffset>(StringComparer.OrdinalIgnoreCase);
-            foreach (var d in catalog.Items.Where(d => d.Active && d.ClearQuestTitles.Count > 0))
+            foreach (var d in catalog.Items.Where(d => d.Watched && d.ClearQuestTitles.Count > 0))
             {
                 var titles = d.ClearQuestTitles.Select(HomeworkText.Normalize).ToHashSet();
                 var seen = obs.Quests.FirstOrDefault(q => titles.Contains(HomeworkText.Normalize(q.QuestTitle)));
@@ -656,7 +663,7 @@ public static partial class HomeworkEvaluator
         if (space.Length > 0)
         {
             var since = character.RaidAreaSince ??= new Dictionary<string, DateTimeOffset>(StringComparer.OrdinalIgnoreCase);
-            foreach (var d in catalog.Items.Where(d => d.Active && (d.EntrySpaceNames.Count > 0 || d.EntrySpacePrefixes.Count > 0 || d.TokenRequiresSpace)))
+            foreach (var d in catalog.Items.Where(d => d.Watched && (d.EntrySpaceNames.Count > 0 || d.EntrySpacePrefixes.Count > 0 || d.TokenRequiresSpace)))
             {
                 var areas = d.EntrySpaceNames.Count > 0 || d.EntrySpacePrefixes.Count > 0 ? d.EntrySpaceNames : d.SpaceNames;
                 if (areas.Any(n => HomeworkText.Normalize(n) == space) || d.EntrySpacePrefixes.Any(p => space.StartsWith(HomeworkText.Normalize(p), StringComparison.Ordinal)))
@@ -674,9 +681,9 @@ public static partial class HomeworkEvaluator
         if (!haveCurrencies && !haveItems) return result;
 
         // 보상 재화(TokenCurrency)와 전용 지역 안 보상(AreaRewards)을 같이 비교한다
-        var entries = catalog.Items.Where(d => d.Active && !string.IsNullOrWhiteSpace(d.TokenCurrency))
+        var entries = catalog.Items.Where(d => d.Watched && !string.IsNullOrWhiteSpace(d.TokenCurrency))
             .Select(d => (Def: d, Name: d.TokenCurrency!, IsItem: d.TokenIsItem, Min: (long)Math.Max(1, d.TokenMinIncrease), NeedsArea: d.TokenRequiresSpace, AreaReward: false))
-            .Concat(catalog.Items.Where(d => d.Active && (d.EntrySpaceNames.Count > 0 || d.EntrySpacePrefixes.Count > 0))
+            .Concat(catalog.Items.Where(d => d.Watched && (d.EntrySpaceNames.Count > 0 || d.EntrySpacePrefixes.Count > 0))
                 .SelectMany(d => d.AreaRewards.Select(r => (Def: d, Name: r.Key, IsItem: false, Min: Math.Max(1L, r.Value), NeedsArea: true, AreaReward: true))))
             .ToList();
         if (entries.Count == 0) return result;
@@ -756,7 +763,7 @@ public static partial class HomeworkEvaluator
 
         foreach (var (group, descriptions) in catalog.ClearMissions)
         {
-            var items = catalog.Items.Where(d => d.Active && string.Equals(d.ClearGroup, group, StringComparison.OrdinalIgnoreCase)).ToList();
+            var items = catalog.Items.Where(d => d.Watched && string.Equals(d.ClearGroup, group, StringComparison.OrdinalIgnoreCase)).ToList();
             foreach (var d in items)
                 if (AreaNow(d, space) || IsProgressSignal(d, obs)) seen[d.Id] = now;   // 지금 지역 안이거나 보스와 싸우는 중
 
@@ -786,10 +793,11 @@ public static partial class HomeworkEvaluator
                     if (recent.Count == 1) pick = recent[0];
                 }
             }
-            if (pick == null && items.Count == 1) pick = items[0];
+            var open = items.Where(d => d.Active).ToList();
+            if (pick == null && open.Count == 1) pick = open[0];
 
             if (pick != null) result[pick.Id] = new HomeworkSuggestion("missionClearedHere", description, before!.Value, current);
-            else foreach (var d in items) result[d.Id] = new HomeworkSuggestion("missionCleared", description, before!.Value, current);
+            else foreach (var d in open) result[d.Id] = new HomeworkSuggestion("missionCleared", description, before!.Value, current);
         }
         return result;
     }

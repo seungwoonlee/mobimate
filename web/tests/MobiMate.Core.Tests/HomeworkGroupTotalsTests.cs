@@ -165,7 +165,7 @@ public class HomeworkGroupTotalsTests : IDisposable
         new HomeworkStore(_dir).Load().Characters.GetValueOrDefault(Main)?.Items.GetValueOrDefault(id);
 
     private static readonly string[] RaidIds = { "raid_crateya", "raid_scars", "raid_cavrak", "raid_airel" };
-    private static readonly string[] AbyssIds = { "abyss_illusory_anchorage", "abyss_madness_cave", "abyss_scattered_waterway" };
+    private static readonly string[] AbyssIds = { "abyss_abandoned_temple", "abyss_phantom_anchor", "abyss_crimson_cradle" };
 
     private HomeworkService WithGroup(string target, int max, int remaining)
     {

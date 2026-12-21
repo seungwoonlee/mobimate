@@ -26,9 +26,9 @@ public class HomeworkTests : IDisposable
     // ── TST-10 카탈로그 ──
 
     [Fact]
-    public void Catalog_Has34Items_AndPassesValidation()
+    public void Catalog_Has37Items_AndPassesValidation()
     {
-        Assert.Equal(34, _catalog.Items.Count);   // 메모리얼 사가는 2026-11-30에 뺐다. 2026-12-19: 일일 검은 구멍 −1, 은동전·심층 던전 +2, 2026-12-21: 아에라칸·크라테야 +2
+        Assert.Equal(37, _catalog.Items.Count);   // 메모리얼 사가는 2026-11-30에 뺐다. 2026-12-19: 일일 검은 구멍 −1, 은동전·심층 던전 +2, 2026-12-21: 아에라칸·크라테야·시즌3 어비스 +5
         Assert.Empty(_catalog.Validate());
         Assert.Equal(7, _catalog.Items.Count(i => i.Pool == "field_boss_weekly"));
     }
@@ -79,7 +79,7 @@ public class HomeworkTests : IDisposable
             M("선장님, 출정합니다!", 1, 1), M("안 돼, 다시 돌아가", 1, 1)
         }));
         var b = svc.GetBoard(Main);
-        foreach (var id in new[] { "raid_cavrak", "abyss_madness_cave", "weekly_barrier_1_7" })
+        foreach (var id in new[] { "raid_cavrak", "abyss_phantom_anchor", "weekly_barrier_1_7" })
             Assert.Equal(HomeworkCardStatus.Pending, Card(b, id).Status);
     }
 
@@ -98,13 +98,13 @@ public class HomeworkTests : IDisposable
     [Fact]
     public void H1_GenericSpaceWords_DoNotSignalAbyss()
     {
-        // "동굴"만 같은 다른 던전에서는 광기의 동굴 신호가 나지 않는다 (정확히 일치)
+        // "동굴"만 같은 다른 던전에서는 환영의 닻 신호가 나지 않는다 (정확히 일치)
         var svc = NewService();
         svc.Evaluate(Main, new HomeworkObservation(Activity: Act(true), Environment: new EnvironmentInfo("미지의 동굴", "Sunny", "", "미지의 동굴")));
-        Assert.Equal(HomeworkCardStatus.Pending, Card(svc.GetBoard(Main), "abyss_madness_cave").Status);
+        Assert.Equal(HomeworkCardStatus.Pending, Card(svc.GetBoard(Main), "abyss_phantom_anchor").Status);
 
-        svc.Evaluate(Main, new HomeworkObservation(Activity: Act(true), Environment: new EnvironmentInfo("ch", "Sunny", "", "광기의  동굴")));
-        Assert.Equal(HomeworkCardStatus.InProgress, Card(svc.GetBoard(Main), "abyss_madness_cave").Status);
+        svc.Evaluate(Main, new HomeworkObservation(Activity: Act(true), Environment: new EnvironmentInfo("ch", "Sunny", "", "환영의  닻")));
+        Assert.Equal(HomeworkCardStatus.InProgress, Card(svc.GetBoard(Main), "abyss_phantom_anchor").Status);
     }
 
     [Fact]
@@ -266,13 +266,13 @@ public class HomeworkTests : IDisposable
     {
         var svc = NewService();
         svc.Set(Main, "daily_missions_all", completed: true);
-        svc.Set(Main, "abyss_madness_cave", completed: true);
+        svc.Set(Main, "abyss_phantom_anchor", completed: true);
         svc.Evaluate(Main, new HomeworkObservation(DailyMissions: new[] { M("에린에 돌아왔습니다", 1, 1) }));
 
         var alt = svc.GetBoard(Alt);
         Assert.Equal(HomeworkCardStatus.Pending, Card(alt, "daily_missions_all").Status);
         Assert.Equal(HomeworkCardStatus.Pending, Card(alt, "daily_connect").Status);
-        Assert.Equal(HomeworkCardStatus.Pending, Card(alt, "abyss_madness_cave").Status);
+        Assert.Equal(HomeworkCardStatus.Pending, Card(alt, "abyss_phantom_anchor").Status);
         Assert.Equal(HomeworkCardStatus.AutoDone, Card(svc.GetBoard(Main), "daily_connect").Status);
     }
 
@@ -379,7 +379,7 @@ public class HomeworkTests : IDisposable
             [Main] = new { Items = new Dictionary<string, object>
             {
                 ["raid_cavrak"] = new { IsCompleted = true, CurrentCount = 1, CompletedAt = nowLocal, IsAutoDetected = false },
-                ["abyss_madness_cave"] = new { IsCompleted = true, CurrentCount = 1, CompletedAt = nowLocal, IsAutoDetected = true },           // 자동 → 버림
+                ["abyss_phantom_anchor"] = new { IsCompleted = true, CurrentCount = 1, CompletedAt = nowLocal, IsAutoDetected = true },           // 자동 → 버림
                 ["daily_tower"] = new { IsCompleted = true, CurrentCount = 1, CompletedAt = nowLocal.AddDays(-2), IsAutoDetected = false }, // 지난 주기 → 버림
                 ["daily_missions_all"] = new { IsCompleted = true, CurrentCount = 1, CompletedAt = nowLocal, IsAutoDetected = false },
             } },
@@ -398,7 +398,7 @@ public class HomeworkTests : IDisposable
         var svc = new HomeworkService(_catalog, store, () => _now);
         var b = svc.GetBoard(Main);
         Assert.Equal(HomeworkCardStatus.ManualDone, Card(b, "raid_cavrak").Status);
-        Assert.Equal(HomeworkCardStatus.Pending, Card(b, "abyss_madness_cave").Status);
+        Assert.Equal(HomeworkCardStatus.Pending, Card(b, "abyss_phantom_anchor").Status);
         Assert.Equal(HomeworkCardStatus.Pending, Card(b, "daily_tower").Status);
         Assert.Equal(HomeworkCardStatus.ManualDone, Card(b, "daily_missions_all").Status);
         Assert.Equal(HomeworkCardStatus.Pending, Card(svc.GetBoard(Alt), "daily_missions_all").Status);   // 캐릭터별
@@ -418,7 +418,7 @@ public class HomeworkTests : IDisposable
         using (new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
         {
             Assert.Null(fresh.Evaluate(Main, new HomeworkObservation(DailyMissions: new[] { M("에린에 돌아왔습니다", 1, 1) })));
-            Assert.Throws<IOException>(() => fresh.Set(Main, "abyss_madness_cave", completed: true));
+            Assert.Throws<IOException>(() => fresh.Set(Main, "abyss_phantom_anchor", completed: true));
             Assert.Throws<IOException>(() => fresh.ResetAll(Main, includeAccount: true));
             Assert.All(fresh.GetBoard(Main).Cards, c => Assert.Equal(HomeworkCardStatus.Pending, c.Status));   // 화면은 빈 기준으로라도 보여 줌
         }
