@@ -19,7 +19,7 @@ public class HomeworkGroupTotalsTests : IDisposable
     private static GrowthGuideItem G(string target, string day, bool done, int? remaining = null, int? max = null) =>
         new(target, day, true, done, remaining, null, max);
 
-    private static GrowthGuideItem Raid(int remaining, int max = 4) => G("레이드", "Weekly", false, remaining, max);
+    private static GrowthGuideItem Raid(int remaining) => G("레이드", "Weekly", false, remaining, 4);
 
     private static HomeworkObservation Obs(params GrowthGuideItem[] guide) => new(GrowthGuide: new GrowthGuideResponse(guide.ToList()));
 
@@ -164,7 +164,7 @@ public class HomeworkGroupTotalsTests : IDisposable
     private HomeworkItemState? Item(string id) =>
         new HomeworkStore(_dir).Load().Characters.GetValueOrDefault(Main)?.Items.GetValueOrDefault(id);
 
-    private static readonly string[] RaidIds = { "raid_crateya", "raid_scars", "raid_cavrak", "raid_airel", "raid_white_succubus" };
+    private static readonly string[] RaidIds = { "raid_crateya", "raid_scars", "raid_cavrak", "raid_airel" };
     private static readonly string[] AbyssIds = { "abyss_illusory_anchorage", "abyss_madness_cave", "abyss_scattered_waterway" };
 
     private HomeworkService WithGroup(string target, int max, int remaining)
@@ -177,9 +177,9 @@ public class HomeworkGroupTotalsTests : IDisposable
     }
 
     [Fact]
-    public void 레이드_5of5면_열린칸_모두_자동완료()
+    public void 레이드_4of4면_열린칸_모두_자동완료()
     {
-        WithGroup("레이드", 5, 0);
+        WithGroup("레이드", 4, 0);
         foreach (var id in RaidIds)
         {
             Assert.True(Item(id)!.Completed, id);
@@ -191,24 +191,24 @@ public class HomeworkGroupTotalsTests : IDisposable
     public void 수동_미완료도_이김()
     {
         var svc = Start();
-        svc.Evaluate(Main, Obs(Raid(5, 5)));
+        svc.Evaluate(Main, Obs(Raid(4)));
         svc.Set(Main, "raid_scars", completed: false);
         _now += TimeSpan.FromSeconds(5);
-        svc.Evaluate(Main, Obs(Raid(0, 5)));
+        svc.Evaluate(Main, Obs(Raid(0)));
         Assert.True(Item("raid_scars")!.Completed);
     }
 
     [Fact]
     public void 닫힌_레이드는_안_건드림()
     {
-        WithGroup("레이드", 5, 0);
+        WithGroup("레이드", 4, 0);
         Assert.Null(Item("raid_glasgivnen"));
     }
 
     [Fact]
     public void Max와_열린칸수가_다르면_안함()
     {
-        WithGroup("레이드", 4, 0);   // 2026-12-21: 크라테야가 열렸는데 게임은 아직 4개로 센다
+        WithGroup("레이드", 5, 0);
         foreach (var id in RaidIds) Assert.False(Item(id)?.Completed ?? false, id);
     }
 
@@ -282,6 +282,43 @@ public class HomeworkGroupTotalsTests : IDisposable
         Assert.Equal(1, Saved("abyss")!.Cleared);
     }
 
+    // ---- 직접 미완료로 바꾸면 게임 합계보다 사용자의 말을 따른다 (승운 2026-12-21) ----
+
+    [Fact]
+    public void 직접_미완료로_바꾼_칸은_물음표로_돌아가지_않음()
+    {
+        var svc = WithGroup("레이드", 4, 2);
+        svc.Set(Main, "raid_scars", completed: false);
+        Assert.Equal("todo", Cell(svc, "raid_scars").State);
+        Assert.False(Cell(svc, "raid_scars").Guess);
+        Assert.False(svc.GetBoard(Main).Cards.First(c => c.Id == "raid_scars").Maybe);
+        Assert.Equal("?", Cell(svc, "raid_cavrak").GuessLabel);   // 손대지 않은 칸은 그대로
+    }
+
+    [Fact]
+    public void 게임이_모두_끝이라는데_미완료로_바꾸면_그_주에는_게임_합계를_믿지_않음()
+    {
+        var svc = WithGroup("어비스", 3, 0);
+        svc.Set(Main, AbyssIds[0], completed: false);
+        Assert.Equal("todo", Cell(svc, AbyssIds[0]).State);
+        Watch(svc, AbyssObs(0, 1), 5);
+        Assert.False(Item(AbyssIds[0])!.Completed);
+        Assert.Equal("todo", Cell(svc, AbyssIds[0]).State);
+    }
+
+    [Fact]
+    public void 필드보스도_직접_미완료로_바꾸면_다른_곳으로_돌아가지_않음()
+    {
+        var svc = WithGroup("필드 보스", 1, 0);
+        Assert.Equal("done", svc.GetFieldBossStatuses(new[] { Main })[Main].State);
+        foreach (var d in _catalog.Items.Where(d => d.Pool == "field_boss_weekly")) svc.Set(Main, d.Id, completed: false);
+        svc.Evaluate(Main, Obs(G("필드 보스", "Weekly", true, 0, 1)));
+        Assert.Equal("todo", svc.GetFieldBossStatuses(new[] { Main })[Main].State);
+        Assert.Equal(HomeworkCardStatus.Pending, svc.GetBoard(Main).Cards.First(c => c.Id == "fieldboss_peri").Status);
+        svc.Set(Main, "fieldboss_aerakan", completed: true);
+        Assert.Equal("아에라칸", svc.GetFieldBossStatuses(new[] { Main })[Main].Item);
+    }
+
     // ---- 읽기 경로(작업 3): "?"·확인된 미완료·필드 보스·묶음 요약 ----
 
     private HomeworkAutoStatus Cell(HomeworkService svc, string id) =>
@@ -293,8 +330,8 @@ public class HomeworkGroupTotalsTests : IDisposable
     public void 게임1_체크1이면_나머지는_todo()
     {
         var svc = WithGroup("레이드", 4, 3);
-        svc.Set(Main, "raid_white_succubus", completed: true);
-        foreach (var c in Raids(svc).Where(c => c.Id != "raid_white_succubus"))
+        svc.Set(Main, "raid_crateya", completed: true);
+        foreach (var c in Raids(svc).Where(c => c.Id != "raid_crateya"))
         {
             Assert.Equal("todo", c.State);
             Assert.False(c.Guess);
@@ -306,11 +343,11 @@ public class HomeworkGroupTotalsTests : IDisposable
     public void 게임2_체크1이면_나머지는_물음표()
     {
         var svc = WithGroup("레이드", 4, 2);
-        svc.Set(Main, "raid_white_succubus", completed: true);
-        var rest = Raids(svc).Where(c => c.Id != "raid_white_succubus").ToArray();
+        svc.Set(Main, "raid_crateya", completed: true);
+        var rest = Raids(svc).Where(c => c.Id != "raid_crateya").ToArray();
         Assert.All(rest, c => { Assert.Equal("unknown", c.State); Assert.True(c.Guess); Assert.Equal("?", c.GuessLabel); });
         svc.Set(Main, "raid_scars", completed: true);
-        Assert.All(Raids(svc).Where(c => c.Id is not ("raid_white_succubus" or "raid_scars")), c => Assert.Equal("todo", c.State));
+        Assert.All(Raids(svc).Where(c => c.Id is not ("raid_crateya" or "raid_scars")), c => Assert.Equal("todo", c.State));
     }
 
     [Fact]
@@ -373,20 +410,20 @@ public class HomeworkGroupTotalsTests : IDisposable
     public void 보드에_묶음요약()
     {
         var svc = WithGroup("레이드", 4, 2);
-        svc.Set(Main, "raid_white_succubus", completed: true);
+        svc.Set(Main, "raid_crateya", completed: true);
         var board = svc.GetBoard(Main);
         var g = Assert.Single(board.Groups!);
         Assert.Equal(("raid", 2, 4, 1), (g.Group, g.Cleared, g.Max, g.Unconfirmed));
         Assert.Equal("레이드", g.Title);
         Assert.All(board.Cards.Where(c => c.Id is "raid_scars" or "raid_cavrak" or "raid_airel"), c => Assert.True(c.Maybe));
-        Assert.False(board.Cards.First(c => c.Id == "raid_white_succubus").Maybe);
+        Assert.False(board.Cards.First(c => c.Id == "raid_crateya").Maybe);
     }
 
     [Fact]
     public void 두_서비스가_같은_파일()
     {
         var a = WithGroup("레이드", 4, 2);
-        a.Set(Main, "raid_white_succubus", completed: true);
+        a.Set(Main, "raid_crateya", completed: true);
         var b = NewService();
         Assert.Equal(Raids(a).Select(c => (c.State, c.Guess)), Raids(b).Select(c => (c.State, c.Guess)));
         Assert.Equal(1, b.GetBoard(Main).Groups!.Single().Unconfirmed);
@@ -416,19 +453,19 @@ public class HomeworkGroupTotalsTests : IDisposable
     }
 
     [Fact]
-    public void 게임_5of5가_2of5로_정정되면_이_근거로_된_완료만_풀림()
+    public void 게임_4of4가_2of4로_정정되면_이_근거로_된_완료만_풀림()
     {
         var svc = Start();
-        svc.Evaluate(Main, Obs(Raid(5, 5)));
+        svc.Evaluate(Main, Obs(Raid(4)));
         svc.Set(Main, "raid_scars", completed: true);   // 수동 완료
         _now += TimeSpan.FromSeconds(5);
-        svc.Evaluate(Main, Obs(Raid(0, 5)));
+        svc.Evaluate(Main, Obs(Raid(0)));
         Assert.Equal(HomeworkEvaluator.GroupAllDoneEvidence, Item("raid_cavrak")!.Evidence);
         _now += TimeSpan.FromSeconds(5);
-        svc.Evaluate(Main, Obs(Raid(3, 5)));
+        svc.Evaluate(Main, Obs(Raid(2)));
         Assert.Equal(2, Saved()!.Cleared);
         Assert.True(Item("raid_scars")!.Completed);
-        foreach (var id in new[] { "raid_cavrak", "raid_airel", "raid_white_succubus" })
+        foreach (var id in new[] { "raid_cavrak", "raid_airel", "raid_crateya" })
         {
             Assert.False(Item(id)!.Completed, id);
             Assert.Null(Item(id)!.Evidence);

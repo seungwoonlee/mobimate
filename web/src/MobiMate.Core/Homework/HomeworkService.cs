@@ -210,10 +210,16 @@ public sealed class HomeworkService
             st.ManualOverride = true;
             st.ManualAtUtc = now;
             ledger.Items[def.Id] = st;
+            // 게임 합계는 "모두 끝"인데 사용자가 안 했다고 했다: 합계가 틀린 것이므로 이번 주에는 쓰지 않는다
+            if (!done && def.ClearGroup is { } group && HomeworkGroupTotals.Current(character, group, now) is { } total && total.Cleared >= total.Max)
+                HomeworkGroupTotals.Distrust(character, group, now);
             SaveOrThrow(file);
             return new HomeworkChange(characterKey, new[] { def.Id }, HomeworkChangeReason.Manual);
         }
     }
+
+    /// <summary>사용자가 이번 주기에 직접 "안 했다"고 정한 상태. 어느 칸인지 모르는 게임 합계("?")보다 우선한다.</summary>
+    private static bool SaidNotDone(HomeworkItemState? st) => st is { ManualOverride: true, Completed: false, Suggestion: null };
 
     /// <summary>전체 체크 초기화 (FR-HW-11). 이번 주기 상태를 모두 지운다. 되돌릴 수 없으므로 호출 전에 사용자 확인을 받는다.</summary>
     public HomeworkChange ResetAll(string characterKey, bool includeAccount)
@@ -366,7 +372,7 @@ public sealed class HomeworkService
                     // 레이드·어비스·필드 보스는 "아직 안 깼다"를 CLI로 확인할 길이 없다(게임의 "남은 클리어 전리품"은 CLI에 없음, 2026-10-22).
                     // 앱이 보기 전에 깼을 수 있으므로 완료를 본 게 아니면 미확인으로 둔다(근거 없이 "확인된 미완료"라 하지 않는다).
                     else if (def.OwnedDoneBelow > 0) state = st?.Evidence != null ? "todo" : "unknown";   // 은동전·마족 공물: 이번 주기에 가이드로 보유량을 읽었으면 확인된 미완료(남은 = 더 쓸 개수)
-                    else if (def.ClearGroup != null) state = "unknown";
+                    else if (def.ClearGroup != null) state = SaidNotDone(st) ? "todo" : "unknown";
                     else if (!string.IsNullOrWhiteSpace(def.TokenCurrency)) state = fresh && ledger!.RaidTokensObservedUtc >= cycleStart ? "todo" : "unknown";
                     else state = "unknown";
                     var guess = state != "done" && st?.Suggestion is { Code: "missionCleared" };
@@ -374,7 +380,7 @@ public sealed class HomeworkService
                     if (def.ClearGroup != null && totals.TryGetValue(def.ClearGroup, out var gi))
                     {
                         groupNote = HomeworkGroupTotals.Note(gi.T);
-                        if (state != "done")
+                        if (state != "done" && !SaidNotDone(st))
                         {
                             // 게임 합계가 있으면: 어느 칸인지 모르는 몫이 남았으면 "?", 다 가렸으면 게임이 확인한 미완료
                             state = gi.Unconfirmed > 0 ? "unknown" : "todo";
@@ -420,7 +426,7 @@ public sealed class HomeworkService
                     : counted ? new HomeworkPoolStatus("done", null)
                     : HomeworkGroupTotals.Current(ledger, "fieldBoss", now) is { } gt   // 다른 PC·모바일에서 한 것도 게임 성장 가이드의 이번 주 횟수로 안다
                         ? new HomeworkPoolStatus(gt.Cleared >= gt.Max ? "done" : gt.Cleared == 0 ? "todo" : "unknown", null)
-                    : new HomeworkPoolStatus("unknown", null);   // 게임 합계가 없으면 미완료는 CLI로 확인할 수 없다(위 GetAutoStatuses 참고)
+                    : new HomeworkPoolStatus(fresh && defs.Any(d => SaidNotDone(ledger!.Items.GetValueOrDefault(d.Id))) ? "todo" : "unknown", null);   // 게임 합계가 없으면 미완료는 CLI로 확인할 수 없다(위 GetAutoStatuses 참고)
             }
             return result;
         }
@@ -442,7 +448,7 @@ public sealed class HomeworkService
             status is HomeworkCardStatus.Pending or HomeworkCardStatus.InProgress ? st?.Suggestion : null,
             status is HomeworkCardStatus.Pending or HomeworkCardStatus.InProgress ? st?.RemainingCount : null,
             status is HomeworkCardStatus.Pending or HomeworkCardStatus.InProgress && def.Share == HomeworkShare.Character
-                && def.ClearGroup is "raid" or "abyss" && HomeworkGroupTotals.Unconfirmed(character, _catalog, def.ClearGroup, now) > 0);
+                && def.ClearGroup is "raid" or "abyss" && !SaidNotDone(st) && HomeworkGroupTotals.Unconfirmed(character, _catalog, def.ClearGroup, now) > 0);
     }
 
     /// <summary>

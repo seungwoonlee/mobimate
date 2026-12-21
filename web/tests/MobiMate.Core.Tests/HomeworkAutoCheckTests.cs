@@ -366,7 +366,6 @@ public class HomeworkAutoCheckTests : IDisposable
     [Theory]
     [InlineData("먼 바다의 바위 협곡", "raid_cavrak")]
     [InlineData("먼 바다의 춤추는 바람", "raid_airel")]
-    [InlineData("먼 바다의 빛바랜 환영", "raid_white_succubus")]
     public void Raid_EnteringTheRaidArea_IsOnlyInProgress_AndTheMissionRisingCompletesIt(string space, string id)
     {
         var svc = NewService();
@@ -382,7 +381,7 @@ public class HomeworkAutoCheckTests : IDisposable
         card = Card(svc.GetBoard(Main), id);
         Assert.Equal(HomeworkCardStatus.AutoDone, card.Status);
         Assert.Contains("레이드 1회 토벌", card.Evidence);
-        foreach (var other in new[] { "raid_cavrak", "raid_airel", "raid_white_succubus" }.Where(x => x != id))
+        foreach (var other in new[] { "raid_cavrak", "raid_airel" }.Where(x => x != id))
             Assert.NotEqual(HomeworkCardStatus.AutoDone, Card(svc.GetBoard(Main), other).Status);
     }
 
@@ -451,7 +450,7 @@ public class HomeworkAutoCheckTests : IDisposable
     {
         var svc = NewService();
         svc.Evaluate(Main, new HomeworkObservation(Environment: new EnvironmentInfo("1채널", null, null, "콜헨")));
-        Assert.All(new[] { "raid_cavrak", "raid_airel", "raid_white_succubus" }, id => Assert.NotEqual(HomeworkCardStatus.AutoDone, Card(svc.GetBoard(Main), id).Status));
+        Assert.All(new[] { "raid_cavrak", "raid_airel" }, id => Assert.NotEqual(HomeworkCardStatus.AutoDone, Card(svc.GetBoard(Main), id).Status));
     }
 
     [Fact]
@@ -474,8 +473,8 @@ public class HomeworkAutoCheckTests : IDisposable
     {
         var svc = NewService();
         var b = svc.GetBoard(Main);
-        Assert.DoesNotContain(b.Cards, c => c.Id is "raid_glasgivnen" or "raid_tabartas");
-        Assert.Equal(new[] { "raid_airel", "raid_cavrak", "raid_crateya", "raid_scars", "raid_white_succubus" }, b.Cards.Where(c => c.Category == "raid").Select(c => c.Id).OrderBy(x => x));   // 열려 있는 레이드 5종
+        Assert.DoesNotContain(b.Cards, c => c.Id is "raid_white_succubus" or "raid_glasgivnen" or "raid_tabartas");
+        Assert.Equal(new[] { "raid_airel", "raid_cavrak", "raid_crateya", "raid_scars" }, b.Cards.Where(c => c.Category == "raid").Select(c => c.Id).OrderBy(x => x));   // 열려 있는 레이드 4종 (화이트 서큐버스는 2026-12-21에 없어짐)
     }
 
     // ── 주간 목표: 모험가 길드 정기 의뢰 ──
@@ -673,7 +672,7 @@ public class HomeworkAutoCheckTests : IDisposable
     {
         var svc = NewService();
         var list = svc.GetAutoStatuses(new[] { "에린_없는캐릭터" })["에린_없는캐릭터"];
-        Assert.Equal(new[] { "daily_day_dungeon", "weekly_guild_regular", "weekly_vanguard_breach", "weekly_barrier_1_7", "weekly_black_hole_1_7", "weekly_nightmare_drill", "weekly_nightmare_rank", "raid_crateya", "raid_scars", "raid_cavrak", "raid_airel", "raid_white_succubus", "abyss_illusory_anchorage", "abyss_madness_cave", "abyss_scattered_waterway", "fieldboss_angrbahan" }.OrderBy(x => x), list.Select(x => x.Id).OrderBy(x => x));
+        Assert.Equal(new[] { "daily_day_dungeon", "weekly_guild_regular", "weekly_vanguard_breach", "weekly_barrier_1_7", "weekly_black_hole_1_7", "weekly_nightmare_drill", "weekly_nightmare_rank", "raid_crateya", "raid_scars", "raid_cavrak", "raid_airel", "abyss_illusory_anchorage", "abyss_madness_cave", "abyss_scattered_waterway", "fieldboss_angrbahan" }.OrderBy(x => x), list.Select(x => x.Id).OrderBy(x => x));
         Assert.All(list, x => Assert.Equal("unknown", x.State));
     }
 

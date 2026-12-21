@@ -36,6 +36,13 @@ public static class HomeworkGroupTotals
     /// <summary>가이드와 미션의 모순이 이만큼 이어지면 이번 주 내내 그 묶음의 가이드를 믿지 않는다(조회 캐시가 서로 어긋난 잠깐은 넘긴다).</summary>
     private static readonly TimeSpan ContradictConfirm = TimeSpan.FromMinutes(1);
 
+    /// <summary>이번 주에는 이 묶음의 가이드를 쓰지 않는다</summary>
+    internal static void Distrust(HomeworkLedger ledger, string group, DateTimeOffset now)
+    {
+        (ledger.GuideDistrustUtc ??= new())[group] = now;
+        ledger.GroupTotals?.Remove(group);
+    }
+
     /// <summary>
     /// <paramref name="missionCounts"/>: 묶음별 이번 주 "N회 토벌" 미션 카운터(계정 공유). 0이면 계정의 누구도 이번 주에 깨지 않았다는 뜻이라 가이드보다 우선한다.
     /// 지난주 어비스 보상을 이번 주에 받으면 가이드가 3/3 끝으로 바뀐다(2026-12-21 실측 2회).

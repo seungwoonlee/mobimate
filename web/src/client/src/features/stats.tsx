@@ -128,7 +128,6 @@ function Detail({ s }: { s: CharStats | undefined }) {
   );
 }
 
-const SHORT: Record<string, string> = { white_succubus: '서큐' };
 
 /**
  * 어비스·레이드 추천을 두 줄로 줄인다: 어비스 한 줄, 레이드는 추천 난이도가 같은 것끼리 묶어 한 줄(예: 에이렐·서큐 매우 어려움 · 카브락 어려움).
@@ -147,7 +146,7 @@ function Recommend({ items }: { items: CharacterCard['recommend'] }) {
         <span className="st-rec-i">
           <span className="faint">레이드</span>{' '}
           {[...groups.entries()].map(([tier, rs], i) => (
-            <span key={tier || 'x'} title={rs.map(title).join(' / ')}>{i > 0 && ' · '}{rs.map(r => SHORT[r.id] ?? r.name).join('·')} {tier ? <b>{tier}</b> : <span className="danger-text">불가</span>}</span>
+            <span key={tier || 'x'} title={rs.map(title).join(' / ')}>{i > 0 && ' · '}{rs.map(r => r.name).join('·')} {tier ? <b>{tier}</b> : <span className="danger-text">불가</span>}</span>
           ))}
         </span>
       )}

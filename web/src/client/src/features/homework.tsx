@@ -15,7 +15,7 @@ import { charName } from './characters';
  */
 export const HW_GROUPS: { title: string; cells: { id: string; label: string }[] }[] = [
   { title: '일일·주간', cells: [{ id: 'daily_day_dungeon', label: '요일던전' }, { id: 'weekly_guild_regular', label: '길드의뢰' }, { id: 'weekly_vanguard_breach', label: '뱅가드' }, { id: 'weekly_barrier_1_7', label: '소환의 결계' }, { id: 'weekly_black_hole_1_7', label: '검은 구멍' }] },   // 나이트메어 드릴·드릴 랭킹: 시즌 초반 미운영이라 숨김(기록은 그대로, 다시 운영하면 칸만 되살린다)
-  { title: '레이드', cells: [{ id: 'raid_crateya', label: '크라테야' }, { id: 'raid_scars', label: '적월의 스카스' }, { id: 'raid_cavrak', label: '카브락' }, { id: 'raid_airel', label: '에이렐' }, { id: 'raid_white_succubus', label: '화이트 서큐버스' }] },
+  { title: '레이드', cells: [{ id: 'raid_crateya', label: '크라테야' }, { id: 'raid_scars', label: '적월의 스카스' }, { id: 'raid_cavrak', label: '카브락' }, { id: 'raid_airel', label: '에이렐' }] },
   { title: '어비스', cells: [{ id: 'abyss_illusory_anchorage', label: '허상의 정박지' }, { id: 'abyss_madness_cave', label: '광기의 동굴' }, { id: 'abyss_scattered_waterway', label: '흩어진 물길' }] },
 ];
 

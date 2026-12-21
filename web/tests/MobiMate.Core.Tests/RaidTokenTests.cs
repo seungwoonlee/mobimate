@@ -164,20 +164,20 @@ public class RaidTokenTests : IDisposable
     [Fact]
     public void RealCatalog_RewardItems_MarkTheRightRaid_PerCharacter()
     {
-        const string harp = "선율을 품은 하프 조각", mirror = "꿈을 비추는 거울 조각", light = "빛의 흔적";
+        const string harp = "선율을 품은 하프 조각", badge = "금빛 영광의 휘장 조각", light = "빛의 흔적";
         var svc = new HomeworkService(HomeworkCatalog.LoadEmbedded(), new HomeworkStore(_dir), () => _now);
-        svc.Evaluate(Main, WithItems((harp, 8), (mirror, 41), (light, 100)));
+        svc.Evaluate(Main, WithItems((harp, 8), (badge, 41), (light, 100)));
         svc.Evaluate(Alt, WithItems((harp, 3)));                       // 다른 캐릭터를 사이에 관찰
         _now += TimeSpan.FromMinutes(5);
-        svc.Evaluate(Main, WithItems((harp, 9), (mirror, 41), (light, 200)));   // 에이렐 클리어: 하프 조각 +1, 빛의 흔적 +100
+        svc.Evaluate(Main, WithItems((harp, 9), (badge, 41), (light, 200)));   // 에이렐 클리어: 하프 조각 +1, 빛의 흔적 +100
         var b = svc.GetBoard(Main);
         Assert.Equal(HomeworkCardStatus.AutoDone, Card(b, "raid_airel").Status);
-        Assert.NotEqual(HomeworkCardStatus.AutoDone, Card(b, "raid_white_succubus").Status);   // 빛의 흔적은 두 레이드 공통이라 근거가 아니다
+        Assert.NotEqual(HomeworkCardStatus.AutoDone, Card(b, "raid_crateya").Status);   // 빛의 흔적은 두 레이드 공통이라 근거가 아니다
         Assert.NotEqual(HomeworkCardStatus.AutoDone, Card(svc.GetBoard(Alt), "raid_airel").Status);
 
         _now += TimeSpan.FromMinutes(5);
-        svc.Evaluate(Main, WithItems((harp, 9), (mirror, 42), (light, 300)));   // 같은 캐릭터로 서큐버스까지
-        Assert.Equal(HomeworkCardStatus.AutoDone, Card(svc.GetBoard(Main), "raid_white_succubus").Status);
+        svc.Evaluate(Main, WithItems((harp, 9), (badge, 51), (light, 300)));   // 같은 캐릭터로 크라테야까지(입문 +10)
+        Assert.Equal(HomeworkCardStatus.AutoDone, Card(svc.GetBoard(Main), "raid_crateya").Status);
     }
 
     [Fact]
