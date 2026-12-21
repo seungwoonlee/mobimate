@@ -5,19 +5,24 @@ public class CutoffTests
 {
     private static readonly CutoffCatalog Catalog = CutoffCatalog.Load();
 
+    /// <summary>판정 규칙 시험용: 난이도가 8단계였던 시즌2 어비스</summary>
+    private static readonly CutoffContent Season2Abyss = new("abyss", "어비스", "abyss", new CutoffTier[]
+    {
+        new("입문", 50000, 56000, 64500, 0, 1000), new("어려움", 63000, 66000, 75000, 1000, 1600),
+        new("매우 어려움", 76000, 80000, 92000, 2200, 2700), new("매우 어려움 2", 82500, 87000, 100000, 2500, 3000),
+        new("지옥 1", 87500, 92000, 105000, 3500, 4400), new("지옥 2", 95000, 100000, 115000, 6000, 6600),
+        new("지옥 3", 102500, 108000, 124000, 7200, 7800), new("지옥 4", 110000, 116000, 133500, 8500, 9000),
+    });
+
     private static CutoffResult Eval(string id, long combat, long mdef) =>
-        CutoffEvaluator.Evaluate(Catalog.Contents.Single(c => c.Id == id), combat, mdef);
+        CutoffEvaluator.Evaluate(id == "abyss" ? Season2Abyss : Catalog.Contents.Single(c => c.Id == id), combat, mdef);
 
     [Fact]
     public void Catalog_HasMeasuredStructure_AndNoWarnings()
     {
         Assert.Empty(Catalog.Warnings);
         Assert.Equal(new[] { "abyss", "airel", "scars", "cavrak", "vanguard_breach", "crateya" }, Catalog.Contents.Select(c => c.Id));
-        var abyss = Catalog.Contents[0];
-        Assert.Equal(8, abyss.Tiers.Count);
-        Assert.Equal(new CutoffTier("매우 어려움 2", 82500, 87000, 100000, 2500, 3000), abyss.Tiers[3]);
-        Assert.Equal(new CutoffTier("지옥 3", 102500, 108000, 124000, 7200, 7800), abyss.Tiers[6]);
-        Assert.Equal(new CutoffTier("지옥 4", 110000, 116000, 133500, 8500, 9000), abyss.Tiers[7]);
+        Assert.Equal(new[] { new CutoffTier("입문", 88000, 93000, 106500, 1500, 2500), new CutoffTier("어려움", 105000, 111000, 127000, 2200, 3200) }, Catalog.Contents[0].Tiers);   // 시즌3 어비스 (공식 노트 2026-12-17)
         Assert.Equal(3000, Catalog.Contents[1].Tiers[1].MinMdef);
         Assert.Equal(new CutoffTier("매우 어려움", 104500, 110000, 126500, 3400, 4000), Catalog.Contents[2].Tiers.Single());   // 적월의 스카스 (승운 실측 2026-11-07)
         Assert.Equal(new CutoffTier("입문", 85500, 90000, 103500, 2000, 3000), Catalog.Contents[5].Tiers[0]);   // 크라테야 (공식 노트 2026-12-17)
@@ -180,7 +185,7 @@ public class CutoffTests
             Assert.Single(cat.Contents.Single(c => c.Id == "cavrak").Tiers);
             Assert.DoesNotContain(cat.Contents, c => c.Id == "broken");
             Assert.Contains(cat.Warnings, w => w.Contains("broken"));
-            Assert.Equal(8, cat.Contents.Single(c => c.Id == "abyss").Tiers.Count);   // 나머지는 내장 그대로
+            Assert.Equal(2, cat.Contents.Single(c => c.Id == "abyss").Tiers.Count);   // 나머지는 내장 그대로
 
             File.WriteAllText(Path.Combine(dir, CutoffCatalog.OverrideFileName), "{ 깨진 json");
             var fallback = CutoffCatalog.Load(dir);

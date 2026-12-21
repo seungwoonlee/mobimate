@@ -52,16 +52,16 @@ public class HomeworkClearMissionTests : IDisposable
     public void AbyssCounterRises_WhileInTheAbyssArea_CompletesThatAbyss()
     {
         var svc = NewService();
-        svc.Evaluate(Main, Obs("광기의 동굴", new[] { Abyss(0) }));                  // 들어왔다: 기준 0
-        Assert.Equal(HomeworkCardStatus.Pending, Card(svc, Main, "abyss_madness_cave").Status);
+        svc.Evaluate(Main, Obs("환영의 닻", new[] { Abyss(0) }));                  // 들어왔다: 기준 0
+        Assert.Equal(HomeworkCardStatus.Pending, Card(svc, Main, "abyss_phantom_anchor").Status);
         _now += TimeSpan.FromMinutes(5);
-        svc.Evaluate(Main, Obs("광기의 동굴", new[] { Abyss(1) }));                  // 처치: 카운터가 올랐다
-        var card = Card(svc, Main, "abyss_madness_cave");
+        svc.Evaluate(Main, Obs("환영의 닻", new[] { Abyss(1) }));                  // 처치: 카운터가 올랐다
+        var card = Card(svc, Main, "abyss_phantom_anchor");
         Assert.Equal(HomeworkCardStatus.AutoDone, card.Status);
         Assert.Contains("어비스 1회 토벌", card.Evidence);
         Assert.Contains("0→1", card.Evidence);
-        Assert.Equal(HomeworkCardStatus.Pending, Card(svc, Main, "abyss_illusory_anchorage").Status);   // 다른 어비스는 그대로
-        Assert.Equal(HomeworkCardStatus.Pending, Card(svc, Main, "abyss_scattered_waterway").Status);
+        Assert.Equal(HomeworkCardStatus.Pending, Card(svc, Main, "abyss_abandoned_temple").Status);   // 다른 어비스는 그대로
+        Assert.Equal(HomeworkCardStatus.Pending, Card(svc, Main, "abyss_crimson_cradle").Status);
     }
 
     [Fact]
@@ -100,8 +100,8 @@ public class HomeworkClearMissionTests : IDisposable
         svc.Evaluate(Main, Obs(Town, new[] { Abyss(1), Boss1(1) }));                    // 계정 값: 같은 계정의 다른 캐릭터가 깼을 수 있다
         _now += TimeSpan.FromMinutes(1);
         svc.Evaluate(Main, Obs(Town, new[] { Abyss(1), Boss1(1) }));
-        Assert.Null(Card(svc, Main, "abyss_madness_cave").Suggestion);
-        Assert.Equal(HomeworkCardStatus.Pending, Card(svc, Main, "abyss_madness_cave").Status);
+        Assert.Null(Card(svc, Main, "abyss_phantom_anchor").Suggestion);
+        Assert.Equal(HomeworkCardStatus.Pending, Card(svc, Main, "abyss_phantom_anchor").Status);
         Assert.NotEqual("done", svc.GetFieldBossStatuses(new[] { Main })[Main].State);
     }
 
@@ -109,11 +109,11 @@ public class HomeworkClearMissionTests : IDisposable
     public void ARiseWhileNotWatching_BelongsToAnotherCharacterOfTheAccount()
     {
         var svc = NewService();
-        svc.Evaluate(Main, Obs("광기의 동굴", new[] { Abyss(0) }));
+        svc.Evaluate(Main, Obs("환영의 닻", new[] { Abyss(0) }));
         _now += TimeSpan.FromMinutes(40);                                               // 다른 캐릭터로 바꿔 어비스를 깨고 돌아왔다
-        svc.Evaluate(Main, Obs("광기의 동굴", new[] { Abyss(1) }));
-        Assert.NotEqual(HomeworkCardStatus.AutoDone, Card(svc, Main, "abyss_madness_cave").Status);
-        Assert.Null(Card(svc, Main, "abyss_madness_cave").Suggestion);
+        svc.Evaluate(Main, Obs("환영의 닻", new[] { Abyss(1) }));
+        Assert.NotEqual(HomeworkCardStatus.AutoDone, Card(svc, Main, "abyss_phantom_anchor").Status);
+        Assert.Null(Card(svc, Main, "abyss_phantom_anchor").Suggestion);
     }
 
     [Fact]
@@ -185,6 +185,42 @@ public class HomeworkClearMissionTests : IDisposable
     }
 
     [Fact]
+    public void Season2Abyss_IsHidden_ButItsClearIsNotGuessedOnSeason3()
+    {
+        var svc = NewService();
+        GrowthGuideResponse Guide(int left) => new(new List<GrowthGuideItem> { new("어비스", "Weekly", true, false, left, null, 3) });
+        svc.Evaluate(Main, new HomeworkObservation());
+        _now += TimeSpan.FromSeconds(5);
+        svc.Evaluate(Main, Obs("광기의 동굴", new[] { Abyss(0) }) with { GrowthGuide = Guide(3) });
+        _now += TimeSpan.FromSeconds(30);
+        svc.Evaluate(Main, Obs("광기의 동굴", new[] { Abyss(1) }) with { GrowthGuide = Guide(2) });
+        _now += TimeSpan.FromSeconds(30);
+        svc.Evaluate(Main, Obs(Town, new[] { Abyss(1) }) with { GrowthGuide = Guide(2) });
+        Assert.DoesNotContain(svc.GetBoard(Main).Cards, c => c.Id == "abyss_madness_cave");
+        foreach (var id in new[] { "abyss_abandoned_temple", "abyss_phantom_anchor", "abyss_crimson_cradle" })
+        {
+            Assert.Null(Card(svc, Main, id).Suggestion);
+            var cell = svc.GetAutoStatuses(new[] { Main })[Main].First(x => x.Id == id);
+            Assert.Equal("todo", cell.State);
+            Assert.False(cell.Guess);
+        }
+    }
+
+    [Fact]
+    public void Season2Abyss_SecondClear_IsCountedByTheTokens()
+    {
+        var svc = NewService();
+        HomeworkObservation At(string space, long token, int left) => new(Environment: new EnvironmentInfo("채널 1", null, null, space),
+            Currencies: new List<CurrencyItem> { new("마물 퇴치 증표", token) }, GrowthGuide: new(new List<GrowthGuideItem> { new("어비스", "Weekly", true, false, left, null, 3) }));
+        svc.Evaluate(Main, At("허상의 정박지", 100, 3));
+        _now += TimeSpan.FromSeconds(30);
+        svc.Evaluate(Main, At("허상의 정박지", 100, 3));
+        _now += TimeSpan.FromSeconds(30);
+        svc.Evaluate(Main, At("허상의 정박지", 300, 2));
+        Assert.All(svc.GetAutoStatuses(new[] { Main })[Main].Where(x => x.Category == "abyss"), x => { Assert.Equal("todo", x.State); Assert.False(x.Guess); });
+    }
+
+    [Fact]
     public void FieldBoss_Aerakan_IsDoneByTheRewardInItsArea_NotByEntering()
     {
         const string area = "섬뜩한 바람이 휘몰아치는 곳";   // 2026-12-21 실측 2회: 골드 +210,100
@@ -231,12 +267,12 @@ public class HomeworkClearMissionTests : IDisposable
         svc.Evaluate(Main, Obs(Town, new[] { Abyss(0) }));
         _now += TimeSpan.FromMinutes(2);
         svc.Evaluate(Main, Obs(Town, new[] { Abyss(1) }));                              // 지켜보던 중 올랐다: 어느 어비스인지 모름
-        Assert.Equal("missionCleared", Card(svc, Main, "abyss_madness_cave").Suggestion?.Code);
+        Assert.Equal("missionCleared", Card(svc, Main, "abyss_phantom_anchor").Suggestion?.Code);
 
         _now = new DateTimeOffset(2026, 10, 26, 6, 30, 0, TimeSpan.FromHours(9)).ToUniversalTime();   // 다음 주 월요일 새벽
         svc.Evaluate(Main, Obs(Town, new[] { Abyss(0) }));
         svc.Evaluate(Main, Obs(Town, new[] { Abyss(0) }));
-        Assert.Null(Card(svc, Main, "abyss_madness_cave").Suggestion);                  // 새 주기: 추정도 기준도 처음부터
+        Assert.Null(Card(svc, Main, "abyss_phantom_anchor").Suggestion);                  // 새 주기: 추정도 기준도 처음부터
     }
 
     [Fact]

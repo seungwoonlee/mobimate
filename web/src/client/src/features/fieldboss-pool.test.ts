@@ -45,7 +45,7 @@ describe('필드 보스 택1 (2026-10-22)', () => {
   });
   it('캐릭터 카드는 개별 보스 칩 대신 "필드보스" 칩 하나', () => {
     const hw: HomeworkAuto[] = [
-      { id: 'abyss_madness_cave', title: '광기', period: 'weekly', state: 'todo', evidence: null, remaining: null, category: 'abyss' },
+      { id: 'abyss_phantom_anchor', title: '광기', period: 'weekly', state: 'todo', evidence: null, remaining: null, category: 'abyss' },
       { id: 'fieldboss_angrbahan', title: '앙그르바한', period: 'weekly', state: 'todo', evidence: null, remaining: null, category: 'fieldBoss' },
     ];
     const list = withFieldBossChip(hw, { state: 'done', item: null });

@@ -37,7 +37,7 @@ export const SEASON_IDS: ReadonlySet<string> = new Set(['weekly_nightmare_drill'
 export const HW_CUTOFF: Record<string, string> = {
   weekly_vanguard_breach: 'vanguard_breach',
   raid_crateya: 'crateya', raid_scars: 'scars', raid_cavrak: 'cavrak', raid_airel: 'airel',
-  abyss_illusory_anchorage: 'abyss', abyss_madness_cave: 'abyss', abyss_scattered_waterway: 'abyss',
+  abyss_abandoned_temple: 'abyss', abyss_phantom_anchor: 'abyss', abyss_crimson_cradle: 'abyss',
 };
 
 /** 이 캐릭터가 그 숙제의 입장 조건(전투력·레벨)에 못 미치면 이유 글, 아니면 null (전투력·레벨을 아직 모르면 null) */

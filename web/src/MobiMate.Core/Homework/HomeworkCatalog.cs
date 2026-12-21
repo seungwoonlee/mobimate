@@ -90,6 +90,10 @@ public sealed class HomeworkDefinition
     /// <summary>false면 지금 열려 있지 않은 콘텐츠: 목록·진행 통계·판정에서 빠진다 (예: 지금 열려 있지 않은 레이드).</summary>
     public bool Active { get; init; } = true;
 
+    /// <summary>숙제에서 뺐어도 클리어는 지켜본다: 주간 횟수를 같이 쓰는 콘텐츠(시즌2 어비스)를 깬 것을 남은 숙제의 "?"로 잘못 세지 않기 위해서다.</summary>
+    [JsonIgnore]
+    public bool Watched => Active || ClearGroup != null;
+
     /// <summary>재화 수량이 늘면 제안이 아니라 곧바로 자동 완료로 본다 (TokenCurrency와 함께).</summary>
     public bool TokenAuto { get; init; }
 
@@ -210,7 +214,7 @@ public sealed class HomeworkCatalog
     {
         var n = HomeworkText.Normalize(space);
         if (n.Length == 0) return false;
-        return Items.Any(d => d.Active && d.Category is "raid" or "abyss"
+        return Items.Any(d => d.Watched && d.Category is "raid" or "abyss"
             && (d.EntrySpaceNames.Concat(d.SpaceNames).Any(a => HomeworkText.Normalize(a) == n)
                 || d.EntrySpacePrefixes.Concat(d.SpaceNamePrefixes).Any(p => n.StartsWith(HomeworkText.Normalize(p), StringComparison.Ordinal))));
     }
@@ -219,7 +223,7 @@ public sealed class HomeworkCatalog
     {
         var n = HomeworkText.Normalize(space);
         if (n.Length == 0) return null;
-        return Items.FirstOrDefault(d => d.Active
+        return Items.FirstOrDefault(d => d.Watched
             && (d.EntrySpaceNames.Concat(d.SpaceNames).Any(a => HomeworkText.Normalize(a) == n)
                 || d.SpaceNamePrefixes.Any(p => n.StartsWith(HomeworkText.Normalize(p), StringComparison.Ordinal))));
     }
