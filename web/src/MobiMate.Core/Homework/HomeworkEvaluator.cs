@@ -40,6 +40,11 @@ public static partial class HomeworkEvaluator
         {
             var due = def.Period == HomeworkPeriod.Daily ? dailyDue : weeklyDue;
             if (due && ledger.Items.Remove(def.Id)) changed.Add(def.Id);
+            if (dailyDue && def.DailyExtra > 0 && ledger.Items.Remove(def.Id, out var old))
+            {
+                if (RollDay(def, old, GoalOf(def, ledger.GrowthGuide)) is { } rolled) ledger.Items[def.Id] = rolled;
+                changed.Add(def.Id);
+            }
             if (due) { ledger.QuestSightings?.Remove(def.Id); ledger.QuestContinuityBroken?.Remove(def.Id); ledger.QuestVanishPending?.Remove(def.Id); ledger.RaidAreaSince?.Remove(ClearKey(def)); ledger.RunCounts?.Remove(def.Id); }
         }
         if (weeklyDue) { ledger.ClearMissionCounts = null; ledger.ClearMissionCountsUtc = null; ledger.ProgressSeen = null; }   // 이번 주기에 본 클리어 미션 카운터·진행 신호는 지난 주 것이다
@@ -242,6 +247,30 @@ public static partial class HomeworkEvaluator
     public static int GoalOf(HomeworkDefinition def, IReadOnlyList<GrowthGuideItem>? guide) => GuideGoal(def, GrowthEntry(def, guide));
 
     /// <summary>
+    /// DailyExtra 숙제의 하루 넘기기: 그날 한 번이라도 했으면 쓴 추가분만큼 다시 늘고, 안 했으면 추가분이 사라졌다 다시 생겨 그대로다.
+    /// 횟수를 믿을 수 없으면 null. 여러 날을 건너뛰어도 추가분은 쌓이지 않으므로 한 번만 넘기면 된다.
+    /// shortcut: 앱이 못 본 입장(다른 기기)은 다시 읽은 날의 것으로 센다, 게임이 하루 횟수를 따로 주면 그 값으로 바꾼다.
+    /// </summary>
+    internal static HomeworkItemState? RollDay(HomeworkDefinition def, HomeworkItemState st, int goal)
+    {
+        if (StepCountUnder(st, goal) is not { } count) return null;
+        var left = goal - count;
+        var done = Math.Max(0, (st.DayStartLeft ?? goal) - left);
+        var next = Math.Min(goal, left + Math.Min(def.DailyExtra, done));
+        return new HomeworkItemState { Auto = true, Goal = goal, Count = goal - next, RemainingCount = next, DayStartLeft = next, DoneBefore = st.DoneBefore + done };
+    }
+
+    /// <summary>DailyExtra 숙제의 오늘 완료 / 오늘 가능 / 이번 주 가능. st는 오늘로 넘긴 상태(없으면 이번 주에 아직 안 한 것으로 본다).</summary>
+    internal static HomeworkEntries EntriesOf(HomeworkDefinition def, HomeworkItemState? st, int goal, DateTimeOffset now)
+    {
+        var count = st == null ? null : StepCountUnder(st, goal);
+        var start = count == null ? goal : st!.DayStartLeft ?? goal;
+        var before = count == null ? 0 : st!.DoneBefore;
+        var daysAfter = (int)(KstClock.NextWeeklyReset(now) - KstClock.NextDailyReset(now)).TotalDays;
+        return new HomeworkEntries(Math.Max(0, start - (goal - (count ?? 0))), start, before + start + daysAfter * def.DailyExtra);
+    }
+
+    /// <summary>
     /// 게임 로그인 직후 성장 가이드는 한동안 어제(이전) 값을 주는 일이 있다 — 막 접속했는데 요일 던전이 "완료"로 나온 실측(2026-11-15).
     /// 그래서 "완료"는 (1) 이 주기에 같은 항목이 "미완료"였다가 바뀌는 것을 직접 봤거나 (2) 같은 값이 <see cref="GuideConfirm"/> 이상 이어졌을 때만 믿는다.
     /// 믿지 않으면 null(이번 관찰은 가이드 없이 다른 근거로 판정). "미완료"를 읽으면, 가이드만으로 완료 처리했던 것은 되돌린다.
@@ -311,7 +340,8 @@ public static partial class HomeworkEvaluator
             st.Goal = goal;
             st.RemainingCount = left;
             st.Suggestion = null;
-            st.Evidence = $"성장 가이드(게임): {count}/{goal}";
+            if (def.DailyExtra > 0 && left > (st.DayStartLeft ?? goal)) st.DayStartLeft = left;   // 계산보다 많이 남았으면 게임 값이 맞다
+            st.Evidence = def.DailyExtra > 0 ? $"{GuideEvidencePrefix}: 지금 {left}회 남음" : $"성장 가이드(게임): {count}/{goal}";
             return true;
         }
         return false;

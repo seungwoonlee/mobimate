@@ -75,6 +75,11 @@ describe('cellsOf 단계 칸', () => {
     expect(cell(null, 'done').step).toBe(8);
     expect(cell(null, 'unknown').step).toBe(0);
   });
+  it('검은 구멍은 오늘 완료/오늘 가능/이번 주 가능으로 보이고, 누르면 오늘 완료 횟수가 돈다', () => {
+    const c = cellsOf({ homework: [{ id: 'weekly_black_hole_1_7', state: 'todo', remaining: 4, goal: 8, entries: { doneToday: 2, today: 6, week: 14 } } as never], fieldBoss: { state: 'unknown' } as never })
+      .find(x => x.key === 'weekly_black_hole_1_7')!;
+    expect([c.step, c.steps, c.stepText]).toEqual([2, 6, '2/6/14']);
+  });
   it('서버가 게임 최대 횟수(goal)를 주면 그 값을 목표로 쓴다', () => {
     const c = cell(4, 'todo', 10);
     expect(c.steps).toBe(10);
