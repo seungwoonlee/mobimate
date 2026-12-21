@@ -55,6 +55,18 @@ public static class SttGuard
     /// <summary>설정 변경·학습 내용·모델 설치·마이크 시험은 PC 본체에서만 (FR-VC-10 ⑤)</summary>
     public static IResult? CheckPcOnly(HttpContext ctx) =>
         ClientId.IsLocal(ctx) ? null : ApiResults.Error(StatusCodes.Status403Forbidden, "PC_ONLY", "이 설정은 PC 본체에서만 바꿀 수 있습니다.");
+
+    /// <summary>
+    /// 유료 CLI 에이전트(claude·codex·agy)는 요금이 나가고 PC에서 도는 프로그램이라, 고르기도 묻기도 이 PC의 앱 화면에서만 받는다.
+    /// 무료 엔진이면 항상 통과한다.
+    /// </summary>
+    public static IResult? CheckPaidEngine(HttpContext ctx, IAiEngine? engine)
+    {
+        if (engine?.Info.CostTier != AiCostTier.Paid) return null;
+        if (!HostAllowed(ctx, ctx.RequestServices.GetRequiredService<ILanHosts>())) return ApiResults.Error(StatusCodes.Status403Forbidden, "HOST_NOT_ALLOWED", "허용되지 않은 주소로 접속했습니다.");
+        if (CheckWrite(ctx) is { } bad) return bad;
+        return ClientId.IsLocal(ctx) ? null : ApiResults.Error(StatusCodes.Status403Forbidden, "PC_ONLY", "계정 과금 AI 엔진은 PC 본체에서만 쓸 수 있습니다.");
+    }
 }
 
 /// <summary>마이크 입력 크기 분류 (설정 화면의 "마이크 테스트")</summary>

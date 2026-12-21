@@ -100,6 +100,13 @@ public class AiEngineTests
         Assert.Equal("builtin:guide", m.CurrentEngine!.Info.Id);
     }
 
+    [Theory]
+    [InlineData("claude", "--tools||--safe-mode|-p|질문")]
+    [InlineData("codex", "exec|--sandbox|read-only|--skip-git-repo-check|질문")]
+    [InlineData("agy", "--sandbox|-p|질문")]
+    public void CliAgent_RunsWithoutTools(string command, string expected) =>
+        Assert.Equal(expected.Split('|'), CliAgentEngine.Args(command, "질문"));   // 게임 질문이 PC의 파일·명령을 건드리지 못한다
+
     [Fact]
     public async Task Default_RestoresThePaidEngineTheUserUsedLast()
     {

@@ -76,7 +76,9 @@ public sealed class VoiceVocabulary
         _data = loaded ?? new VocabData();
         _data.LearningOn = true;   // 2026-11-07: 누적 학습은 끄는 기능을 없앴다. 예전에 꺼 둔 파일도 켠다.
         Sanitize();
-        if (status == LoadStatus.Quarantined) LoadWarning = "학습 파일이 손상되어 따로 보관하고 새로 시작했습니다.";
+        if (status == LoadStatus.Quarantined) LoadWarning = loaded != null
+            ? "학습 파일이 손상되어 직전 백업으로 되살렸습니다."
+            : "학습 파일이 손상되어 따로 보관하고 새로 시작했습니다.";
         else if (status == LoadStatus.Failed)
         {
             // 잠겨 있거나 권한 문제로 읽지 못한 것이지 비어 있는 것이 아니다: 저장하면 원본(과 백업)을 빈 내용으로 덮어쓴다 (JsonFileStore 계약)

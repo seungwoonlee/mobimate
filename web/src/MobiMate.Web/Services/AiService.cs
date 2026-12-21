@@ -1,4 +1,5 @@
 using System.Text.Json;
+using MobiMate.Web.Endpoints;
 using MobiMate.Web.Hosting;
 using MobiMate.Web.Infrastructure;
 
@@ -121,6 +122,11 @@ public sealed class AiService(AiEngineManager engines, WebSettingsStore settings
         if (engine == null)
         {
             await Emit(new { type = "error", message = "선택된 AI 엔진이 없습니다." });
+            return;
+        }
+        if (SttGuard.CheckPaidEngine(ctx, engine) != null)
+        {
+            await Emit(new { type = "error", message = "계정 과금 AI 엔진은 PC 본체에서만 쓸 수 있습니다. 무료 엔진으로 바꾸면 여기서도 물어볼 수 있습니다." });
             return;
         }
 

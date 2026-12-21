@@ -37,6 +37,15 @@ public class CliAgentEngine : IAiEngine
         );
     }
 
+    /// <summary>게임 질문에 답만 하게 한다: 파일을 고치거나 명령을 실행하는 도구는 끄거나 읽기 전용으로 묶는다.</summary>
+    internal static string[] Args(string command, string prompt) => command switch
+    {
+        "claude" => new[] { "--tools", "", "--safe-mode", "-p", prompt },
+        "codex" => new[] { "exec", "--sandbox", "read-only", "--skip-git-repo-check", prompt },
+        "agy" => new[] { "--sandbox", "-p", prompt },
+        _ => new[] { "-p", prompt },
+    };
+
     public async Task<AiResponse> GenerateResponseAsync(string prompt, string gameContext, CancellationToken ct = default)
     {
         await _cliLock.WaitAsync(ct);
@@ -55,27 +64,7 @@ public class CliAgentEngine : IAiEngine
                 StandardErrorEncoding = Encoding.UTF8
             };
 
-            // 커맨드 인젝션 차단을 위한 ArgumentList 안전 추가
-            if (_commandName == "claude")
-            {
-                psi.ArgumentList.Add("-p");
-                psi.ArgumentList.Add(combinedPrompt);
-            }
-            else if (_commandName == "agy")
-            {
-                psi.ArgumentList.Add("-p");
-                psi.ArgumentList.Add(combinedPrompt);
-            }
-            else if (_commandName == "codex")
-            {
-                psi.ArgumentList.Add("exec");
-                psi.ArgumentList.Add(combinedPrompt);
-            }
-            else
-            {
-                psi.ArgumentList.Add("-p");
-                psi.ArgumentList.Add(combinedPrompt);
-            }
+            foreach (var arg in Args(_commandName, combinedPrompt)) psi.ArgumentList.Add(arg);
 
             using var proc = new Process { StartInfo = psi };
             using var timeoutCts = new CancellationTokenSource(Timeout);
