@@ -8,18 +8,19 @@ public class SharedCurrenciesTests
     private static CurrencyItem C(string n, long a) => new(n, a);
 
     [Fact]
-    public void Order_IsTheOneTheUserChose_AndHasEightKinds() =>
-        Assert.Equal(new[] { "M캐시", "데카", "길드 토큰", "패키지 포인트", "캐시샵 포인트", "환생석", "웨카", "에린의 정수" }, SharedCurrencies.Order);
+    public void Order_IsTheOneTheUserChose_AndHasNineKinds() =>
+        Assert.Equal(new[] { "M캐시", "데카", "자동 나침반 배터리", "길드 토큰", "패키지 포인트", "캐시샵 포인트", "환생석", "웨카", "에린의 정수" }, SharedCurrencies.Order);
 
     [Theory]
     [InlineData("M캐시", 0)]
     [InlineData("M캐쉬", 0)]
     [InlineData("데카", 1)]
-    [InlineData("패키지 포인트: 그랜드 앙상블", 3)]
-    [InlineData("패키지 포인트: 다음 시즌", 3)]
-    [InlineData("길드 토큰", 2)]
-    [InlineData("웨카", 6)]
-    [InlineData("에린의 정수", 7)]
+    [InlineData("패키지 포인트: 그랜드 앙상블", 4)]
+    [InlineData("패키지 포인트: 다음 시즌", 4)]
+    [InlineData("길드 토큰", 3)]
+    [InlineData("자동 나침반 배터리", 2)]
+    [InlineData("웨카", 7)]
+    [InlineData("에린의 정수", 8)]
     [InlineData("골드", -1)]
     [InlineData("은동전", -1)]
     [InlineData("정령의 날개", -1)]

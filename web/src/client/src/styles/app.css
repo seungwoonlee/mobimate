@@ -396,6 +396,7 @@ button.toast { border: 0; text-align: left; cursor: pointer; }
 .acct-shared{flex:1 0 100%;display:flex;gap:6px;white-space:nowrap;overflow:hidden;min-width:0;padding-top:4px}
 .acct-shared .sh{flex:none;background:var(--bg-2,rgba(128,128,128,.12));border-radius:8px;padding:1px 9px;font-size:0.8125rem;color:var(--text-2)}
 .acct-shared .sh b{color:var(--text-1)}
+.acct-shared .sh.coin b{font-size:inherit}
 .acct-shared .sh.zero,.acct-shared .sh.zero b{color:var(--text-3,var(--text-2));opacity:.7}
 .acct-shared .sh .sub{font-size:0.75rem;opacity:.8}
 .cc-right{display:inline-flex;flex-direction:column;align-items:flex-end;gap:4px;text-align:right}
