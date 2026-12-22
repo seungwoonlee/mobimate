@@ -4,15 +4,17 @@ import type { AccountGroup, CharacterCard, Currency } from '../api/types';
 export interface CharWallet { at: string; items: Record<string, number> }
 export type CharWallets = Record<string, CharWallet>;
 
+export const BATTERY = '자동 나침반 배터리';
+
 /**
  * 계정 공통 재화 이름: 서버 SharedCurrencies.Order와 같아야 한다(계정 표에 따로 보이므로 캐릭터 표에서는 뺀다).
  * 패키지 포인트는 시즌마다 뒤가 바뀌어 앞부분으로 찾는다. M캐쉬는 옛 표기.
  */
-const SHARED = ['M캐시', 'M캐쉬', '데카', '길드 토큰', '캐시샵 포인트', '환생석', '웨카', '에린의 정수'];
+const SHARED = ['M캐시', 'M캐쉬', '데카', BATTERY, '길드 토큰', '캐시샵 포인트', '환생석', '웨카', '에린의 정수'];
 export const isSharedCurrency = (name: string): boolean => SHARED.includes(name.trim()) || name.trim().startsWith('패키지 포인트');
 
 /** 캐릭터 표의 열 순서(앞이 먼저). 여기 없는 재화는 뒤에 이름 순으로 붙는다. */
-export const CHAR_COLUMN_ORDER = ['골드', '정령의 날개', '냥 토큰', '은동전', '마족 공물', '하트 토큰', '마물 퇴치 증표', '갱신권', '자동 나침반 배터리', '심해의 화석', '심연의 마석'];
+export const CHAR_COLUMN_ORDER = ['골드', '정령의 날개', '냥 토큰', '은동전', '마족 공물', '하트 토큰', '마물 퇴치 증표', '갱신권', '심해의 화석', '심연의 마석'];
 
 export interface WalletRow {
   key: string; name: string; job: string; level: number; isCurrent: boolean;

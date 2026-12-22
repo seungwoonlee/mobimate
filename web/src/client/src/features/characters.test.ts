@@ -1,4 +1,4 @@
-import { cardTone, lastSeenText, membershipLeft, sharedStamp, splitHwRows, waitText, fillText } from './characters';
+import { batteryLevel, batteryTip, cardTone, lastSeenText, membershipLeft, sharedStamp, splitHwRows, waitText, fillText } from './characters';
 import type { CoinView, HomeworkAuto } from '../api/types';
 
 const coin = (level: CoinView['level']): CoinView => ({ held: 1, expected: 1, cap: 100, percent: 0.5, level, minutesToFull: 60 });
@@ -95,4 +95,20 @@ describe('fillText: 남은 시간이 아니라 현실 시각으로 말한다', (
   it('내일 낮에 차도 내일 시각', () => expect(fillText(13 * 60, evening)).toBe('내일 오전 07:00에'));
   it('이틀 뒤는 월/일 시각', () => expect(fillText(50 * 60, evening)).toBe('10/12 오후 08:00에'));
   it('새벽에 차는 것도 오늘 시각', () => expect(fillText(3 * 60, night)).toBe('오늘 오전 05:00에'));
+});
+
+describe('자동 나침반 배터리', () => {
+  it('남은 자리가 200 미만이면 노랑, 최대치 이상이면 빨강', () => {
+    expect(batteryLevel(950, 1150)).toBe('ok');
+    expect(batteryLevel(951, 1150)).toBe('near');
+    expect(batteryLevel(1150, 1150)).toBe('full');
+    expect(batteryLevel(1100, 850)).toBe('full');   // 멤버십이 끝나 최대치를 넘은 계정
+  });
+  it('던전 횟수를 알려 주고, 접속하지 않은 계정에만 예전 값이라고 적는다', () => {
+    const now = new Date('2026-12-22T12:00:00Z').getTime();
+    const at = '2026-12-22T10:00:00Z';
+    expect(batteryTip(419, 850, { hasCurrent: true, sharedAt: at }, now)).toContain('약 20회분');
+    expect(batteryTip(419, 850, { hasCurrent: true, sharedAt: at }, now)).not.toContain('시간 전');
+    expect(batteryTip(419, 850, { hasCurrent: false, sharedAt: at }, now)).toContain('2시간 전');
+  });
 });

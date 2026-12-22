@@ -177,7 +177,7 @@ export interface AccountGroup {
   id: string; name: string; solo: boolean; deca: number; mcash: number;
   /** 계정 공통 재화(우선순위 순) · 그 값을 마지막으로 읽은 시각과 캐릭터. sub는 패키지 포인트의 시즌 이름 */
   shared: { name: string; label: string; sub: string | null; amount: number }[]; sharedAt: string | null; sharedBy: string | null;
-  membership: { expiresAt: string | null; active: boolean }; caps: { silver: number; tribute: number };
+  membership: { expiresAt: string | null; active: boolean }; caps: { silver: number; tribute: number; battery: number };
   hasCurrent: boolean; topCombat: number; manualRank: number; members: CharacterCard[];
 }
 export interface Characters { nowUtc: string; currentAccountId: string | null; accounts: AccountGroup[] }

@@ -607,7 +607,7 @@ public sealed class GameViews(GameQueries q, GameStateCache state, SnapshotManag
                 sharedAt = WalletAt(id, reference),
                 sharedBy = wallet.Get(id)?.By,
                 membership = new { expiresAt = info?.MembershipExpiresAtUtc is { } e ? new DateTimeOffset(DateTime.SpecifyKind(e, DateTimeKind.Utc)) : (DateTimeOffset?)null, active = member },
-                caps = new { silver = CoinForecast.SilverCap(member), tribute = CoinForecast.TributeCap(member) },
+                caps = new { silver = CoinForecast.SilverCap(member), tribute = CoinForecast.TributeCap(member), battery = SharedCurrencies.BatteryCap(member) },
                 hasCurrent = members.Any(m => m.isCurrent),
                 manualRank = data.Order.IndexOf(id),   // 사용자가 정한 순서(없으면 -1)
                 topCombat = members.Max(m => m.combat),

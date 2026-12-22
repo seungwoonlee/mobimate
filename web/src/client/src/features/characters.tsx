@@ -5,6 +5,7 @@ import { NameBadge, RankText } from '../components/RankBadge';
 import type { AccountGroup, CharacterCard, CoinView, HomeworkAuto } from '../api/types';
 import { CardHead, Dialog, ErrorCard, Fresh, Icon, JobIcon, Pill, Skeleton, Tip } from '../components/ui';
 import { useNow } from '../hooks/layout';
+import { BATTERY } from '../lib/currencyTable';
 import { finishClock, fmt } from '../lib/format';
 import { entryShort, TABLE_ONLY_IDS } from '../lib/homeworkSteps';
 import { queryClient } from '../lib/queryClient';
@@ -177,7 +178,7 @@ function AccountSection({ a, sort, now, move }: { a: AccountGroup; sort: SortMod
           {left ? <span className={left.urgent ? `danger-text${left.blink ? ' blink' : ''}` : ''}>멤버십 {left.text} 남음</span> : <>멤버십 미등록</>}
           {stamp && <> · <span className={stamp.old ? 'warn-text' : ''} title="계정 공통 재화를 마지막으로 읽은 시각">{stamp.text}</span></>}
         </span>
-        <SharedWallet items={a.shared} />
+        <SharedWallet a={a} now={now} />
       </div>
       <SameSize className="chars">
         {sortMembers(a.members, sort).map(c => <CharacterCardView key={c.key} c={c} now={now} />)}
@@ -196,12 +197,27 @@ export function sharedStamp(a: Pick<AccountGroup, 'hasCurrent' | 'sharedAt' | 's
   return { text: `재화 ${lastSeenText(a.sharedAt, now)}${a.sharedBy ? ` · ${a.sharedBy}` : ''}`, old: age >= 86_400_000 };
 }
 
+/** 배터리 경고: 최대치면 더 얻을 수 없다(빨강). 남은 자리가 멤버십 하루 지급량(200)보다 적으면 노랑. */
+export function batteryLevel(amount: number, cap: number): CoinView['level'] {
+  return amount >= cap ? 'full' : cap - amount < 200 ? 'near' : 'ok';
+}
+
+export function batteryTip(amount: number, cap: number, a: Pick<AccountGroup, 'hasCurrent' | 'sharedAt'>, now = Date.now()): string {
+  const room = amount >= cap ? '최대 보유량이라 더 얻을 수 없어요.' : `${fmt(cap - amount)}개 더 모을 수 있어요.`;
+  const stale = a.hasCurrent || !a.sharedAt ? '' : ` ${lastSeenText(a.sharedAt, now)}에 본 값이라 지금은 다를 수 있어요.`;
+  return `자동 나침반 배터리: ${room} 키우기 모드 던전·사냥터(1회 20개) 약 ${fmt(Math.floor(amount / 20))}회분. 같은 서버 캐릭터가 함께 쓰지만, 키우기 모드 몫이 빠져 캐릭터마다 다르게 보일 수 있어요.${stale}`;
+}
+
 /** 계정 공통 재화 한 줄: 우선순위 순서 그대로, 자리가 모자라면 뒤쪽이 그냥 잘린다(줄바꿈 없음) */
-function SharedWallet({ items }: { items: AccountGroup['shared'] }) {
-  if (!items.length) return null;
+function SharedWallet({ a, now }: { a: AccountGroup; now: number }) {
+  if (!a.shared.length) return null;
   return (
     <div className="acct-shared" aria-label="계정 공통 재화">
-      {items.map(s => (
+      {a.shared.map(s => s.name === BATTERY ? (
+        <Tip key={s.name} className={`sh coin ${batteryLevel(s.amount, a.caps.battery)}`} text={batteryTip(s.amount, a.caps.battery, a, now)}>
+          배터리 <b className="num">{fmt(s.amount)}</b><span className="num faint">/{fmt(a.caps.battery)}</span>
+        </Tip>
+      ) : (
         <span key={s.name} className={`sh${s.amount === 0 ? ' zero' : ''}`} title={s.name}>
           {s.label}{s.sub && <span className="sub"> {s.sub}</span>} <b className="num">{fmt(s.amount)}</b>
         </span>

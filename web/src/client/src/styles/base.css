@@ -404,4 +404,4 @@ dialog.dlg[open]{display:grid}
 
 /* 설명 말풍선(Tip): 버튼 겉모양은 부모 클래스가 정하고, 여기서는 기본 버튼 꾸밈만 지운다 */
 :where(.tip-btn){font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;text-align:inherit;cursor:help}
-.tip-pop{margin:0;max-width:min(280px,calc(100vw - 24px));padding:6px 10px;border:1px solid var(--line-strong);border-radius:8px;background:var(--bg-3);color:var(--text-1);font-size:.8125rem;line-height:1.4;box-shadow:var(--shadow);inset:auto;position-area:block-end;position-try-fallbacks:flip-block,flip-inline;margin-block:6px}
+.tip-pop{margin:0;white-space:normal;max-width:min(280px,calc(100vw - 24px));padding:6px 10px;border:1px solid var(--line-strong);border-radius:8px;background:var(--bg-3);color:var(--text-1);font-size:.8125rem;line-height:1.4;box-shadow:var(--shadow);inset:auto;position-area:block-end;position-try-fallbacks:flip-block,flip-inline;margin-block:6px}

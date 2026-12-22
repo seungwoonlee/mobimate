@@ -8,8 +8,8 @@ const account = (id: string, members: CharacterCard[], hasCurrent = false) =>
   ({ id, name: id, hasCurrent, members, shared: [{ name: '데카', label: '데카', sub: null, amount: 1 }, { name: '길드 토큰', label: '길드 토큰', sub: null, amount: 2 }] }) as unknown as AccountGroup;
 
 describe('isSharedCurrency', () => {
-  it('계정 공통 7종과 패키지 포인트(시즌 이름 포함)는 공통, 골드·토큰은 아니다', () => {
-    for (const n of ['M캐시', 'M캐쉬', '데카', '길드 토큰', '캐시샵 포인트', '환생석', '웨카', '에린의 정수', '패키지 포인트: 그랜드 앙상블']) expect(isSharedCurrency(n)).toBe(true);
+  it('계정 공통 재화와 패키지 포인트(시즌 이름 포함)는 공통, 골드·토큰은 아니다', () => {
+    for (const n of ['M캐시', 'M캐쉬', '데카', '자동 나침반 배터리', '길드 토큰', '캐시샵 포인트', '환생석', '웨카', '에린의 정수', '패키지 포인트: 그랜드 앙상블']) expect(isSharedCurrency(n)).toBe(true);
     for (const n of ['골드', '하트 토큰', '냥 토큰', '은동전', '클래스 마스터 메달']) expect(isSharedCurrency(n)).toBe(false);
   });
 });
@@ -35,7 +35,7 @@ describe('buildCharacterTable', () => {
   });
 
   it('저장돼 있던 값이라도 지금은 계정 공통인 재화는 캐릭터 표에서 뺀다', () => {
-    const t = buildCharacterTable(accounts, { 궁수: { at: 'x', items: { 골드: 5, '에린의 정수': 37, 데카: 9 } } }, null);
+    const t = buildCharacterTable(accounts, { 궁수: { at: 'x', items: { 골드: 5, '에린의 정수': 37, '자동 나침반 배터리': 720, 데카: 9 } } }, null);
     expect(t.columns).toEqual(['골드']);
     expect(t.groups[0].rows[1].amounts).toEqual({ 골드: 5 });
   });

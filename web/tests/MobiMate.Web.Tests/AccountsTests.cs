@@ -106,6 +106,7 @@ public class AccountsTests
             var main = data.GetProperty("accounts")[0];
             Assert.True(main.GetProperty("membership").GetProperty("active").GetBoolean());
             Assert.Equal(150, main.GetProperty("caps").GetProperty("silver").GetInt64());
+            Assert.Equal(1150, main.GetProperty("caps").GetProperty("battery").GetInt64());
             rogue = Card(data, "바람_도적");
             Assert.Equal(150, rogue.GetProperty("silver").GetProperty("expected").GetInt64());     // 100 + 3일×48 = 상한 150
             Assert.Equal("full", rogue.GetProperty("silver").GetProperty("level").GetString());
@@ -116,6 +117,7 @@ public class AccountsTests
             await c.PutAsJsonAsync("/api/membership", new { character = "아이라_격투가", days = 0 });
             data = await TestHost.Data(await c.GetAsync("/api/characters"));
             Assert.False(data.GetProperty("accounts")[0].GetProperty("membership").GetProperty("active").GetBoolean());
+            Assert.Equal(850, data.GetProperty("accounts")[0].GetProperty("caps").GetProperty("battery").GetInt64());
         }
         finally { try { Directory.Delete(dir, true); } catch { } }
     }
