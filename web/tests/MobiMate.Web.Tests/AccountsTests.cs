@@ -122,6 +122,46 @@ public class AccountsTests
         finally { try { Directory.Delete(dir, true); } catch { } }
     }
 
+    /// <summary>키우기 모드는 미접속 중 은동전·마족 공물을 쓴다: 켠 캐릭터의 예상은 상한일 뿐이라 가득 경고와 시급도에서 뺀다 (2026-12-22)</summary>
+    [Fact]
+    public async Task AutoGrow_RemovesTheFullWarning_WhileOffline_AndSurvivesARestart()
+    {
+        var dir = Seed(out _);
+        try
+        {
+            using (var host = new TestHost(dir) { KeepStorage = true })
+            {
+                var c = await host.LocalAsync();
+                var before = Card(await TestHost.Data(await c.GetAsync("/api/characters")), "바람_도적");
+                Assert.False(before.GetProperty("autoGrow").GetBoolean());
+                Assert.Equal("full", before.GetProperty("silver").GetProperty("level").GetString());
+
+                Assert.Equal(HttpStatusCode.BadRequest, (await c.PutAsJsonAsync("/api/characters/auto-grow", new { character = "바람_도적" })).StatusCode);
+                Assert.Equal(HttpStatusCode.NotFound, (await c.PutAsJsonAsync("/api/characters/auto-grow", new { character = "없는_캐릭터", on = true })).StatusCode);
+                foreach (var k in new[] { "바람_도적", "아이라_격투가" })
+                    Assert.Equal(HttpStatusCode.OK, (await c.PutAsJsonAsync("/api/characters/auto-grow", new { character = k, on = true })).StatusCode);
+            }
+            using (var host = new TestHost(dir) { KeepStorage = true })
+            {
+                var c = await host.LocalAsync();
+                var data = await TestHost.Data(await c.GetAsync("/api/characters"));
+                var rogue = Card(data, "바람_도적");
+                Assert.True(rogue.GetProperty("autoGrow").GetBoolean());
+                Assert.Equal(100, rogue.GetProperty("silver").GetProperty("expected").GetInt64());
+                Assert.Equal("ok", rogue.GetProperty("silver").GetProperty("level").GetString());
+                Assert.Equal("ok", rogue.GetProperty("tribute").GetProperty("level").GetString());
+                Assert.Equal(0, rogue.GetProperty("urgency").GetDouble());
+                // 접속 중인 캐릭터는 실제로 읽은 값이라 켜져 있어도 경고한다
+                Assert.Equal("full", Card(data, "아이라_격투가").GetProperty("silver").GetProperty("level").GetString());
+
+                await c.PutAsJsonAsync("/api/characters/auto-grow", new { character = "바람_도적", on = false });
+                rogue = Card(await TestHost.Data(await c.GetAsync("/api/characters")), "바람_도적");
+                Assert.Equal("full", rogue.GetProperty("silver").GetProperty("level").GetString());
+            }
+        }
+        finally { try { Directory.Delete(dir, true); } catch { } }
+    }
+
     [Fact]
     public async Task Membership_RejectsBadInput()
     {

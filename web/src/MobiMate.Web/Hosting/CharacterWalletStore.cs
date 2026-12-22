@@ -8,6 +8,8 @@ public sealed class CharacterWalletData
     public Dictionary<string, WalletEntry> AccountStorage { get; set; } = new(StringComparer.Ordinal);
     /// <summary>캐릭터별 가방 무게 최대치(스냅샷에는 현재 무게만 있어 최대치를 따로 남긴다)</summary>
     public Dictionary<string, double> WeightMax { get; set; } = new(StringComparer.Ordinal);
+    /// <summary>키우기 모드를 켰다고 사용자가 표시한 캐릭터 (CLI가 알려 주지 않는다)</summary>
+    public HashSet<string> AutoGrow { get; set; } = new(StringComparer.Ordinal);
 }
 
 /// <summary>get_items에서 재화로 칠 수 있는 창고 아이템을 뽑는다. 재화 이름과 같은 아이템은 그대로, "X 주머니"는 X 5개로 환산한다.</summary>
@@ -81,6 +83,18 @@ public sealed class CharacterWalletStore
     }
 
     public double WeightMaxOf(string characterKey) { lock (_lock) return _data.WeightMax.GetValueOrDefault(characterKey); }
+
+    public bool IsAutoGrow(string characterKey) { lock (_lock) return _data.AutoGrow.Contains(characterKey); }
+
+    /// <returns>저장하지 못했으면 false</returns>
+    public bool SetAutoGrow(string characterKey, bool on)
+    {
+        lock (_lock)
+        {
+            if (on) _data.AutoGrow.Add(characterKey); else _data.AutoGrow.Remove(characterKey);
+            return _store.Save(_path, _data);
+        }
+    }
 
     /// <summary>계정 창고의 재화를 그 계정의 최신 값으로 기록한다(같으면 저장하지 않는다).</summary>
     public void ObserveStorage(string accountId, Dictionary<string, long> read, string by)

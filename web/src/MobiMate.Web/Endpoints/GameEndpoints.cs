@@ -19,6 +19,7 @@ public sealed record MergeCharactersRequest(string? From, string? Into);
 public sealed record FavoriteRequest(string? Name, bool? Favorite);
 public sealed record StockTargetRequest(string? Name, int? Target);
 public sealed record MarketWantRequest(List<string?>? Names);
+public sealed record AutoGrowRequest(string? Character, bool? On);
 public sealed record MembershipRequest(string? Character, int? Days);
 public sealed record AssignRequest(string? Character, string? Account);
 public sealed record OrderRequest(List<string>? Order);
@@ -85,6 +86,16 @@ public static class GameEndpoints
                 return ApiResults.Error(503, "STORAGE_UNAVAILABLE", "저장하지 못했습니다.");
             hub.Broadcast("state.changed", new { keys = new[] { "accounts" } });
             return ApiResults.Ok(new { account = target });
+        });
+
+        // 키우기 모드를 켠 캐릭터 표시: 미접속 중 은동전·마족 공물을 쓰므로 예상 보유량의 가득 경고를 뺀다
+        api.MapPut("/characters/auto-grow", (AutoGrowRequest req, CharacterWalletStore wallets, GameViews v, SseHub hub) =>
+        {
+            if (string.IsNullOrWhiteSpace(req.Character) || req.On is not { } on) return ApiResults.Error(400, "VALIDATION", "캐릭터와 켜짐 여부가 필요합니다.");
+            if (!v.IsKnownCharacter(req.Character)) return ApiResults.Error(404, "NOT_FOUND", "기록에 없는 캐릭터입니다.");
+            if (!wallets.SetAutoGrow(req.Character, on)) return ApiResults.Error(503, "STORAGE_UNAVAILABLE", "저장하지 못했습니다.");
+            hub.Broadcast("state.changed", new { keys = new[] { "accounts" } });
+            return ApiResults.Ok(new { on });
         });
 
         // 계정 표시 순서를 사용자가 직접 정한다 (전체 탭 "내 순서")

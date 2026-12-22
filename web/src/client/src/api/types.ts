@@ -158,7 +158,9 @@ export interface CharacterCard {
   weight: { current: number; max: number; pct: number; level: 'ok' | 'warn' | 'danger' } | null;
   /** 데카·M캐시가 같은 계정의 최신 값과 다르다 = 마지막 접속 이후 동기화되지 않았다 */
   stale: boolean;
-  /** 접속 시급도: 은동전·마족 공물 중 더 찬 쪽의 비율 (0~1) */
+  /** 키우기 모드를 켰다고 표시한 캐릭터: 미접속 중 은동전·마족 공물을 쓰므로 예상값은 최대치일 뿐이다 */
+  autoGrow: boolean;
+  /** 접속 시급도: 은동전·마족 공물 중 더 찬 쪽의 비율 (0~1). 키우기 모드로 미접속이면 0 */
   urgency: number;
   /** 자동 판정되는 숙제 현황 (요일 던전·카브락·정기 의뢰·가공 수거): done 완료 / todo 이번 주기에 확인한 미완료 / unknown 아직 확인 못 함 */
   homework: HomeworkAuto[];

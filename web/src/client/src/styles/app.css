@@ -470,6 +470,10 @@ button.toast { border: 0; text-align: left; cursor: pointer; }
 /* ── 전체 탭: 계정 순서 이동·캐릭터 삭제 ── */
 .acct-move{display:inline-flex;gap:4px;margin-left:8px;vertical-align:middle}
 .acct-move .icon-btn{width:28px;height:28px;font-size:0.75rem}
+.grow-set{margin:12px 0 0;border:1px solid var(--line);border-radius:8px;padding:8px 12px}
+.grow-set legend{font-size:.875rem;font-weight:600;padding:0 4px}
+.grow-list{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:8px;font-size:.875rem}
+.grow-list label{display:inline-flex;align-items:center;gap:6px;min-height:28px;white-space:nowrap}
 .assign-row .del-confirm{display:inline-flex;gap:6px}
 .assign-row select{max-width:42%}
 .btn.danger{background:var(--danger);color:var(--on-danger);border-color:transparent}

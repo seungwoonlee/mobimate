@@ -564,7 +564,14 @@ public sealed class GameViews(GameQueries q, GameStateCache state, SnapshotManag
                 var tributePhase = coinPhase.PhaseOf(c.Key, CoinKind.Tribute);
                 var silver = CoinForecast.Silver(c.Silver, c.LastSeenUtc, nowUtc, member, silverPhase);
                 var tribute = CoinForecast.Tribute(c.Tribute, c.LastSeenUtc, nowUtc, member, tributePhase);
-                if (c.IsCurrent)
+                var autoGrow = charWallet.IsAutoGrow(c.Key);
+                if (autoGrow && !c.IsCurrent)
+                {
+                    // 키우기 모드가 미접속 중에 쓴다: 예상값은 상한일 뿐이라 가득 경고를 하지 않는다
+                    silver = silver with { Level = CoinLevel.Ok };
+                    tribute = tribute with { Level = CoinLevel.Ok };
+                }
+                if (c.IsCurrent && !autoGrow)
                 {
                     silver = WithLoginGrace(silver, c.Key, "s", nowUtc, (h, seen) => CoinForecast.Silver(h, seen, nowUtc, member, silverPhase), l => l.Silver);
                     tribute = WithLoginGrace(tribute, c.Key, "t", nowUtc, (h, seen) => CoinForecast.Tribute(h, seen, nowUtc, member, tributePhase), l => l.Tribute);
@@ -577,7 +584,7 @@ public sealed class GameViews(GameQueries q, GameStateCache state, SnapshotManag
                     lastSeen = new DateTimeOffset(c.LastSeenUtc, TimeSpan.Zero),
                     silver = CoinView(silver), tribute = CoinView(tribute),
                     stale,   // 데카·M캐시가 계정의 최신 값과 다르다: 그 캐릭터는 마지막 접속 이후 동기화되지 않았다
-                    urgency = Math.Max(silver.Percent, tribute.Percent),
+                    autoGrow, urgency = autoGrow && !c.IsCurrent ? 0 : Math.Max(silver.Percent, tribute.Percent),
                     // 자동 판정되는 숙제의 현황 (요일 던전·카브락·정기 의뢰 등): done / todo(확인된 미완료) / unknown(아직 확인 못 함)
                     homework = hwStatus.GetValueOrDefault(c.Key) ?? Array.Empty<HomeworkAutoStatus>(),
                     // 필드 보스 택1: 이번 주기에 넘긴 보스 (done이면 item에 보스 이름)
