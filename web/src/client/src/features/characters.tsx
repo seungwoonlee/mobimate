@@ -226,7 +226,8 @@ function SharedWallet({ a, now }: { a: AccountGroup; now: number }) {
   );
 }
 
-function CoinChip({ label, c }: { label: string; c: CoinView }) {
+function CoinChip({ label, c, growing }: { label: string; c: CoinView; growing: boolean }) {
+  if (growing) return <Tip className="coin" text="키우기 모드가 미접속 중에 써서 실제로는 이보다 적을 수 있어요.">{label} <span className="faint">최대</span> <b className="num">{fmt(c.expected)}</b><span className="num faint">/{fmt(c.cap)}</span></Tip>;
   const body = <>{label} <b className="num">{fmt(c.expected)}</b><span className="num faint">/{fmt(c.cap)}</span></>;
   const tip = c.level === 'full' ? '충전이 멈춰 있습니다' : c.level === 'near' ? '24시간 안에 가득 찹니다' : null;
   return tip ? <Tip className={`coin ${c.level}`} text={tip}>{body}</Tip> : <span className={`coin ${c.level}`}>{body}</span>;
@@ -298,7 +299,7 @@ function CharacterCardView({ c, now }: { c: CharacterCard; now: number }) {
         </span>}
         right={
           <span className="cc-right">
-            <span className="coins"><CoinChip label="은동전" c={c.silver} /><CoinChip label="마족공물" c={c.tribute} /></span>
+            <span className="coins"><CoinChip label="은동전" c={c.silver} growing={c.autoGrow && !c.isCurrent} /><CoinChip label="마족공물" c={c.tribute} growing={c.autoGrow && !c.isCurrent} /></span>
             <span className="cc-gold" title="골드"><Icon name="coins" size={14} /><b className="num gold-text">{fmt(c.gold)}</b> G</span>
             {c.weight && <span className={`cc-wt small ${c.weight.level === 'danger' ? 'danger-text' : c.weight.level === 'warn' ? 'warn-text' : 'faint'}`} title="가방 무게">{c.weight.current}/{c.weight.max} <b className="num">{c.weight.pct}%</b></span>}
           </span>
@@ -366,6 +367,16 @@ function AssignDialog({ data, onClose }: { data: AccountGroup[]; onClose: () => 
       await queryClient.invalidateQueries({ queryKey: keys.characters });
     } catch (e) {
       toast(e instanceof ApiError ? e.message : '계정을 바꾸지 못했습니다', 'warn');
+    } finally { setBusy(false); }
+  };
+
+  const setAutoGrow = async (character: string, on: boolean) => {
+    setBusy(true);
+    try {
+      await api.put('/api/characters/auto-grow', { character, on });
+      await queryClient.invalidateQueries({ queryKey: keys.characters });
+    } catch (e) {
+      toast(e instanceof ApiError ? e.message : '키우기 모드 표시를 바꾸지 못했습니다', 'warn');
     } finally { setBusy(false); }
   };
 
@@ -448,6 +459,13 @@ function AssignDialog({ data, onClose }: { data: AccountGroup[]; onClose: () => 
           </label>
         ))}
       </div>
+      <fieldset className="grow-set">
+        <legend>키우기 모드를 켠 캐릭터</legend>
+        <p className="small muted m0">게임이 알려 주지 않아 직접 표시합니다. 켠 캐릭터는 미접속 중에 은동전·마족 공물을 쓰므로 예상값을 "최대"로 보이고 가득 경고를 하지 않습니다.</p>
+        <div className="grow-list">
+          {chars.map(c => <label key={c.key}><input type="checkbox" checked={c.autoGrow} disabled={busy} onChange={e => void setAutoGrow(c.key, e.target.checked)} /> {charName(c)}</label>)}
+        </div>
+      </fieldset>
     </Dialog>
   );
 }
