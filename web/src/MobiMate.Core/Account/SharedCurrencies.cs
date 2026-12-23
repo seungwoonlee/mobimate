@@ -11,8 +11,8 @@ public sealed record SharedCurrencyView(string Name, string Label, string? Sub, 
 /// </summary>
 public static class SharedCurrencies
 {
-    /// <summary>우선순위(앞이 먼저 보인다): 승운이 정한 순서(2026-11-13, 배터리는 2026-12-22)</summary>
-    public static readonly string[] Order = { "M캐시", "데카", "자동 나침반 배터리", "길드 토큰", "패키지 포인트", "캐시샵 포인트", "환생석", "웨카", "에린의 정수" };
+    /// <summary>우선순위(앞이 먼저 보인다): 승운이 정한 순서(2026-11-13, 배터리는 2026-12-24부터 맨 앞)</summary>
+    public static readonly string[] Order = { "자동 나침반 배터리", "M캐시", "데카", "길드 토큰", "패키지 포인트", "캐시샵 포인트", "환생석", "웨카", "에린의 정수" };
 
     /// <summary>자동 나침반 배터리 최대 보유량(공식 가이드 2026-12-17). 접속 중에만 충전되므로 은동전처럼 예상 보유량을 계산하지 않는다.</summary>
     public static long BatteryCap(bool member) => member ? 1150 : 850;

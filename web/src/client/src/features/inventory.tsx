@@ -3,9 +3,10 @@ import { useCharacters, useCharacterWallets, useCurrencies, useHeader, useInvent
 import type { InvItem, NearPlayer } from '../api/types';
 import { Delta, ErrorCard, Fresh, Gauge, Icon, JobIcon, LevelState, Pill, Skeleton } from '../components/ui';
 import { setAutoHistory, setFavorite } from '../lib/actions';
-import { accountColumns, buildCharacterTable } from '../lib/currencyTable';
+import { accountColumns, BATTERY, buildCharacterTable } from '../lib/currencyTable';
 import { ago, fmt, plain } from '../lib/format';
 import { useRouter } from '../state/router';
+import { batteryLevel } from './characters';
 import { missionInfo } from './missionData';
 import { StockView } from './stock';
 import { AutoBadge, autoStyle, jobLabel, MissingLine, REL_TAG, REL_TEXT } from './players';
@@ -210,10 +211,11 @@ export function CurrenciesView() {
   const accounts = chars.data.data.accounts;
   const live = cur.data?.data.items ?? null;
   const session = cur.data?.data.session;
-  const sharedCols = accountColumns(accounts);
+  const sharedCols = accountColumns(accounts).filter(c => c.name !== BATTERY);   // 배터리는 표 맨 위에 따로 보인다
   const table = buildCharacterTable(accounts, wallets.data?.data.characters ?? {}, live, wallets.data?.data.storage ?? {});
   const selected = table.groups.find(g => g.id === acctId) ?? table.groups.find(g => g.hasCurrent) ?? table.groups[0];
   const account = selected ? accounts.find(a => a.id === selected.id) : undefined;
+  const battery = account?.shared.find(x => x.name === BATTERY);
   const now = Date.now();
   const span = selected ? selected.rows.length : 1;
   const sharedAt = account?.sharedAt ? `${ago(account.sharedAt, now)}${account.sharedBy ? ` · ${account.sharedBy}` : ''}` : '–';
@@ -243,6 +245,13 @@ export function CurrenciesView() {
                 </tr>
               </thead>
               <tbody>
+                {battery && (
+                  <tr className={`batt ${batteryLevel(battery.amount, account.caps.battery)}`}>
+                    <th scope="row" className="cur-name">배터리</th>
+                    <td className="cur-n cur-common num" title={BATTERY}>{fmt(battery.amount)}<span className="cap">/{fmt(account.caps.battery)}</span></td>
+                    <td colSpan={span} className="cur-blank" aria-hidden="true" />
+                  </tr>
+                )}
                 {table.columns.length === 0 && <tr><td colSpan={span + 2} className="muted small">아직 읽어 둔 캐릭터별 재화가 없습니다. 게임에 접속하면 채워집니다.</td></tr>}
                 {table.columns.map(n => (
                   <tr key={n}>

@@ -1,15 +1,17 @@
 import { useState } from 'react';
-import { useCharacter, useHeader, useHomework, useInventory, useNearby, useOverview } from '../api/queries';
+import { useCharacter, useCharacters, useHeader, useHomework, useInventory, useNearby, useOverview } from '../api/queries';
 import type { CutoffContent, Header, HomeworkCard, HomeworkGroup, InvItem, Life, Nearby, Overview as OverviewData } from '../api/types';
 import { CardHead, Delta, Dialog, ErrorCard, Fresh, Gauge, Icon, JobIcon, LevelState, LinkCard, Pill, Ring, Skeleton } from '../components/ui';
 import { useLayout, useNow } from '../hooks/layout';
 import { collectAll, stopAction } from '../lib/actions';
 import { useBusy } from '../lib/busy';
+import { BATTERY } from '../lib/currencyTable';
 import { fmt, plain, remaining, short, until } from '../lib/format';
 import { leftUnit } from '../lib/homeworkSteps';
 import { scoreClass, vitalLevel } from '../lib/score';
 import { useDevice } from '../state/device';
 import { useRouter } from '../state/router';
+import { batteryLevel } from './characters';
 import { CUTOFF_STATUS } from './cutoffs';
 import { AutoBadge, autoStyle, jobLabel, MissingLine, REL_TAG } from './players';
 import { RankPanel } from './rankings';
@@ -147,12 +149,15 @@ function CurrencyCard({ d }: { d: OverviewData }) {
   const items = d.currencies?.items ?? [];
   const amount = (...names: string[]) => items.find(c => names.includes(c.DisplayName))?.Amount;
   const s = d.header.session;
+  const battery = amount(BATTERY);
+  const cap = useCharacters().data?.data.accounts.find(a => a.hasCurrent)?.caps.battery;
   return (
     <LinkCard to="currencies" className="gold">
       <CardHead icon="coins" title={<>보유 재화 <span className="faint weak">· 이번 접속</span></>} />
       <div className="big num gold-text">{fmt(amount('골드'))}<span className="unit"> G</span></div>
       <div className="mt-4"><Delta value={s.gold} unit=" G" /></div>
       <div className="mt-8">
+        <div className={`kv batt ${battery != null && cap ? batteryLevel(battery, cap) : ''}`}><span>배터리</span><span className="v num">{fmt(battery)}{cap && <span className="cap">/{fmt(cap)}</span>}</span></div>
         <div className="kv"><span className="muted">데카</span><span className="v num">{fmt(amount('데카'))}</span></div>
         <div className="kv"><span className="muted">M캐시</span><span className="v num">{fmt(amount('M캐시', 'M캐쉬'))}</span></div>
         <div className="kv"><span className="muted">정령의 날개</span><span className="v num">{fmt(amount('정령의 날개'))} <Delta value={s.wings} hideZero /></span></div>
