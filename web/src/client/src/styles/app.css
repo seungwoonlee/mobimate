@@ -393,10 +393,15 @@ button.toast { border: 0; text-align: left; cursor: pointer; }
 .skill-list li{display:grid;grid-template-columns:1fr auto;gap:2px 8px;align-items:baseline;min-width:0}
 .skill-list .sk-n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .skill-list .sk-bar{grid-column:1/-1;height:5px}
-.acct-shared{flex:1 0 100%;display:flex;gap:6px;white-space:nowrap;overflow:hidden;min-width:0;padding-top:4px}
+.acct-shared{flex:1 0 100%;display:flex;align-items:center;gap:6px;white-space:nowrap;overflow:hidden;min-width:0;padding-top:4px}
 .acct-shared .sh{flex:none;background:var(--bg-2,rgba(128,128,128,.12));border-radius:8px;padding:1px 9px;font-size:0.8125rem;color:var(--text-2)}
 .acct-shared .sh b{color:var(--text-1)}
-.acct-shared .sh.coin b{font-size:inherit}
+/* 배터리: 가장 중요한 재화라 어디서나 전투력과 같은 보라로 굵게. 가득 경고는 최대치 숫자 색으로만 알린다 */
+.acct-shared .sh.batt,.acct-shared .sh.batt b,.kv.batt,.kv.batt .v,.cur-table .batt th,.cur-table .batt td{color:var(--tier-purple);font-weight:700}
+.acct-shared .sh.batt b,.kv.batt .v,.cur-table .batt td{font-size:1rem}
+.batt .cap{font-size:.8125rem;font-weight:400;color:var(--text-2)}
+.batt.near .cap{color:light-dark(#7A4600,#FFC067)}
+.batt.full .cap{color:light-dark(#9E241E,#FF918B);font-weight:700}
 .acct-shared .sh.zero,.acct-shared .sh.zero b{color:var(--text-3,var(--text-2));opacity:.7}
 .acct-shared .sh .sub{font-size:0.75rem;opacity:.8}
 .cc-right{display:inline-flex;flex-direction:column;align-items:flex-end;gap:4px;text-align:right}

@@ -214,8 +214,8 @@ function SharedWallet({ a, now }: { a: AccountGroup; now: number }) {
   return (
     <div className="acct-shared" aria-label="계정 공통 재화">
       {a.shared.map(s => s.name === BATTERY ? (
-        <Tip key={s.name} className={`sh coin ${batteryLevel(s.amount, a.caps.battery)}`} text={batteryTip(s.amount, a.caps.battery, a, now)}>
-          배터리 <b className="num">{fmt(s.amount)}</b><span className="num faint">/{fmt(a.caps.battery)}</span>
+        <Tip key={s.name} className={`sh coin batt ${batteryLevel(s.amount, a.caps.battery)}`} text={batteryTip(s.amount, a.caps.battery, a, now)}>
+          배터리 <b className="num">{fmt(s.amount)}</b><span className="num cap">/{fmt(a.caps.battery)}</span>
         </Tip>
       ) : (
         <span key={s.name} className={`sh${s.amount === 0 ? ' zero' : ''}`} title={s.name}>
