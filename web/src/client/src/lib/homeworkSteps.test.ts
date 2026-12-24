@@ -87,3 +87,10 @@ describe('cellsOf 단계 칸', () => {
     expect(cell(null, 'done', 10).step).toBe(10);
   });
 });
+
+describe('완료 확인 중 (접속 직후 3분)', () => {
+  it('숙제 칸과 필드 보스 칸에 확인 중이 전달된다', () => {
+    const cells = cellsOf({ homework: [{ id: 'daily_day_dungeon', state: 'unknown', checking: true } as never], fieldBoss: { state: 'unknown', checking: true } as never });
+    expect(cells.filter(c => c.checking).map(c => c.key)).toEqual(['daily_day_dungeon', 'field_boss']);
+  });
+});

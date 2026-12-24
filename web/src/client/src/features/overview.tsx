@@ -13,6 +13,7 @@ import { useDevice } from '../state/device';
 import { useRouter } from '../state/router';
 import { batteryLevel } from './characters';
 import { CUTOFF_STATUS } from './cutoffs';
+import { CHECKING_TEXT } from './homework';
 import { AutoBadge, autoStyle, jobLabel, MissingLine, REL_TAG } from './players';
 import { RankPanel } from './rankings';
 
@@ -220,14 +221,15 @@ export function checklistRows(cards: HomeworkCard[], groups?: HomeworkGroup[] | 
       const done = group.some(x => x.isDone);
       const picked = group.find(x => x.status === 'autoDone' || x.status === 'manualDone');
       const doing = !done && group.some(x => x.status === 'inProgress');
-      rows.push({ key: `pool:${c.pool}`, title: `${c.categoryTitle} (택1)`, done, cls: done ? 'done' : doing ? 'doing' : '', right: done ? picked?.title ?? '끝 · 다른 곳에서 함' : doing ? '진행 중' : '' });
+      const checking = !done && group.some(x => x.checking);
+      rows.push({ key: `pool:${c.pool}`, title: `${c.categoryTitle} (택1)`, done, cls: done ? 'done' : checking ? 'guess' : doing ? 'doing' : '', right: done ? picked?.title ?? '끝 · 다른 곳에서 함' : checking ? CHECKING_TEXT : doing ? '진행 중' : '' });
       continue;
     }
     const guess = c.suggestion?.code === 'missionCleared' || !!c.maybe;
     rows.push({
       key: c.id, title: c.title, done: c.isDone,
-      cls: c.isDone ? 'done' : guess ? 'guess' : c.status === 'inProgress' ? 'doing' : '',
-      right: c.isDone ? '' : guess ? (c.maybe ? '?' : '클리어 추정') : c.remaining != null ? `남은 ${c.remaining}${leftUnit(c.id)}` : c.goal > 1 ? `${c.count}/${c.goal}` : c.status === 'inProgress' ? '진행 중' : '',
+      cls: c.isDone ? 'done' : guess || c.checking ? 'guess' : c.status === 'inProgress' ? 'doing' : '',
+      right: c.isDone ? '' : c.checking ? CHECKING_TEXT : guess ? (c.maybe ? '?' : '클리어 추정') : c.remaining != null ? `남은 ${c.remaining}${leftUnit(c.id)}` : c.goal > 1 ? `${c.count}/${c.goal}` : c.status === 'inProgress' ? '진행 중' : '',
     });
   }
   return rows;

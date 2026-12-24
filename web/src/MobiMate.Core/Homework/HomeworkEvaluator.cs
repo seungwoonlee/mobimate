@@ -307,6 +307,21 @@ public static partial class HomeworkEvaluator
 
     /// <summary>가이드의 "완료"를 이 시간 이상 같은 값으로 이어서 읽으면 믿는다 (변화를 직접 못 봤을 때).</summary>
     internal static readonly TimeSpan GuideConfirm = TimeSpan.FromMinutes(3);
+    /// <summary>확인이 이보다 오래 끝나지 않으면(게임을 껐거나 연결이 끊김) "확인 중"이라 하지 않는다.</summary>
+    private static readonly TimeSpan CheckingWindow = GuideConfirm + TimeSpan.FromMinutes(1);
+
+    /// <summary>가이드는 완료라는데 아직 <see cref="GuideConfirm"/>을 못 채워 기다리는 중인가 ("완료 확인 중" 표시용). 묶음은 이번 주 횟수를 다 채웠을 때만.</summary>
+    internal static bool IsChecking(HomeworkDefinition def, HomeworkLedger ledger, DateTimeOffset now)
+    {
+        if (ledger.Items.GetValueOrDefault(def.Id)?.Completed == true) return false;
+        var since = ledger.GuideWatches.GetValueOrDefault(def.Id)?.DoneSinceUtc;
+        if (def.ClearGroup != null && HomeworkGroupTotals.GuideTargets.TryGetValue(def.ClearGroup, out var target)
+            && ledger.GroupWatches.GetValueOrDefault(def.ClearGroup) is { Candidate: { } candidate } w
+            && candidate >= ledger.GrowthGuide?.FirstOrDefault(g => g.Target == target && g.DayType == "Weekly")?.MaxCount)
+            since = w.CandidateSinceUtc;
+        return since is { } s && now - s < CheckingWindow;
+    }
+
     internal const string GuideDoneEvidence = "성장 가이드(게임): 완료";
 
     /// <summary>성장 가이드 값을 항목에 반영한다. 바뀌었으면 true.</summary>

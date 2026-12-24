@@ -53,4 +53,8 @@ describe('필드 보스 택1 (2026-10-22)', () => {
     expect(list[1].state).toBe('done');
     expect(splitHwRows(list)[2].map(h => h.title)).toEqual(['광기', '필드보스']);
   });
+  it('접속 직후 확인하는 동안은 남은 횟수 대신 "완료 확인 중"을 보여 준다', () => {
+    const rows = checklistRows([card('a', 'pending', null, { checking: true, remaining: 2 }), card('크라마', 'pending', 'p', { checking: true })]);
+    expect(rows.map(r => [r.done, r.right])).toEqual([[false, '완료 확인 중'], [false, '완료 확인 중']]);
+  });
 });

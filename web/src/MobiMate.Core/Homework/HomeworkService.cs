@@ -12,20 +12,21 @@ public enum HomeworkCardStatus
 public sealed record HomeworkCard(
     string Id, string Category, string CategoryTitle, HomeworkPeriod Period, HomeworkShare Share, HomeworkMode Mode,
     string Title, string Subtitle, string Icon, int Count, int Goal, HomeworkCardStatus Status,
-    string? Evidence, string? Pool, string? Reward, string? NeedsMeasurement, HomeworkSuggestion? Suggestion = null, int? Remaining = null, bool Maybe = false)
+    string? Evidence, string? Pool, string? Reward, string? NeedsMeasurement, HomeworkSuggestion? Suggestion = null, int? Remaining = null, bool Maybe = false, bool Checking = false)
 {
     public bool IsDone => Status is HomeworkCardStatus.AutoDone or HomeworkCardStatus.ManualDone or HomeworkCardStatus.PoolDone;
 }
 
 /// <summary>캐릭터 카드에 보여 줄 자동 판정 숙제 한 줄. State: done / todo / unknown.</summary>
+/// <param name="Checking">게임은 완료라는데 접속 직후라 3분 확인하는 중("완료 확인 중"). 지금 접속한 캐릭터만, 완료가 아닐 때만 true.</param>
 /// <param name="Guess">"클리어 추정": 주간 미션 카운터는 올랐는데 어느 항목인지 못 가렸다(눌러서 확인). 완료가 아닐 때만 true.</param>
-public sealed record HomeworkAutoStatus(string Id, string Title, string Period, string State, string? Evidence, int? Remaining = null, string Category = "", bool Guess = false, int? Value = null, string? Locked = null, int? Goal = null, string? GuessLabel = null, string? GroupNote = null, HomeworkEntries? Entries = null);
+public sealed record HomeworkAutoStatus(string Id, string Title, string Period, string State, string? Evidence, int? Remaining = null, string Category = "", bool Guess = false, int? Value = null, string? Locked = null, int? Goal = null, string? GuessLabel = null, string? GroupNote = null, HomeworkEntries? Entries = null, bool Checking = false);
 
 /// <summary>주간 횟수에 매일 추가 횟수가 붙는 숙제(검은 구멍): 오늘 완료 / 오늘 가능(이미 한 것 포함) / 이번 주 가능(이미 한 것과 남은 날의 추가분 포함)</summary>
 public sealed record HomeworkEntries(int DoneToday, int Today, int Week);
 
 /// <summary>공유 풀(필드 보스 택1)의 캐릭터별 현황. State: done / todo / unknown, Item = 넘긴 보스 이름(완료일 때).</summary>
-public sealed record HomeworkPoolStatus(string State, string? Item, bool Guess = false);
+public sealed record HomeworkPoolStatus(string State, string? Item, bool Guess = false, bool Checking = false);
 
 public sealed record HomeworkProgress(int Done, int Total);
 
@@ -109,7 +110,9 @@ public sealed class HomeworkService
                     continuityBroken |= (prevLedger.QuestContinuityBroken ??= new HashSet<string>(StringComparer.OrdinalIgnoreCase)).Add(d.Id);
             file.LastObservedCharacter = characterKey;
 
+            var checkingBefore = CheckingIds(file, character, now);
             var result = HomeworkEvaluator.Evaluate(character, file.Account, _catalog, obs, now, switched);
+            var checkingAfter = CheckingIds(file, character, now);
 
             var signals = SignalsFor(characterKey);
             foreach (var id in result.InProgressIds) signals[id] = now;
@@ -119,12 +122,19 @@ public sealed class HomeworkService
             var dirty = created || resetIds.Count > 0 || result.ChangedIds.Count > 0 || continuityBroken || lastChanged || Json(file) != before;
             if (dirty) SaveLocked(file);
 
-            var ids = resetIds.Concat(result.ChangedIds).Concat(result.InProgressIds).Distinct().ToList();
+            var ids = resetIds.Concat(result.ChangedIds).Concat(result.InProgressIds)
+                .Concat(checkingAfter.Except(checkingBefore)).Concat(checkingBefore.Except(checkingAfter)).Distinct().ToList();   // "완료 확인 중"이 켜지고 꺼지는 것도 화면에 알린다
             if (ids.Count == 0) return null;
             var reason = result.ChangedIds.Count == 0 && resetIds.Count > 0 ? HomeworkChangeReason.Reset : HomeworkChangeReason.Auto;
             return new HomeworkChange(characterKey, ids, reason);
         }
     }
+
+    private List<string> CheckingIds(HomeworkFile file, HomeworkLedger character, DateTimeOffset now) =>
+        _catalog.Items.Where(d => d.Active && HomeworkEvaluator.IsChecking(d, d.Share == HomeworkShare.Account ? file.Account : character, now)).Select(d => d.Id).ToList();
+
+    /// <summary>확인 기억은 떠난 캐릭터에도 남아 있으므로 지금 접속한 캐릭터만 "확인 중"으로 본다.</summary>
+    private static bool IsCurrent(HomeworkFile file, string key) => key.Equals(file.LastObservedCharacter, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
     /// 수동 설정 (FR-HW-08). 뒤집기가 아니라 목표 상태를 지정한다(여러 기기에서 동시에 눌러도 결과가 같다).
@@ -394,7 +404,8 @@ public sealed class HomeworkService
                         HomeworkEvaluator.GrowthLockHint(def, ledger?.GrowthGuide),   // 게임의 잠금 안내(레벨·퀘스트 조건): 입장 불가 표시에 쓴다
                         def.EffectiveMode == HomeworkMode.ManualStepCounter ? goal : null,   // 단계 카운터의 목표(게임 최대 횟수): 화면이 단계를 계산한다
                         guessLabel, groupNote,
-                        def.DailyExtra > 0 ? HomeworkEvaluator.EntriesOf(def, st, goal, now) : null));
+                        def.DailyExtra > 0 ? HomeworkEvaluator.EntriesOf(def, st, goal, now) : null,
+                        state != "done" && ledger != null && IsCurrent(file, key) && HomeworkEvaluator.IsChecking(def, ledger, now)));
                 }
                 result[key] = list;
             }
@@ -427,6 +438,8 @@ public sealed class HomeworkService
                     : HomeworkGroupTotals.Current(ledger, "fieldBoss", now) is { } gt   // 다른 PC·모바일에서 한 것도 게임 성장 가이드의 이번 주 횟수로 안다
                         ? new HomeworkPoolStatus(gt.Cleared >= gt.Max ? "done" : gt.Cleared == 0 ? "todo" : "unknown", null)
                     : new HomeworkPoolStatus(fresh && defs.Any(d => SaidNotDone(ledger!.Items.GetValueOrDefault(d.Id))) ? "todo" : "unknown", null);   // 게임 합계가 없으면 미완료는 CLI로 확인할 수 없다(위 GetAutoStatuses 참고)
+                if (result[key].State != "done" && ledger != null && IsCurrent(file, key) && defs.Any(d => HomeworkEvaluator.IsChecking(d, ledger, now)))
+                    result[key] = result[key] with { Checking = true };
             }
             return result;
         }
@@ -448,7 +461,9 @@ public sealed class HomeworkService
             status is HomeworkCardStatus.Pending or HomeworkCardStatus.InProgress ? st?.Suggestion : null,
             status is HomeworkCardStatus.Pending or HomeworkCardStatus.InProgress ? st?.RemainingCount : null,
             status is HomeworkCardStatus.Pending or HomeworkCardStatus.InProgress && def.Share == HomeworkShare.Character
-                && def.ClearGroup is "raid" or "abyss" && !SaidNotDone(st) && HomeworkGroupTotals.Unconfirmed(character, _catalog, def.ClearGroup, now) > 0);
+                && def.ClearGroup is "raid" or "abyss" && !SaidNotDone(st) && HomeworkGroupTotals.Unconfirmed(character, _catalog, def.ClearGroup, now) > 0,
+            status is HomeworkCardStatus.Pending or HomeworkCardStatus.InProgress
+                && HomeworkEvaluator.IsChecking(def, def.Share == HomeworkShare.Account ? file.Account : character, now));
     }
 
     /// <summary>

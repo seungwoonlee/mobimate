@@ -128,6 +128,7 @@ export function useServerEvents() {
         case 'homework.changed':
           void queryClient.invalidateQueries({ queryKey: keys.homework });
           void queryClient.invalidateQueries({ queryKey: keys.overview });
+          void queryClient.invalidateQueries({ queryKey: keys.characters });   // 숙제 화면은 캐릭터별 현황을 쓴다
           break;
         case 'state.changed': {
           const k = (data as { keys?: string[] })?.keys ?? [];

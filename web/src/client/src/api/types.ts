@@ -136,6 +136,7 @@ export interface HomeworkCard {
   evidence: string | null; pool: string | null; reward: string | null; needsMeasurement: string | null;
   suggestion: HomeworkSuggestion | null; isDone: boolean;
   /** 게임 횟수로 보면 했을 수도 있는 칸("?") */ maybe?: boolean;
+  /** 게임은 완료라는데 접속 직후라 3분 확인하는 중 */ checking?: boolean;
   /** 남은 횟수 (뱅가드 등, 아직 끝나지 않았고 알 때만) */ remaining: number | null;
 }
 export interface Progress { done: number; total: number }
@@ -165,7 +166,7 @@ export interface CharacterCard {
   /** 자동 판정되는 숙제 현황 (요일 던전·카브락·정기 의뢰·가공 수거): done 완료 / todo 이번 주기에 확인한 미완료 / unknown 아직 확인 못 함 */
   homework: HomeworkAuto[];
   /** 필드 보스 택1: 이번 주기에 넘긴 보스 (done이면 item에 보스 이름) */
-  fieldBoss: { state: 'done' | 'todo' | 'unknown'; item: string | null; /** 클리어 추정(미션 카운터는 올랐는데 어느 보스인지 모름) */ guess?: boolean };
+  fieldBoss: { state: 'done' | 'todo' | 'unknown'; item: string | null; /** 클리어 추정(미션 카운터는 올랐는데 어느 보스인지 모름) */ guess?: boolean; /** 게임은 완료라는데 접속 직후라 3분 확인하는 중 */ checking?: boolean };
   /** 인게임 딱지 예측: 색 = 네 분류 중 가장 높은 등급, 숫자 = 그 등급에 든 분류 수 (못 받으면 null) */
   rankBadge: NameBadgeData | null;
   /** get_my_info 스탯(접속 중이면 지금 값, 아니면 마지막 기록, 못 받았으면 null) */
@@ -174,7 +175,7 @@ export interface CharacterCard {
   recommend: { id: string; name: string; status: CutoffStatus; tier: string | null; maxEntry: string | null; entry?: number; entryLevel?: number }[];
 }
 export interface CharStats { str: number | null; dex: number | null; int: number | null; will: number | null; luck: number | null; attack: number | null; defence: number | null; health: number | null; decor: number | null }
-export interface HomeworkAuto { /** 매일 횟수가 더해지는 주간 숙제(검은 구멍): 오늘 완료 / 오늘 가능 / 이번 주 가능 */ entries?: { doneToday: number; today: number; week: number } | null; id: string; title: string; period: 'daily' | 'weekly'; state: 'done' | 'todo' | 'unknown'; evidence: string | null; /** 남은 횟수 (뱅가드 등, 알 때만) */ remaining: number | null; category?: string; /** 클리어 추정: 주간 미션 카운터는 올랐는데 어느 항목인지 못 가렸다 */ guess?: boolean; /** 클리어 추정 칸의 글자("?"): 게임 횟수로 보면 했을 수도 있다 */ guessLabel?: string; /** 칸 툴팁: 게임: 이번 주 2/4 · 15:07 기준 */ groupNote?: string; /** 손으로 입력한 수치(랭킹 순위 등), 입력 전이면 없음 */ value?: number | null; /** 게임의 잠금 안내(레벨·퀘스트 조건). 있으면 아직 못 하는 콘텐츠 */ locked?: string | null; /** 단계 칸의 목표(게임 최대 횟수, 결계·검은 구멍). 없으면 화면 기본값 */ goal?: number | null }
+export interface HomeworkAuto { /** 게임은 완료라는데 접속 직후라 3분 확인하는 중 */ checking?: boolean; /** 매일 횟수가 더해지는 주간 숙제(검은 구멍): 오늘 완료 / 오늘 가능 / 이번 주 가능 */ entries?: { doneToday: number; today: number; week: number } | null; id: string; title: string; period: 'daily' | 'weekly'; state: 'done' | 'todo' | 'unknown'; evidence: string | null; /** 남은 횟수 (뱅가드 등, 알 때만) */ remaining: number | null; category?: string; /** 클리어 추정: 주간 미션 카운터는 올랐는데 어느 항목인지 못 가렸다 */ guess?: boolean; /** 클리어 추정 칸의 글자("?"): 게임 횟수로 보면 했을 수도 있다 */ guessLabel?: string; /** 칸 툴팁: 게임: 이번 주 2/4 · 15:07 기준 */ groupNote?: string; /** 손으로 입력한 수치(랭킹 순위 등), 입력 전이면 없음 */ value?: number | null; /** 게임의 잠금 안내(레벨·퀘스트 조건). 있으면 아직 못 하는 콘텐츠 */ locked?: string | null; /** 단계 칸의 목표(게임 최대 횟수, 결계·검은 구멍). 없으면 화면 기본값 */ goal?: number | null }
 export interface AccountGroup {
   id: string; name: string; solo: boolean; deca: number; mcash: number;
   /** 계정 공통 재화(우선순위 순) · 그 값을 마지막으로 읽은 시각과 캐릭터. sub는 패키지 포인트의 시즌 이름 */
