@@ -35,6 +35,12 @@ public class CombatRecheckTests
             File.WriteAllText(path, Regex.Replace(text, "(\"CombatScore\"\\s*:\\s*\\{\\s*\"DisplayName\"\\s*:\\s*\"[^\"]*\"\\s*,\\s*\"Value\"\\s*:\\s*)\\d+", "${1}" + combat));
         }
 
+        public void SetJob(string job)
+        {
+            var path = Path.Combine(_dir, "get_my_info.json");
+            File.WriteAllText(path, Regex.Replace(File.ReadAllText(path), "(\"EnabledCombatJobDisplayName\"\\s*:\\s*\")[^\"]*", "${1}" + job));
+        }
+
         public void Dispose()
         {
             Environment.SetEnvironmentVariable("FAKECLI_SAMPLES_DIR", null);
@@ -92,5 +98,20 @@ public class CombatRecheckTests
         Assert.Equal(100000, await Combat(c));
         s.SetCombat(105000);
         Assert.Equal(105000, await Combat(c));
+    }
+
+    [Fact]
+    public async Task StatsReadFirstAfterSwitch_KeepsTheNewCharactersKnownValue()
+    {
+        using var s = new Scenario(112000, "00:00:05");
+        using var host = new TestHost();
+        var c = await host.LocalAsync();
+        s.SetJob("빙결술사");
+        Assert.Equal(112000, await Combat(c));
+        s.SetJob("힐러"); s.SetCombat(125000);
+        Assert.Equal(125000, await Combat(c));
+
+        s.SetJob("빙결술사"); s.SetCombat(109000);        // 전환 직후: 3,000 낮게 읽힘
+        Assert.Equal(112000, await StatsCombat(c));      // 헤더보다 먼저 읽어도 이전 캐릭터의 부직업으로 오인하지 않는다
     }
 }

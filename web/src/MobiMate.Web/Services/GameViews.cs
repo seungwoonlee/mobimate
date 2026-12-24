@@ -268,7 +268,9 @@ public sealed class GameViews(GameQueries q, GameStateCache state, SnapshotManag
         var tAct = q.Get<ActivityInfo>("get_activity", ct);
         await Task.WhenAll(tCh, tAct);
         if (!tCh.Result.Ok) return new CliData<object>(null, tCh.Result.Failure, tCh.Result.FetchedAt);
-        var character = tCh.Result.Value == null ? null : Stabilize(tCh.Result.Value, state.CurrentKey ?? CharacterKey(tCh.Result.Value));
+        var character = tCh.Result.Value;
+        // 캐릭터를 바꾼 직후 헤더보다 먼저 불리면 CurrentKey는 아직 이전 캐릭터다: 헤더와 같은 방법으로 캐릭터를 정한 뒤 전투력을 확인한다
+        if (SnapshotManager.IsRealCharacter(character)) character = Stabilize(character!, await ResolveKeyAsync(character!, ct));
         return new CliData<object>(new { character, activity = tAct.Result.Value }, null, tCh.Result.FetchedAt);
     }
 
