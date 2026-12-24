@@ -331,4 +331,58 @@ public class HomeworkGrowthGuideTests : IDisposable
         Assert.Equal("검은 구멍|Weekly", Of("weekly_black_hole_1_7"));
         Assert.Equal("뱅가드 브리치|Weekly", Of("weekly_vanguard_breach"));
     }
+
+    // ── 완료 확인 중 (접속 직후 3분, 2026-12-24) ──
+
+    private HomeworkChange? See(HomeworkService svc, string who, params GrowthGuideItem[] guide) =>
+        svc.Evaluate(who, new HomeworkObservation(GrowthGuide: new GrowthGuideResponse(guide.ToList())));
+
+    [Fact]
+    public void DoneRightAfterLogin_ShowsChecking_UntilItIsTrusted()
+    {
+        var done = new[] { G("요일 던전", "Daily", true, 0, max: 1), G("검은 구멍", "Weekly", true, 0, max: 8), G("필드 보스", "Weekly", true, 0, max: 1) };
+        var svc = NewService();
+        svc.Evaluate(Main, new HomeworkObservation());
+        _now += TimeSpan.FromSeconds(5);
+        var change = See(svc, Main, done);
+
+        Assert.Contains("weekly_black_hole_1_7", change!.Ids);   // 화면이 바로 새로 읽도록 알린다
+        foreach (var id in new[] { "daily_day_dungeon", "weekly_black_hole_1_7" })
+        {
+            Assert.True(Card(svc, id).Checking);
+            Assert.True(Auto(svc, id).Checking);
+            Assert.NotEqual("done", Auto(svc, id).State);        // 3분 규칙은 그대로다
+        }
+        Assert.True(svc.GetFieldBossStatuses(new[] { Main })[Main].Checking);
+        _now += TimeSpan.FromSeconds(5);
+        Assert.Null(See(svc, Main, done));                       // 확인하는 동안 매번 알리지는 않는다
+
+        for (var i = 0; i < 19; i++) { _now += TimeSpan.FromSeconds(10); See(svc, Main, done); }   // 필드 보스 합계는 끊김 없이 읽어야 확인된다
+        Assert.Equal("done", Auto(svc, "weekly_black_hole_1_7").State);
+        Assert.False(Auto(svc, "weekly_black_hole_1_7").Checking);
+        Assert.False(Card(svc, "daily_day_dungeon").Checking);
+        Assert.Equal(("done", false), (svc.GetFieldBossStatuses(new[] { Main })[Main].State, svc.GetFieldBossStatuses(new[] { Main })[Main].Checking));
+    }
+
+    [Fact]
+    public void Checking_EndsWhenTheGameSaysNotDone_OrTheCharacterLeaves_OrTheGameIsGone()
+    {
+        var svc = ObserveOnce(G("요일 던전", "Daily", true));
+        Assert.True(Auto(svc, "daily_day_dungeon").Checking);
+        _now += TimeSpan.FromSeconds(5);
+        Assert.Contains("daily_day_dungeon", See(svc, Main, G("요일 던전", "Daily", false))!.Ids);
+        Assert.False(Auto(svc, "daily_day_dungeon").Checking);
+
+        svc.Evaluate("몰리_힐러", new HomeworkObservation());
+        _now += TimeSpan.FromSeconds(5);
+        See(svc, "몰리_힐러", G("요일 던전", "Daily", true));
+        bool Healer() => svc.GetAutoStatuses(new[] { "몰리_힐러" })["몰리_힐러"].Single(x => x.Id == "daily_day_dungeon").Checking;
+        Assert.True(Healer());
+        var start = _now;
+        _now += TimeSpan.FromMinutes(5);   // 게임이 꺼져 더 못 읽음
+        Assert.False(Healer());
+        _now = start + TimeSpan.FromSeconds(5);
+        svc.Evaluate(Main, new HomeworkObservation());   // 다른 캐릭터로 바꿈
+        Assert.False(Healer());
+    }
 }
