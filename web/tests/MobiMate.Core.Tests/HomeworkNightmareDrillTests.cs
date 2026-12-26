@@ -20,7 +20,7 @@ public class HomeworkNightmareDrillTests : IDisposable
     private HomeworkAutoStatus Auto(HomeworkService s, string id) => s.GetAutoStatuses(new[] { Main })[Main].Single(x => x.Id == id);
 
     [Theory]
-    [InlineData(0, "unknown", null)]
+    [InlineData(0, "todo", 30)]
     [InlineData(1, "todo", 29)]
     [InlineData(12, "todo", 18)]
     [InlineData(29, "todo", 1)]

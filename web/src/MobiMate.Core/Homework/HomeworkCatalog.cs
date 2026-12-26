@@ -162,9 +162,6 @@ public sealed class HomeworkDefinition
     /// </summary>
     public int RunGoal { get; init; }
 
-    /// <summary>주간 횟수에 매일 더해지는 횟수(검은 구멍 1회). 안 쓰면 06:00에 사라진다. 게임의 MaxCount에는 하루치만 들어 있다(7 + 1 = 8).</summary>
-    public int DailyExtra { get; init; }
-
     /// <summary>
     /// 보상 재화가 늘어도 SpaceNames의 지역 안에서(또는 방금까지 있었던 경우에만) 클리어로 본다 (어비스: 지역 진입 뒤 마물 퇴치 증표 획득).
     /// 다른 곳에서 같은 재화를 얻어도(카브락 +270 등) 클리어로 세지 않는다.

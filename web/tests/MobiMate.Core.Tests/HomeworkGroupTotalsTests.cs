@@ -2,7 +2,7 @@ namespace MobiMate.Tests;
 
 /// <summary>
 /// 성장 가이드의 레이드·어비스·필드 보스 이번 주 횟수를 믿을 때만 장부에 저장하는 판정.
-/// 작은 값은 바로 저장하고, 큰 값은 직접 오르는 것을 봤거나 3분 이어질 때만 저장한다.
+/// 작은 값은 바로 저장하고, 큰 값은 직접 오르는 것을 봤거나 20초 이어질 때만 저장한다.
 /// </summary>
 public class HomeworkGroupTotalsTests : IDisposable
 {
@@ -509,7 +509,7 @@ public class HomeworkGroupTotalsTests : IDisposable
     }
 
     [Fact]
-    public void 관찰이_끊긴_뒤_같은_옛_값은_3분을_다시_센다()
+    public void 관찰이_끊긴_뒤_같은_옛_값은_처음부터_다시_센다()
     {
         var first = Start();
         first.Evaluate(Main, Obs(Raid(4)));   // 저장값 0
@@ -520,7 +520,7 @@ public class HomeworkGroupTotalsTests : IDisposable
         _now += TimeSpan.FromMinutes(61);
         svc.Evaluate(Main, Obs(Raid(0)));     // 끊긴 뒤 첫 관찰: 바로 저장되면 안 된다
         Assert.Equal(0, Saved()!.Cleared);
-        _now += TimeSpan.FromSeconds(30);
+        _now += TimeSpan.FromSeconds(10);
         svc.Evaluate(Main, Obs(Raid(0)));
         Assert.Equal(0, Saved()!.Cleared);
         _now += TimeSpan.FromMinutes(1);
@@ -544,7 +544,7 @@ public class HomeworkGroupTotalsTests : IDisposable
         svc.Evaluate(Main, Obs(G("어비스", "Weekly", false, 2, 2)));   // 레이드 항목 빠짐
         _now += TimeSpan.FromMinutes(1);
         svc.Evaluate(Main, Obs(Raid(0)));
-        _now += TimeSpan.FromMinutes(2);       // 처음 본 지 3분이 넘었어도 후보는 다시 시작이다
+        _now += TimeSpan.FromSeconds(10);      // 처음 본 지 20초가 넘었어도 후보는 다시 시작이다
         svc.Evaluate(Main, Obs(Raid(0)));
         Assert.Equal(0, Saved()!.Cleared);
     }

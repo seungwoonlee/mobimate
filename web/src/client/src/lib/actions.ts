@@ -159,10 +159,6 @@ export async function setHomework(id: string, body: { completed?: boolean; count
               homework: m.homework.map(h => {
                 if (h.id !== id) return h;
                 if (valued !== undefined) return { ...h, state: valued > 0 ? 'done' as const : 'unknown' as const, value: valued > 0 ? valued : null };
-                if (h.entries && body.count !== undefined) {   // 검은 구멍: count는 오늘 완료 횟수
-                  const left = h.entries.today - body.count;
-                  return { ...h, state: left <= 0 ? 'done' as const : 'todo' as const, remaining: left <= 0 ? null : left, entries: { ...h.entries, doneToday: body.count } };
-                }
                 if (stepCount !== undefined) return { ...h, state: stepCount >= steps! ? 'done' as const : 'todo' as const, remaining: stepCount >= steps! ? null : steps! - stepCount };
                 return { ...h, state: body.completed ? 'done' as const : 'todo' as const, remaining: steps ? (body.completed ? null : steps) : h.remaining };
               }),

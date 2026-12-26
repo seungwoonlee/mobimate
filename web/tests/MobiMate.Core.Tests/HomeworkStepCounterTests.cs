@@ -28,7 +28,7 @@ public class HomeworkStepCounterTests : IDisposable
     }
 
     [Theory]
-    [InlineData(0, "unknown", null)]
+    [InlineData(0, "todo", 7)]
     [InlineData(1, "todo", 6)]
     [InlineData(4, "todo", 3)]
     [InlineData(6, "todo", 1)]
@@ -42,7 +42,7 @@ public class HomeworkStepCounterTests : IDisposable
     }
 
     [Theory]
-    [InlineData(0, "unknown", null)]
+    [InlineData(0, "todo", 8)]
     [InlineData(1, "todo", 7)]
     [InlineData(4, "todo", 4)]   // 4회는 아직 절반이다
     [InlineData(7, "todo", 1)]
@@ -70,7 +70,7 @@ public class HomeworkStepCounterTests : IDisposable
         svc.Set(Main, "weekly_barrier_1_7", count: 99);
         Assert.Equal(HomeworkCardStatus.ManualDone, svc.GetBoard(Main).Cards.Single(c => c.Id == "weekly_barrier_1_7").Status);
         svc.Set(Main, "weekly_barrier_1_7", count: -3);
-        Assert.Equal("unknown", Auto(svc, "weekly_barrier_1_7").State);
+        Assert.Equal("todo", Auto(svc, "weekly_barrier_1_7").State);
     }
 
     [Fact]
