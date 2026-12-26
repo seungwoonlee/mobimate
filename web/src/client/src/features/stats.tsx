@@ -136,12 +136,18 @@ function Detail({ s }: { s: CharStats | undefined }) {
 function Recommend({ items }: { items: CharacterCard['recommend'] }) {
   const tierOf = (r: CharacterCard['recommend'][number]) => (r.status === 'locked' ? null : r.tier);
   const title = (r: CharacterCard['recommend'][number]) => `${r.name}: ${r.status === 'locked' ? '입장 불가' : `입장 ${r.maxEntry} · 추천 ${r.tier}`}`;
-  const abyss = items.find(r => r.id === 'abyss');
+  const isAbyss = (r: CharacterCard['recommend'][number]) => r.id.startsWith('abyss');   // 시즌3·시즌2
+  const abyss = items.filter(isAbyss);
   const groups = new Map<string, CharacterCard['recommend']>();
-  for (const r of items.filter(x => x.id !== 'abyss')) groups.set(tierOf(r) ?? '', [...(groups.get(tierOf(r) ?? '') ?? []), r]);
+  for (const r of items.filter(x => !isAbyss(x))) groups.set(tierOf(r) ?? '', [...(groups.get(tierOf(r) ?? '') ?? []), r]);
   return (
     <span className="st-rec" data-label="추천">
-      {abyss && <span className="st-rec-i" title={title(abyss)}><span className="faint">어비스</span> {tierOf(abyss) ? <b>{tierOf(abyss)}</b> : <span className="danger-text">불가</span>}</span>}
+      {abyss.length > 0 && (
+        <span className="st-rec-i">
+          <span className="faint">어비스</span>{' '}
+          {abyss.map((r, i) => <span key={r.id} title={title(r)}>{i > 0 && ' · '}{r.name.replace(' 어비스', '')} {tierOf(r) ? <b>{tierOf(r)}</b> : <span className="danger-text">불가</span>}</span>)}
+        </span>
+      )}
       {groups.size > 0 && (
         <span className="st-rec-i">
           <span className="faint">레이드</span>{' '}

@@ -286,7 +286,7 @@ public sealed class HomeworkService
         });
     }
 
-    /// <param name="hidden">이 캐릭터에게 보이지 않을 숙제(적정 스펙 미달인 레이드·시즌3 어비스). 진행 통계에서도 빠진다.</param>
+    /// <param name="hidden">이 캐릭터에게 보이지 않을 숙제(적정 스펙 미달인 레이드·어비스). 진행 통계에서도 빠진다.</param>
     public HomeworkBoard GetBoard(string characterKey, string? category = null, Func<HomeworkDefinition, bool>? hidden = null)
     {
         RequireKey(characterKey);

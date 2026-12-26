@@ -21,14 +21,16 @@ public class CutoffTests
     public void Catalog_HasMeasuredStructure_AndNoWarnings()
     {
         Assert.Empty(Catalog.Warnings);
-        Assert.Equal(new[] { "abyss", "airel", "scars", "cavrak", "vanguard_breach", "crateya" }, Catalog.Contents.Select(c => c.Id));
+        Assert.Equal(new[] { "abyss", "abyss_s2", "airel", "scars", "cavrak", "vanguard_breach", "crateya" }, Catalog.Contents.Select(c => c.Id));
         Assert.Equal(new[] { new CutoffTier("입문", 88000, 93000, 106500, 1500, 2500), new CutoffTier("어려움", 105000, 111000, 127000, 2200, 3200) }, Catalog.Contents[0].Tiers);   // 시즌3 어비스 (공식 노트 2026-12-17)
-        Assert.Equal(3000, Catalog.Contents[1].Tiers[1].MinMdef);
-        Assert.Equal(new CutoffTier("매우 어려움", 104500, 110000, 126500, 3400, 4000), Catalog.Contents[2].Tiers.Single());   // 적월의 스카스 (승운 실측 2026-11-07)
-        Assert.Equal(new CutoffTier("입문", 85500, 90000, 103500, 2000, 3000), Catalog.Contents[5].Tiers[0]);   // 크라테야 (공식 노트 2026-12-17)
-        Assert.Equal(new CutoffTier("어려움", 112000, 118000, 135500, 2900, 3900), Catalog.Contents[5].Tiers[1]);
-        Assert.Equal(3100, Catalog.Contents[3].Tiers[1].MinMdef);
-        Assert.Equal(new CutoffTier("일반", 30000, 42900, 49300, 0, 0), Catalog.Contents[4].Tiers.Single());   // 뱅가드 브리치 여신의 뜰 (승운 실측 2026-11-10): 마도저항 제한 없음
+        Assert.Equal(Season2Abyss.Tiers.Take(4), Catalog.Contents[1].Tiers);   // 시즌2 어비스: 지금은 네 단계만 열려 있다 (인게임 화면 2026-12-26)
+        Assert.Equal(new CutoffTier("매우 어려움", 79000, 83000, 95500, 3000, 3500), Catalog.Contents[2].Tiers[1]);   // 에이렐 (인게임 화면 2026-12-26)
+        Assert.Equal(new CutoffTier("매우 어려움", 109000, 115000, 126500, 3900, 4400), Catalog.Contents[4].Tiers[2]);   // 카브락 (인게임 화면 2026-12-26)
+        Assert.Equal(new CutoffTier("매우 어려움", 104500, 110000, 126500, 3400, 4000), Catalog.Contents[3].Tiers.Single());   // 적월의 스카스 (승운 실측 2026-11-07)
+        Assert.Equal(new CutoffTier("입문", 85500, 90000, 103500, 2000, 3000), Catalog.Contents[6].Tiers[0]);   // 크라테야 (공식 노트 2026-12-17)
+        Assert.Equal(new CutoffTier("어려움", 112000, 118000, 135500, 2900, 3900), Catalog.Contents[6].Tiers[1]);
+        Assert.Equal(3100, Catalog.Contents[4].Tiers[1].MinMdef);
+        Assert.Equal(new CutoffTier("일반", 30000, 42900, 49300, 0, 0), Catalog.Contents[5].Tiers.Single());   // 뱅가드 브리치 여신의 뜰 (승운 실측 2026-11-10): 마도저항 제한 없음
     }
 
     [Theory]
@@ -55,9 +57,9 @@ public class CutoffTests
 
         var airel = Eval("airel", 102832, 4736);
         Assert.Equal("매우 어려움", airel.MaxEntryTier);
-        Assert.Equal(CutoffStatus.Near, airel.Status);
-        Assert.Equal(96, airel.OverwhelmPct);
-        Assert.Equal(4168, airel.CombatToOverwhelm);
+        Assert.Equal(CutoffStatus.Overwhelm, airel.Status);
+        Assert.Equal(100, airel.OverwhelmPct);
+        Assert.Equal(0, airel.CombatToOverwhelm);
         Assert.True(airel.Next!.Top);
 
         var cavrak = Eval("cavrak", 102832, 4736);
@@ -189,7 +191,7 @@ public class CutoffTests
 
             File.WriteAllText(Path.Combine(dir, CutoffCatalog.OverrideFileName), "{ 깨진 json");
             var fallback = CutoffCatalog.Load(dir);
-            Assert.Equal(2, fallback.Contents.Single(c => c.Id == "cavrak").Tiers.Count);
+            Assert.Equal(3, fallback.Contents.Single(c => c.Id == "cavrak").Tiers.Count);
             Assert.NotEmpty(fallback.Warnings);
         }
         finally
@@ -225,7 +227,7 @@ public class CutoffTests
         var ids = CutoffCatalog.Load().Contents.Select(c => c.Id).ToHashSet();
         var items = HomeworkCatalog.LoadEmbedded().Items;
         Assert.All(items.Where(d => d.RecommendCutoff != null), d => Assert.Contains(d.RecommendCutoff!, ids));
-        Assert.All(items.Where(d => d.Active && d.Category == "raid"), d => Assert.NotNull(d.RecommendCutoff));
+        Assert.All(items.Where(d => d.Active && d.Category is "raid" or "abyss"), d => Assert.NotNull(d.RecommendCutoff));
     }
 }
 
