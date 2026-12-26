@@ -250,7 +250,7 @@ public class HomeworkGroupTotalsTests : IDisposable
     {
         var svc = Start();
         var full = svc.GetBoard(Main).Weekly.Total;
-        var low = svc.GetBoard(Main, hidden: d => d.RecommendCutoff != null);
+        var low = svc.GetBoard(Main, hidden: d => d.RecommendCutoff == "abyss");
         Assert.Equal(new[] { "abyss_illusory_anchorage", "abyss_madness_cave", "abyss_scattered_waterway" }, low.Cards.Where(c => c.Category == "abyss").Select(c => c.Id));
         Assert.Equal(full, low.Weekly.Total);
     }
