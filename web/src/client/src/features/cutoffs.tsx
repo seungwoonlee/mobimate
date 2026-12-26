@@ -19,7 +19,7 @@ export function CutoffCard({ c }: { c: CutoffContent }) {
   return (
     <article className="card cut" aria-label={`${c.name} 추천`}>
       <CardHead
-        icon={c.id === 'abyss' ? 'dungeon' : 'trophy'}
+        icon={c.id.startsWith('abyss') ? 'dungeon' : 'trophy'}
         title={c.name}
         right={c.status === 'locked'
           ? <Pill tone="danger"><Icon name="lock" size={12} />입장 불가</Pill>

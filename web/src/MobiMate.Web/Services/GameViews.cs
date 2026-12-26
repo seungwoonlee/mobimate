@@ -40,7 +40,7 @@ public sealed class GameViews(GameQueries q, GameStateCache state, SnapshotManag
         d?.RecommendCutoff is { } id && cutoffs.Contents.FirstOrDefault(c => c.Id == id)?.Tiers[0] is { } t && t.BelowRecommended(combat, mdef)
             ? $"적정 전투력 {t.RecCombat:N0}{(t.OverMdef > 0 ? $" · 마도저항 {t.OverMdef:N0}" : "")} 필요 (현재 {combat:N0} · {mdef:N0})" : null;
 
-    /// <summary>숙제 보드(현재 캐릭터)에서 뺄 숙제: 적정 스펙 미달인 레이드·시즌3 어비스.</summary>
+    /// <summary>숙제 보드(현재 캐릭터)에서 뺄 숙제: 적정 스펙 미달인 레이드·어비스.</summary>
     public Func<HomeworkDefinition, bool> HiddenHomework(string key)
     {
         var live = state.CurrentKey == key ? state.Character : null;
