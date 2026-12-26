@@ -447,7 +447,10 @@ public class ApiTests
         using var host = new TestHost();
         var c = await host.LocalAsync();
         var board = await TestHost.Data(await c.GetAsync("/api/homework"));
-        Assert.Equal(27, board.GetProperty("cards").GetArrayLength());   // 열려 있지 않은 레이드 3종과 잠시 끈 은동전·심층 던전은 목록에서 빠지고, 수치 입력(드릴 랭킹)은 카드가 아니다
+        var shown = board.GetProperty("cards").EnumerateArray().Select(x => x.GetProperty("id").GetString()).ToList();
+        foreach (var id in new[] { "raid_crateya", "raid_scars", "abyss_phantom_anchor" }) Assert.DoesNotContain(id, shown);   // 전투력 88,737: 적정 전투력 미달
+        foreach (var id in new[] { "raid_cavrak", "raid_airel", "abyss_madness_cave" }) Assert.Contains(id, shown);
+        Assert.Equal(25, shown.Count);   // 열려 있지 않은 레이드 3종과 잠시 끈 은동전·심층 던전은 목록에서 빠지고, 수치 입력(드릴 랭킹)은 카드가 아니다
         Assert.Equal("pending", Card(board, "raid_cavrak").GetProperty("status").GetString());   // 계정 도전과제로 오탐 안 됨
 
         Assert.Equal(HttpStatusCode.OK, (await c.PutAsJsonAsync("/api/homework/raid_cavrak", new { completed = true })).StatusCode);

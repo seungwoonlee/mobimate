@@ -218,5 +218,14 @@ public class CutoffTests
     [InlineData(0, 0, false)]       // 전투력을 아직 모른다
     public void BelowRecommended_DecidesSeason3Abyss(long combat, long mdef, bool below) =>
         Assert.Equal(below, CutoffCatalog.Load().Contents.Single(c => c.Id == "abyss").Tiers[0].BelowRecommended(combat, mdef));
+
+    [Fact]   // 숙제 노출 기준: 오타로 없는 콘텐츠를 가리키면 조용히 모두에게 보이게 된다
+    public void HomeworkRecommendCutoffs_PointToExistingContents()
+    {
+        var ids = CutoffCatalog.Load().Contents.Select(c => c.Id).ToHashSet();
+        var items = HomeworkCatalog.LoadEmbedded().Items;
+        Assert.All(items.Where(d => d.RecommendCutoff != null), d => Assert.Contains(d.RecommendCutoff!, ids));
+        Assert.All(items.Where(d => d.Active && d.Category == "raid"), d => Assert.NotNull(d.RecommendCutoff));
+    }
 }
 

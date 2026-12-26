@@ -117,7 +117,7 @@ public sealed class HomeworkDefinition
 
     /// <summary>
     /// 이 컷오프 콘텐츠(cutoff_catalog의 ID)의 가장 낮은 난이도 적정 스펙(권장 전투력·압도 마도저항)에 못 미치는 캐릭터에게는 숙제로 보이지 않는다
-    /// (시즌3 어비스, 2026-12-26 승운: 입장 전투력으로는 깨기 어렵다). null이면 해당 없음.
+    /// (레이드·시즌3 어비스, 2026-12-26 승운: 입장 전투력으로는 깨기 어렵다). null이면 해당 없음.
     /// </summary>
     public string? RecommendCutoff { get; init; }
 
