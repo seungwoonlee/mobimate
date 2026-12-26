@@ -180,6 +180,51 @@ public class RealCharacterTests : IDisposable
     }
 
     [Fact]
+    public void LoginAsCharacterWhoseGoldChangedOffline_IsNotAJobSwap()
+    {
+        // 사고 재현 (2026-12-26): 힐러 → 석궁사수. 석궁사수의 골드가 접속하지 않은 사이 1.5% 늘어 골드로는 알아보지 못했고,
+        // 힐러 기록에 섞인 뒤 "같은 재화 + 다른 직업"이 되어 석궁사수의 전투력이 힐러 카드에 나왔다
+        static List<CurrencyItem> W(long deca, long gold, long wings, long nyang) => new() { new("데카", deca), new("M캐시", 2279), new("골드", gold), new("정령의 날개", wings), new("냥 토큰", nyang) };
+        var m = new SnapshotManager(_dir);
+        m.UpdateSnapshot(Info("아이라", "석궁사수", 100, 100077), W(32950, 49_344_262, 54495, 785117), null, "아이라_석궁사수");
+        m.UpdateSnapshot(Info("아이라", "힐러", 100, 125255), W(32928, 65_522_766, 78268, 1389317), null, "아이라_힐러");
+        var now = W(33128, 50_083_516, 54667, 785117);
+
+        Assert.True(m.WalletBelongsToOther("아이라_힐러", now));        // 힐러 기록에 쓰면 안 된다
+        Assert.False(m.WalletBelongsToOther("아이라_석궁사수", now));   // 석궁사수 자신의 재화다
+        Assert.False(m.WalletBelongsToOther("아이라_힐러", W(33128, 70_000_000, 78300, 1389317)));   // 힐러의 골드가 크게 변해도 힐러 것
+
+        // 이미 섞인 힐러 기록이 있어도 전환으로 보지 않는다
+        m.UpdateSnapshot(Info("아이라", "힐러", 100, 125255), now, null, "아이라_힐러");
+        Assert.Null(m.DetectJobSwap("아이라_힐러", Info("아이라", "석궁사수", 100, 97140), now, now));
+    }
+
+    [Fact]
+    public void SameMdefAsAnotherCharacterOfThatJob_IsALogin_EvenWhenTheWalletLooksLikeASwap()
+    {
+        // 마도저항은 장비를 바꾸지 않는 한 그대로다 (승운 2026-12-26): 재화가 이미 이전 캐릭터 기록에 섞였어도 알아본다
+        static CharacterInfo M(string job, long combat, long mdef) => Info("아이라", job, 100, combat) with { ArcaneResistance = new ScoreVal("마도저항", mdef) };
+        var m = new SnapshotManager(_dir);
+        m.UpdateSnapshot(M("석궁사수", 100077, 4092), Wallet(32950, 2279, 49_344_262), null, "아이라_석궁사수");
+        var mixed = Wallet(33128, 2279, 50_083_516);
+        m.UpdateSnapshot(M("힐러", 125255, 7466), mixed, null, "아이라_힐러");
+        Assert.Null(m.DetectJobSwap("아이라_힐러", M("석궁사수", 97140, 4092), mixed, mixed));
+        Assert.Equal("아이라_힐러", m.DetectJobSwap("아이라_힐러", M("석궁사수", 97140, 7466), mixed, mixed));   // 힐러의 마도저항이면 부직업 전환
+        Assert.Equal("아이라_힐러", m.DetectJobSwap("아이라_힐러", M("석궁사수", 97140, 7000), mixed, mixed));   // 아무와도 같지 않으면 재화로 정한다
+    }
+
+    [Fact]
+    public void RealJobSwap_IsStillDetected_WhenAnotherCharacterHasThatJob()
+    {
+        static List<CurrencyItem> W(long gold, long wings, long nyang) => new() { new("데카", 32950), new("M캐시", 2279), new("골드", gold), new("정령의 날개", wings), new("냥 토큰", nyang) };
+        var m = new SnapshotManager(_dir);
+        m.UpdateSnapshot(Info("아이라", "석궁사수", 100, 100077), W(49_344_262, 54495, 785117), null, "아이라_석궁사수");
+        var healer = W(65_522_766, 78268, 1389317);
+        m.UpdateSnapshot(Info("아이라", "힐러", 100, 125255), healer, null, "아이라_힐러");
+        Assert.Equal("아이라_힐러", m.DetectJobSwap("아이라_힐러", Info("아이라", "석궁사수", 100, 90000), healer, healer));
+    }
+
+    [Fact]
     public void SmallGold_IsNeverTreatedAsAnotherCharacters()
     {
         var m = new SnapshotManager(_dir);
