@@ -398,6 +398,10 @@ public class SnapshotManager
         lock (_lock)
         {
             if (!_characterDb.TryGetValue(currentKey, out p)) return null;
+            // 마도저항은 장비를 바꾸지 않는 한 그대로이고 재화처럼 이전 캐릭터 기록에 섞이지 않는다: 그 직업의 다른 캐릭터와 똑같고 지금 캐릭터와 다르면 새로 접속한 것이다
+            static long Mdef(CharacterProfile x) => x.History.LastOrDefault(r => r.ArcaneResistance > 0)?.ArcaneResistance ?? 0;
+            var mdef = ch!.ArcaneResistance?.Value ?? 0;
+            if (mdef > 0 && Mdef(p) != mdef && _characterDb.Values.Any(o => o.CharacterKey != currentKey && o.RealmName == ch.RealmName && o.JobName == ch.JobName && Mdef(o) == mdef)) return null;
             var h = p.History.AsEnumerable().Reverse().FirstOrDefault(r => r.Gold > 0);
             if (h != null) last = new Wallet(h.Deca, h.MCash, h.Gold);
         }
@@ -410,6 +414,7 @@ public class SnapshotManager
         if (!((beforeIsTrustworthy && Swap(beforeWallet)) || Swap(last))) return null;
         // 이 골드가 이미 알고 있는 다른 캐릭터의 골드와 같으면 직업 전환이 아니라 그 캐릭터로 접속한 것이다
         // (게임이 캐릭터 정보는 늦게, 재화는 먼저 바꿔 알려 주면 이전 캐릭터 기록에 새 캐릭터의 골드가 섞여 전환처럼 보인다)
+        if (HasWingsAndNyangOfOther(currentKey, now, p.RealmName, ch!.JobName)) return null;
         return WalletBelongsToOther(currentKey, cur.Gold, ignoreOwn: true) ? null : currentKey;   // 기록이 이미 섞였더라도 다른 캐릭터와 같으면 전환이 아니다
     }
 
@@ -433,7 +438,8 @@ public class SnapshotManager
 
     public bool WalletBelongsToOther(string key, IEnumerable<CurrencyItem>? currencies)
     {
-        if (WalletOf(currencies) is not { } w || !WalletBelongsToOther(key, w.Gold)) return false;
+        if (WalletOf(currencies) is not { } w) return false;
+        if (!WalletBelongsToOther(key, w.Gold)) return HasWingsAndNyangOfOther(key, currencies);
         // 골드만으로는 비슷한 골드의 캐릭터가 여럿일 때 자기 자신을 다른 캐릭터로 오인한다 (2026-11-21: 듀얼블레이드가 전사와 골드가 0.04% 차이라
         // 재화 갱신이 막혀 은동전·마족 공물이 갱신되지 않았다). 골드 말고 캐릭터마다 다른 값(날개·냥 토큰)이 자기 기록과 더 가까우면 자기 것이다.
         var list = currencies!.ToList();
@@ -464,6 +470,28 @@ public class SnapshotManager
             // 섞인 기록은 되돌리기 어렵고, 기록을 미루는 쪽은 다음 읽기에서 저절로 풀린다.
             if (others.Any(double.IsNaN)) return true;
             return others.Count > 0 && others.Min() < dOwn;   // 다른 캐릭터의 날개·냥 토큰이 더 가까울 때만 그 캐릭터 것이다
+        }
+    }
+
+    /// <summary>
+    /// 날개·냥 토큰이 둘 다 다른 캐릭터의 기록과 거의 같은가. 접속하지 않은 사이 골드가 변한 캐릭터는 골드로 알아볼 수 없다
+    /// (2026-12-26: 석궁사수의 골드가 1.5% 늘어 힐러 기록에 섞이고 부직업 전환으로 오인됐다).
+    /// job을 주면 그 서버·직업의 캐릭터만 보고 key의 기록은 이미 섞였을 수 있어 따지지 않는다. 안 주면 key의 기록과 확실히 다를 때만 true.
+    /// </summary>
+    private bool HasWingsAndNyangOfOther(string key, IEnumerable<CurrencyItem>? currencies, string? realm = null, string? job = null)
+    {
+        const double Same = 0.02, Different = 0.10;
+        var list = currencies?.ToList() ?? new();
+        long wings = list.FirstOrDefault(c => c.DisplayName == "정령의 날개")?.Amount ?? 0, nyang = list.FirstOrDefault(c => c.DisplayName == "냥 토큰")?.Amount ?? 0;
+        if (wings <= 0 || nyang <= 0) return false;
+        static double Gap(long a, long b) => Math.Abs(a - b) / (double)Math.Max(a, b);
+        double? Dist(CharacterProfile p) => p.History.AsEnumerable().Reverse().FirstOrDefault(r => r.Wings > 0 && r.NyangToken > 0) is { } r
+            ? Math.Max(Gap(wings, r.Wings), Gap(nyang, r.NyangToken)) : null;
+        EnsureFresh();
+        lock (_lock)
+        {
+            if (job == null && !(_characterDb.TryGetValue(key, out var own) && Dist(own) > Different)) return false;
+            return _characterDb.Values.Any(p => p.CharacterKey != key && (job == null || p.JobName == job && p.RealmName == realm) && Dist(p) <= Same);
         }
     }
 
