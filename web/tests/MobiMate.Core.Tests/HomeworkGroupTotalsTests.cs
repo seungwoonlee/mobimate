@@ -215,8 +215,44 @@ public class HomeworkGroupTotalsTests : IDisposable
     [Fact]
     public void 어비스_3of3()
     {
-        WithGroup("어비스", 3, 0);
-        foreach (var id in AbyssIds) Assert.True(Item(id)!.Completed, id);
+        var svc = WithGroup("어비스", 3, 0);
+        foreach (var d in _catalog.Items.Where(d => d.ClearGroup == "abyss"))   // 시즌3·시즌2 여섯 칸 모두 끝으로 보이되 저장하지는 않는다
+        {
+            Assert.Equal("done", Cell(svc, d.Id).State);
+            Assert.False(Item(d.Id)?.Completed ?? false, d.Id);
+        }
+    }
+
+    [Fact]
+    public void 어비스는_여섯곳중_아무데나_3곳을_하면_나머지도_끝()
+    {
+        var svc = Start();
+        var before = svc.GetBoard(Main).Weekly;
+        svc.Set(Main, "abyss_madness_cave", completed: true);
+        svc.Set(Main, "abyss_scattered_waterway", completed: true);
+        Assert.NotEqual("done", Cell(svc, "abyss_phantom_anchor").State);
+        svc.Set(Main, "abyss_abandoned_temple", completed: true);
+
+        Assert.Equal(6, svc.GetAutoStatuses(new[] { Main })[Main].Count(x => x.Category == "abyss" && x.State == "done"));
+        var board = svc.GetBoard(Main);
+        Assert.Equal(HomeworkCardStatus.PoolDone, board.Cards.Single(c => c.Id == "abyss_phantom_anchor").Status);
+        Assert.Equal(new HomeworkProgress(before.Done + 3, before.Total), board.Weekly);
+
+        svc.Set(Main, "abyss_madness_cave", completed: false);   // 하나를 풀면 나머지도 함께 풀린다
+        Assert.NotEqual("done", Cell(svc, "abyss_phantom_anchor").State);
+        svc.Set(Main, "abyss_madness_cave", completed: true);
+        _now += TimeSpan.FromDays(7);                            // 지난주 3곳은 이번 주 할당량이 아니다
+        Assert.NotEqual("done", Cell(svc, "abyss_phantom_anchor").State);
+    }
+
+    [Fact]
+    public void 적정스펙_미달이면_시즌3이_빠지고_시즌2_세곳이_할당량()
+    {
+        var svc = Start();
+        var full = svc.GetBoard(Main).Weekly.Total;
+        var low = svc.GetBoard(Main, hidden: d => d.RecommendCutoff != null);
+        Assert.Equal(new[] { "abyss_illusory_anchorage", "abyss_madness_cave", "abyss_scattered_waterway" }, low.Cards.Where(c => c.Category == "abyss").Select(c => c.Id));
+        Assert.Equal(full, low.Weekly.Total);
     }
 
     [Fact]
@@ -259,15 +295,15 @@ public class HomeworkGroupTotalsTests : IDisposable
         svc.Evaluate(Main, Obs(G("어비스", "Weekly", false, 3, 3)));
         _now += TimeSpan.FromSeconds(5);
         svc.Evaluate(Main, Obs(G("어비스", "Weekly", true, 0, 3)));   // 미션 목록 없이 믿어 버린 상태
-        Assert.True(Item(AbyssIds[0])!.Completed);
+        Assert.Equal("done", Cell(svc, AbyssIds[0]).State);
         _now += TimeSpan.FromSeconds(5);
         Watch(svc, AbyssObs(0, 0), 2);
-        Assert.False(Item(AbyssIds[0])!.Completed);
+        Assert.NotEqual("done", Cell(svc, AbyssIds[0]).State);
 
         var later = NewService();                                    // 앱을 다시 켜도 기억한다
         _now += TimeSpan.FromHours(1);
         Watch(later, AbyssObs(0, 1), 5);                             // 같은 계정의 다른 캐릭터가 깨서 미션(계정 공유)이 1
-        foreach (var id in AbyssIds) { Assert.False(Item(id)?.Completed ?? false, id); Assert.False(Cell(later, id).Guess); }
+        foreach (var id in AbyssIds) { Assert.NotEqual("done", Cell(later, id).State); Assert.False(Cell(later, id).Guess); }
     }
 
     [Fact]

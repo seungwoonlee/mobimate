@@ -728,7 +728,7 @@ button.hw-cell:focus-visible { outline: 2px solid var(--accent); outline-offset:
 .hw-legend.done { color: var(--ok); font-weight:600; }
 .hw-legend.todo { color: var(--warn); font-weight: 600; }
 .hw-boss-list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
-@container main (max-width: 1450px) {
+@container main (max-width: 1650px) {
   .hw-table { width: auto; padding: 0; background: none; border: 0; }
   .hw-all, .hw-acct, .hw-rows { display: grid; grid-template-columns: minmax(0, 1fr); width: auto; grid-column: auto; gap: 8px; }
   .hw-row.hw-head { display: none; }
@@ -1072,6 +1072,6 @@ button.hw-cell:focus-visible { outline: 2px solid var(--accent); outline-offset:
 .hw-custom-add{color:var(--text-2);padding:0 4px;border-radius:6px}
 .hw-custom-add:hover{color:var(--text-1);background:var(--bg-3)}
 .hw-custom-input{font:inherit;width:100%;padding:8px 10px;border-radius:8px;border:1px solid var(--line-strong);background:var(--bg-2);color:var(--text-1);box-sizing:border-box}
-@container main (max-width:1450px){.hw-add-spacer{display:none}}
+@container main (max-width:1650px){.hw-add-spacer{display:none}}
 .hw-custom-manage{display:none;align-items:center;flex-wrap:wrap;gap:6px 8px}
-@container main (max-width:1450px){.hw-custom-manage{display:flex}}
+@container main (max-width:1650px){.hw-custom-manage{display:flex}}

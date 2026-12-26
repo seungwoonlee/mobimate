@@ -4,7 +4,7 @@ public enum HomeworkCardStatus
 {
     Pending,        // 미완료
     InProgress,     // 진행 신호 있음 (보스 교전·공간 입장), 완료 아님
-    PoolDone,       // 같은 공유 풀의 다른 항목이 완료 (택1 완료)
+    PoolDone,       // 같은 공유 풀의 다른 항목이 완료 (택1 완료), 또는 어비스 주 3회를 다른 곳에서 채움
     AutoDone,       // 자동 완료
     ManualDone      // 수동 완료
 }
@@ -46,7 +46,7 @@ public sealed record HomeworkChange(string CharacterKey, IReadOnlyList<string> I
 /// - 기록은 메모리에 두고, 바뀐 것이 있을 때만 저장한다. 같은 폴더를 다른 프로세스(숙제 앱)도 쓸 수 있으므로(공유 저장 패치)
 ///   모든 수정은 "공유 잠금 → 파일이 바뀌었으면 다시 읽기 → 변경 → 바뀐 때만 저장"으로 한다 (잠금 순서: 서비스 잠금 → 공유 잠금).
 /// - 파일을 일시적으로 읽지 못하면 빈 기록으로 덮어쓰지 않는다: 판정은 건너뛰고, 수동 조작은 IOException으로 실패시킨다.
-/// - 진행 통계: 공유 풀은 1건으로 센다.
+/// - 진행 통계: 공유 풀은 1건, 어비스는 3건(주 할당량)으로 센다.
 /// </summary>
 public sealed class HomeworkService
 {
@@ -286,7 +286,8 @@ public sealed class HomeworkService
         });
     }
 
-    public HomeworkBoard GetBoard(string characterKey, string? category = null)
+    /// <param name="hidden">이 캐릭터에게 보이지 않을 숙제(적정 스펙 미달인 시즌3 어비스). 진행 통계에서도 빠진다.</param>
+    public HomeworkBoard GetBoard(string characterKey, string? category = null, Func<HomeworkDefinition, bool>? hidden = null)
     {
         RequireKey(characterKey);
         lock (_lock)
@@ -322,7 +323,7 @@ public sealed class HomeworkService
             }
 
             var signals = _signals.GetValueOrDefault(characterKey);
-            var all = _catalog.Items.Where(d => d.Active && d.EffectiveMode != HomeworkMode.ManualValue && !d.SeasonReset).Select(def => ToCard(def, file, character, signals, now)).ToList();   // 수치 입력(랭킹)·시즌제(드릴) 항목은 숙제 카드·진행 통계에 넣지 않는다
+            var all = _catalog.Items.Where(d => d.Active && d.EffectiveMode != HomeworkMode.ManualValue && !d.SeasonReset && hidden?.Invoke(d) != true).Select(def => ToCard(def, file, character, signals, now)).ToList();   // 수치 입력(랭킹)·시즌제(드릴) 항목은 숙제 카드·진행 통계에 넣지 않는다
 
             var order = _catalog.Items.Select((d, i) => (d.Id, i)).ToDictionary(x => x.Id, x => x.i);
             var cards = all
@@ -386,7 +387,7 @@ public sealed class HomeworkService
                     else if (!string.IsNullOrWhiteSpace(def.TokenCurrency)) state = fresh && ledger!.RaidTokensObservedUtc >= cycleStart ? "todo" : "unknown";
                     else state = "unknown";
                     var guess = state != "done" && st?.Suggestion is { Code: "missionCleared" };
-                    string? guessLabel = null, groupNote = null;
+                    string? guessLabel = null, groupNote = null, evidence = st?.Evidence;
                     if (def.ClearGroup != null && totals.TryGetValue(def.ClearGroup, out var gi))
                     {
                         groupNote = HomeworkGroupTotals.Note(gi.T);
@@ -398,7 +399,12 @@ public sealed class HomeworkService
                             if (guess) guessLabel = "?";
                         }
                     }
-                    list.Add(new HomeworkAutoStatus(def.Id, def.CardLabel ?? def.Title, def.Period == HomeworkPeriod.Daily ? "daily" : "weekly", state, st?.Evidence,
+                    if (state != "done" && HomeworkGroupTotals.QuotaDone(ledger, _catalog, def.ClearGroup, now))
+                    {
+                        (state, guess, guessLabel) = ("done", false, null);
+                        evidence = groupNote = HomeworkGroupTotals.AbyssQuotaEvidence;
+                    }
+                    list.Add(new HomeworkAutoStatus(def.Id, def.CardLabel ?? def.Title, def.Period == HomeworkPeriod.Daily ? "daily" : "weekly", state, evidence,
                         def.EffectiveMode == HomeworkMode.ManualStepCounter ? (state == "todo" ? Math.Max(0, goal - (stepN ?? 0)) : null) : state == "todo" ? st?.RemainingCount : null,   // 단계 카운터: 남은 단계 = 목표 − 지금 단계
                         def.Category, guess, def.EffectiveMode == HomeworkMode.ManualValue && st?.Completed == true ? st.Count : null,
                         HomeworkEvaluator.GrowthLockHint(def, ledger?.GrowthGuide),   // 게임의 잠금 안내(레벨·퀘스트 조건): 입장 불가 표시에 쓴다
@@ -452,6 +458,7 @@ public sealed class HomeworkService
         HomeworkCardStatus status;
         if (st?.Completed == true) status = st.Auto ? HomeworkCardStatus.AutoDone : HomeworkCardStatus.ManualDone;
         else if (def.Pool != null && PoolDone(def.Pool, file, character, now)) status = HomeworkCardStatus.PoolDone;
+        else if (HomeworkGroupTotals.QuotaDone(character, _catalog, def.ClearGroup, now)) status = HomeworkCardStatus.PoolDone;
         else if (signals != null && signals.TryGetValue(def.Id, out var at) && now - at <= SignalLifetime) status = HomeworkCardStatus.InProgress;
         else status = HomeworkCardStatus.Pending;
 
@@ -479,10 +486,12 @@ public sealed class HomeworkService
     private static HomeworkProgress Progress(IReadOnlyList<HomeworkCard> cards, HomeworkPeriod period)
     {
         var relevant = cards.Where(c => c.Period == period).ToList();
-        var singles = relevant.Where(c => c.Pool == null).ToList();
+        var abyss = relevant.Where(c => c.Category == "abyss").ToList();   // 여섯 곳 중 3곳만 하면 되므로 3건으로 센다
+        var abyssGoal = Math.Min(HomeworkGroupTotals.AbyssGoal, abyss.Count);
+        var singles = relevant.Where(c => c.Pool == null && c.Category != "abyss").ToList();
         var pools = relevant.Where(c => c.Pool != null).GroupBy(c => c.Pool!).ToList();
-        var done = singles.Count(c => c.IsDone) + pools.Count(g => g.Any(c => c.IsDone));
-        return new HomeworkProgress(done, singles.Count + pools.Count);
+        var done = singles.Count(c => c.IsDone) + pools.Count(g => g.Any(c => c.IsDone)) + Math.Min(abyssGoal, abyss.Count(c => c.IsDone));
+        return new HomeworkProgress(done, singles.Count + pools.Count + abyssGoal);
     }
 
     /// <summary>

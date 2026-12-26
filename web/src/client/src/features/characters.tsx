@@ -233,8 +233,8 @@ function CoinChip({ label, c, growing }: { label: string; c: CoinView; growing: 
   return tip ? <Tip className={`coin ${c.level}`} text={tip}>{body}</Tip> : <span className={`coin ${c.level}`}>{body}</span>;
 }
 
-/** 칩 순서: 첫 줄은 요일던전·길드의뢰·뱅가드, 둘째 줄은 레이드(크라테야·스카스·카브락·에이렐), 셋째 줄은 어비스·필드 보스(신전·닻·요람·필드보스). 목록에 없는 것은 뒤에 붙는다 */
-const HW_ORDER = ['daily_day_dungeon', 'weekly_guild_regular', 'weekly_vanguard_breach', 'raid_crateya', 'raid_scars', 'raid_cavrak', 'raid_airel', 'abyss_abandoned_temple', 'abyss_phantom_anchor', 'abyss_crimson_cradle', 'field_boss'];
+/** 칩 순서: 첫 줄은 요일던전·길드의뢰·뱅가드, 둘째 줄은 레이드(크라테야·스카스·카브락·에이렐), 셋째 줄은 어비스·필드 보스(신전·닻·요람·허상·광기·물길·필드보스). 목록에 없는 것은 뒤에 붙는다 */
+const HW_ORDER = ['daily_day_dungeon', 'weekly_guild_regular', 'weekly_vanguard_breach', 'raid_crateya', 'raid_scars', 'raid_cavrak', 'raid_airel', 'abyss_abandoned_temple', 'abyss_phantom_anchor', 'abyss_crimson_cradle', 'abyss_illusory_anchorage', 'abyss_madness_cave', 'abyss_scattered_waterway', 'field_boss'];
 const hwRank = (id: string) => { const i = HW_ORDER.indexOf(id); return i < 0 ? HW_ORDER.length : i; };
 export function splitHwRows(list: HomeworkAuto[]): [HomeworkAuto[], HomeworkAuto[], HomeworkAuto[]] {
   const sorted = [...list].sort((a, b) => hwRank(a.id) - hwRank(b.id));

@@ -240,7 +240,7 @@ public static class GameEndpoints
             await Task.WhenAll(tCur, tMis, tLife, tNear, tHw);
             var key = tHw.Result ?? state.CurrentKey ?? GameViews.CharacterKey(state.Character);
 
-            var board = hw.Service.GetBoard(key);
+            var board = hw.Service.GetBoard(key, hidden: v.HiddenHomework(key));
             return ApiResults.Ok(new
             {
                 header = header.Value,
@@ -280,7 +280,7 @@ public static class GameEndpoints
             var observed = await hw.ObserveAsync(ct);
             if (observed == null && state.Character == null) return NoCharacter();
             var key = observed ?? state.CurrentKey ?? GameViews.CharacterKey(state.Character);
-            var board = hw.Service.GetBoard(key, string.IsNullOrWhiteSpace(category) ? null : category);
+            var board = hw.Service.GetBoard(key, string.IsNullOrWhiteSpace(category) ? null : category, v.HiddenHomework(key));
             return ApiResults.Ok(new { characterKey = key, board.Cards, board.Daily, board.Weekly, board.NextDailyResetUtc, board.NextWeeklyResetUtc });
         });
 

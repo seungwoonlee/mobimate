@@ -1,5 +1,5 @@
 import { entryShort, leftUnit, nextStep, prevStep, STEP_GOALS, stepOf, TABLE_ONLY_IDS } from './homeworkSteps';
-import { cellsOf } from '../features/homework';
+import { cellsOf, tally } from '../features/homework';
 
 describe('숙제 수동 횟수 순환', () => {
   it('0 → 1 → 2 → 3(완료) → 0으로 돈다', () => {
@@ -92,5 +92,18 @@ describe('완료 확인 중 (접속 직후 3분)', () => {
   it('숙제 칸과 필드 보스 칸에 확인 중이 전달된다', () => {
     const cells = cellsOf({ homework: [{ id: 'daily_day_dungeon', state: 'unknown', checking: true } as never], fieldBoss: { state: 'unknown', checking: true } as never });
     expect(cells.filter(c => c.checking).map(c => c.key)).toEqual(['daily_day_dungeon', 'field_boss']);
+  });
+});
+
+describe('어비스 할당량 (여섯 곳 중 3곳)', () => {
+  const S3 = ['abyss_abandoned_temple', 'abyss_phantom_anchor', 'abyss_crimson_cradle'];
+  const count = (homework: object[]) => tally(cellsOf({ homework: homework as never[], fieldBoss: { state: 'unknown' } as never }));
+  it('어비스는 6칸이어도 3건으로 센다', () => {
+    const none = count([]);
+    expect(count([{ id: S3[0], state: 'done' }])).toEqual({ done: none.done + 1, total: none.total });
+    expect(count([...S3, 'abyss_madness_cave'].map(id => ({ id, state: 'done' })))).toEqual({ done: none.done + 3, total: none.total });
+  });
+  it('적정 스펙 미달로 시즌3이 잠겨도 시즌2 3건이 남는다', () => {
+    expect(count(S3.map(id => ({ id, state: 'unknown', locked: '적정 전투력 93,000 필요' })))).toEqual(count([]));
   });
 });
