@@ -28,7 +28,7 @@ public class HomeworkGrowthGuideTests : IDisposable
         svc.Evaluate(Main, new HomeworkObservation());
         _now += TimeSpan.FromSeconds(5);
         svc.Evaluate(Main, new HomeworkObservation(GrowthGuide: new GrowthGuideResponse(guide.ToList())));
-        // 로그인 직후 가이드는 어제 값을 줄 수 있어, 변화를 못 본 "완료"는 3분 이어져야 믿는다: 같은 값이 충분히 이어진 뒤까지 본다
+        // 로그인 직후 가이드는 어제 값을 줄 수 있어, 변화를 못 본 "완료"는 20초 이어져야 믿는다: 같은 값이 충분히 이어진 뒤까지 본다
         _now += TimeSpan.FromMinutes(4);
         svc.Evaluate(Main, new HomeworkObservation(GrowthGuide: new GrowthGuideResponse(guide.ToList())));
         return svc;
@@ -130,7 +130,7 @@ public class HomeworkGrowthGuideTests : IDisposable
     [Fact]
     public void GuideDone_StillTrustedAfterTheOtherAppRewritesTheFile()
     {
-        // 앱이 켜지기 전에 이미 다 쓴 경우: 미완료를 본 적이 없어 "완료가 3분 이어짐"으로만 믿는다.
+        // 앱이 켜지기 전에 이미 다 쓴 경우: 미완료를 본 적이 없어 "완료가 20초 이어짐"으로만 믿는다.
         // 그 사이 숙제 앱(다른 프로세스)이 공유 파일을 써서 다시 읽어도 이어 본 시간은 잃지 않아야 한다 (2026-12-19 실측).
         var web = NewService();
         web.Evaluate(Main, new HomeworkObservation());
@@ -228,35 +228,18 @@ public class HomeworkGrowthGuideTests : IDisposable
         Assert.Equal(HomeworkCardStatus.AutoDone, Card(svc, "daily_day_dungeon").Status);
     }
 
-    /// <summary>이번 주에 게임이 6/7이라 한 뒤 다른 기기에서 마저 하고 다시 접속 (2026-12-26 실측: 3분을 못 채우고 캐릭터를 바꿔 6/7로 남았다)</summary>
-    private HomeworkService ReloginWithBarrierDone(TimeSpan away)
+    [Theory]
+    [InlineData("요일 던전", "Daily", "daily_day_dungeon", 1)]
+    [InlineData("소환의 결계", "Weekly", "weekly_barrier_1_7", 7)]
+    [InlineData("검은 구멍", "Weekly", "weekly_black_hole_1_7", 8)]
+    public void DoneWhileLoggedOut_IsTrustedWithinHalfAMinute(string target, string day, string id, int max)
     {
-        var svc = ObserveOnce(G("소환의 결계", "Weekly", false, 1, max: 7));
-        Assert.Equal(6, Card(svc, "weekly_barrier_1_7").Count);
-        svc.Evaluate("아이라_다른직업", new HomeworkObservation());
-        _now += away;
-        svc.Evaluate(Main, new HomeworkObservation());
-        _now += TimeSpan.FromSeconds(5);
-        See(svc, Main, G("소환의 결계", "Weekly", true, 0, max: 7));
-        Assert.True(Card(svc, "weekly_barrier_1_7").Checking);   // 바로 믿지는 않는다: 이전 캐릭터 값일 수 있다
+        // 캐릭터 키우기(로그아웃 중 자동 진행)로 끝난 숙제는 접속하자마자 "완료"다 (2026-12-26 승운)
+        var svc = ObserveOnce(G(target, day, true, 0, max: max));
+        Assert.True(Card(svc, id).Checking);   // 바로 믿지는 않는다: 이전 캐릭터 값일 수 있다
         _now += TimeSpan.FromSeconds(25);
-        See(svc, Main, G("소환의 결계", "Weekly", true, 0, max: 7));
-        return svc;
-    }
-
-    [Fact]
-    public void CounterSeenUnfinishedThisWeek_ThenDoneAtLogin_IsTrustedQuickly()
-    {
-        var card = Card(ReloginWithBarrierDone(TimeSpan.FromMinutes(30)), "weekly_barrier_1_7");
-        Assert.Equal((HomeworkCardStatus.AutoDone, 7, false), (card.Status, card.Count, card.Checking));
-    }
-
-    [Fact]
-    public void CounterSeenUnfinishedOnlyLastWeek_StillWaitsTheFullConfirm()
-    {
-        var card = Card(ReloginWithBarrierDone(TimeSpan.FromDays(7)), "weekly_barrier_1_7");
-        Assert.NotEqual(HomeworkCardStatus.AutoDone, card.Status);   // 지난주 완료가 남아 보이는 것일 수 있다
-        Assert.True(card.Checking);
+        See(svc, Main, G(target, day, true, 0, max: max));
+        Assert.Equal((HomeworkCardStatus.AutoDone, false), (Card(svc, id).Status, Card(svc, id).Checking));
     }
 
     [Fact]
@@ -382,7 +365,7 @@ public class HomeworkGrowthGuideTests : IDisposable
         {
             Assert.True(Card(svc, id).Checking);
             Assert.True(Auto(svc, id).Checking);
-            Assert.NotEqual("done", Auto(svc, id).State);        // 3분 규칙은 그대로다
+            Assert.NotEqual("done", Auto(svc, id).State);        // 확인이 끝나기 전에는 완료가 아니다
         }
         Assert.True(svc.GetFieldBossStatuses(new[] { Main })[Main].Checking);
         _now += TimeSpan.FromSeconds(5);

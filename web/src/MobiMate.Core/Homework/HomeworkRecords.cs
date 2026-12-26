@@ -27,12 +27,6 @@ public sealed class HomeworkItemState
 
     /// <summary>완료 제안 (FR-HW-17, 예: 레이드 증표 증가). 완료로 세지 않는다. 완료·수동 설정·리셋 때 사라진다.</summary>
     public HomeworkSuggestion? Suggestion { get; set; }
-
-    /// <summary>매일 횟수가 더해지는 숙제(DailyExtra)의 오늘 06:00 남은 횟수. null = 이번 주에 아직 하루도 넘기지 않음(목표 그대로).</summary>
-    public int? DayStartLeft { get; set; }
-
-    /// <summary>DailyExtra 숙제를 이번 주 어제까지 한 횟수.</summary>
-    public int DoneBefore { get; set; }
 }
 
 /// <summary>완료 제안. Code = "raidTokenIncreased", Item = 근거 재화 이름, From→To = 관찰한 수량 변화. 문구는 화면이 만든다.</summary>

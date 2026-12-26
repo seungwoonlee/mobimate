@@ -16,7 +16,7 @@ public sealed class GroupWatch
 
 /// <summary>
 /// 다른 PC·모바일에서 한 클리어를 게임 성장 가이드의 이번 주 횟수로 알아내 장부(<see cref="HomeworkLedger.GroupTotals"/>)에 남긴다.
-/// 작은 값(클리어 수가 줄거나 같음)은 바로 믿고, 큰 값은 직접 오르는 것을 봤거나 같은 값이 3분 이어질 때만 믿는다.
+/// 작은 값(클리어 수가 줄거나 같음)은 바로 믿고, 큰 값은 직접 오르는 것을 봤거나 같은 값이 20초 이어질 때만 믿는다.
 /// </summary>
 public static class HomeworkGroupTotals
 {
@@ -30,7 +30,7 @@ public static class HomeworkGroupTotals
 
     private static readonly TimeSpan AsOfRefresh = TimeSpan.FromMinutes(10);
 
-    /// <summary>직전 읽기에서 이만큼 넘게 지나면 관찰이 끊긴 것(재접속·잠김·꺼짐): 3분 확인 후보를 처음부터 다시 센다. 끊긴 사이 옛 값을 같은 값이라고 이어 세면 안 된다.</summary>
+    /// <summary>직전 읽기에서 이만큼 넘게 지나면 관찰이 끊긴 것(재접속·잠김·꺼짐): 짧은 확인 후보를 처음부터 다시 센다. 끊긴 사이 옛 값을 같은 값이라고 이어 세면 안 된다.</summary>
     private static readonly TimeSpan ObserveGap = TimeSpan.FromMinutes(2);
 
     /// <summary>가이드와 미션의 모순이 이만큼 이어지면 이번 주 내내 그 묶음의 가이드를 믿지 않는다(조회 캐시가 서로 어긋난 잠깐은 넘긴다).</summary>
@@ -53,7 +53,7 @@ public static class HomeworkGroupTotals
         foreach (var (group, target) in GuideTargets)
         {
             var g = guide.FirstOrDefault(x => x.Target == target && x.DayType == "Weekly");
-            if (g is not { IsUnlocked: true, MaxCount: > 0 })   // 항목이 없거나 잠겼으면 저장값은 그대로 두되 3분 확인 후보는 끊는다
+            if (g is not { IsUnlocked: true, MaxCount: > 0 })   // 항목이 없거나 잠겼으면 저장값은 그대로 두되 짧은 확인 후보는 끊는다
             {
                 if (ledger.GroupWatches.TryGetValue(group, out var gone)) { gone.Candidate = null; gone.CandidateSinceUtc = null; }
                 continue;
@@ -87,7 +87,7 @@ public static class HomeworkGroupTotals
             var save = v <= s;
             if (!save)
             {
-                // 이번 실행에서 더 작은 값을 본 뒤 올랐거나(직접 본 변화), 같은 큰 값이 3분 이어졌을 때만 믿는다
+                // 이번 실행에서 더 작은 값을 본 뒤 올랐거나(직접 본 변화), 같은 큰 값이 20초 이어졌을 때만 믿는다
                 var sawRise = w.LastRead is { } last && last < v && w.LastReadUtc >= weekStart;
                 var stable = w.Candidate == v && w.CandidateSinceUtc is { } since && now - since >= HomeworkEvaluator.GuideConfirm;
                 save = sawRise || stable;

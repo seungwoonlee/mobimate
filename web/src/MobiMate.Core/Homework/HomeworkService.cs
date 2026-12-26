@@ -18,12 +18,9 @@ public sealed record HomeworkCard(
 }
 
 /// <summary>캐릭터 카드에 보여 줄 자동 판정 숙제 한 줄. State: done / todo / unknown.</summary>
-/// <param name="Checking">게임은 완료라는데 접속 직후라 3분 확인하는 중("완료 확인 중"). 지금 접속한 캐릭터만, 완료가 아닐 때만 true.</param>
+/// <param name="Checking">게임은 완료라는데 접속 직후라 잠깐 확인하는 중("완료 확인 중"). 지금 접속한 캐릭터만, 완료가 아닐 때만 true.</param>
 /// <param name="Guess">"클리어 추정": 주간 미션 카운터는 올랐는데 어느 항목인지 못 가렸다(눌러서 확인). 완료가 아닐 때만 true.</param>
-public sealed record HomeworkAutoStatus(string Id, string Title, string Period, string State, string? Evidence, int? Remaining = null, string Category = "", bool Guess = false, int? Value = null, string? Locked = null, int? Goal = null, string? GuessLabel = null, string? GroupNote = null, HomeworkEntries? Entries = null, bool Checking = false);
-
-/// <summary>주간 횟수에 매일 추가 횟수가 붙는 숙제(검은 구멍): 오늘 완료 / 오늘 가능(이미 한 것 포함) / 이번 주 가능(이미 한 것과 남은 날의 추가분 포함)</summary>
-public sealed record HomeworkEntries(int DoneToday, int Today, int Week);
+public sealed record HomeworkAutoStatus(string Id, string Title, string Period, string State, string? Evidence, int? Remaining = null, string Category = "", bool Guess = false, int? Value = null, string? Locked = null, int? Goal = null, string? GuessLabel = null, string? GroupNote = null, bool Checking = false);
 
 /// <summary>공유 풀(필드 보스 택1)의 캐릭터별 현황. State: done / todo / unknown, Item = 넘긴 보스 이름(완료일 때).</summary>
 public sealed record HomeworkPoolStatus(string State, string? Item, bool Guess = false, bool Checking = false);
@@ -206,8 +203,7 @@ public sealed class HomeworkService
             }
 
             var goal = HomeworkEvaluator.GoalOf(def, character.GrowthGuide);   // 횟수 숙제는 게임의 최대 횟수(MaxCount)를 따른다
-            var before = def.DailyExtra > 0 ? goal - (st.DayStartLeft ?? goal) : 0;   // 매일 횟수가 더해지는 숙제의 count는 오늘 한 횟수다
-            var newCount = count.HasValue ? before + Math.Clamp(count.Value, 0, goal - before) : completed == true ? goal : before;
+            var newCount = count.HasValue ? Math.Clamp(count.Value, 0, goal) : completed == true ? goal : 0;
             var done = count.HasValue ? newCount >= goal : completed == true;
 
             st.Count = newCount;
@@ -372,12 +368,11 @@ public sealed class HomeworkService
                     var fresh = ledger != null && (def.SeasonReset || (def.Period == HomeworkPeriod.Daily ? ledger.LastDailyResetUtc : ledger.LastWeeklyResetUtc) >= cycleStart);   // 시즌제는 주기 리셋이 없다
                     var st = fresh ? ledger!.Items.GetValueOrDefault(def.Id) : null;
                     var goal = HomeworkEvaluator.GoalOf(def, ledger?.GrowthGuide);   // 단계 카운터의 목표: 게임의 최대 횟수, 모르면 카탈로그 값
-                    if (def.DailyExtra > 0 && st != null && ledger!.LastDailyResetUtc < lastDaily) st = HomeworkEvaluator.RollDay(def, st, goal);   // 접속 안 한 캐릭터도 06:00에 하루를 넘겨 보인다
                     var stepN = st == null ? null : HomeworkEvaluator.StepCountUnder(st, goal);
                     string state;
                     if (st?.Completed == true) state = "done";
                     else if (def.EffectiveMode == HomeworkMode.ManualValue) state = "unknown";   // 입력 전: 값이 없다(-)
-                    else if (def.EffectiveMode == HomeworkMode.ManualStepCounter) state = stepN >= goal ? "done" : stepN > 0 ? "todo" : "unknown";   // 1단계 이상 눌러 둔 것만 "확인된 미완료"
+                    else if (def.EffectiveMode == HomeworkMode.ManualStepCounter) state = stepN >= goal ? "done" : stepN != null ? "todo" : "unknown";   // 게임이 준 값이나 손으로 적은 값이 있으면 0회도 "확인된 미완료"
                     else if (def.EffectiveMode == HomeworkMode.QuestVanish) state = fresh && (ledger!.QuestSightings?.GetValueOrDefault(def.Id) >= cycleStart || st?.Evidence != null) ? "todo" : "unknown";
                     else if (def.EffectiveMode == HomeworkMode.QuestSuffix) state = st?.Evidence != null ? "todo" : "unknown";
                     // 레이드·어비스·필드 보스는 "아직 안 깼다"를 CLI로 확인할 길이 없다(게임의 "남은 클리어 전리품"은 CLI에 없음, 2026-10-22).
@@ -410,8 +405,7 @@ public sealed class HomeworkService
                         HomeworkEvaluator.GrowthLockHint(def, ledger?.GrowthGuide),   // 게임의 잠금 안내(레벨·퀘스트 조건): 입장 불가 표시에 쓴다
                         def.EffectiveMode == HomeworkMode.ManualStepCounter ? goal : null,   // 단계 카운터의 목표(게임 최대 횟수): 화면이 단계를 계산한다
                         guessLabel, groupNote,
-                        def.DailyExtra > 0 ? HomeworkEvaluator.EntriesOf(def, st, goal, now) : null,
-                        state != "done" && ledger != null && IsCurrent(file, key) && HomeworkEvaluator.IsChecking(def, ledger, now)));
+                        Checking: state != "done" && ledger != null && IsCurrent(file, key) && HomeworkEvaluator.IsChecking(def, ledger, now)));
                 }
                 result[key] = list;
             }
@@ -522,7 +516,7 @@ public sealed class HomeworkService
 
     /// <summary>
     /// 성장 가이드 신뢰 기억(메모리에만 있다)을 다시 읽은 기록으로 옮긴다. 다른 앱이 공유 파일을 쓸 때마다 잃으면
-    /// "완료가 3분 이어짐"이 끝내 채워지지 않는다(앱이 켜지기 전에 끝낸 숙제가 미확인으로 남던 문제, 2026-12-19).
+    /// "완료가 이어짐"이 끝내 채워지지 않는다(앱이 켜지기 전에 끝낸 숙제가 미확인으로 남던 문제, 2026-12-19).
     /// </summary>
     private static void KeepGuideWatches(HomeworkFile from, HomeworkFile to)
     {
