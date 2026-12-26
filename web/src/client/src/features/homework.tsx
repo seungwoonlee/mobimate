@@ -59,7 +59,7 @@ export function tally(cells: Cell[]): { done: number; total: number } {
 const OTHER_PC = '끝 · 다른 곳에서 함';
 /** 접속 직후 게임이 어제 값을 줄 수 있어 완료를 3분 확인하는 동안의 글자와 설명 */
 export const CHECKING_TEXT = '완료 확인 중';
-const CHECKING_NOTE = '게임은 완료라고 합니다. 접속 직후에는 어제 값일 수 있어 약 3분 확인한 뒤 완료로 바꿉니다.';
+const CHECKING_NOTE = '게임은 완료라고 합니다. 접속 직후에는 어제 값일 수 있어 20초~3분 확인한 뒤 완료로 바꿉니다.';
 const STATE_TEXT: Record<State, string> = { done: '완료', todo: '미완료', unknown: '미확인', locked: '입장 불가' };
 
 /** 필드 보스 목록 (카탈로그 `field_boss_weekly` 풀). 다른 캐릭터도 고칠 수 있어야 해서 숙제 보드(현재 캐릭터)와 별개로 둔다 */

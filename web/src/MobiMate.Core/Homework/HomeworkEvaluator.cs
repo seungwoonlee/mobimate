@@ -302,11 +302,15 @@ public static partial class HomeworkEvaluator
         w.DoneSinceUtc ??= now;
         var reset = def.Period == HomeworkPeriod.Daily ? ledger.LastDailyResetUtc : ledger.LastWeeklyResetUtc;
         var sawChange = w.NotDoneSeenUtc is { } nd && nd > reset;
-        return sawChange || now - w.DoneSinceUtc.Value >= GuideConfirm ? g : null;
+        // 횟수 숙제는 이번 주기에 게임이 "아직 남음"이라 한 기록이 있으면 초기화 전 값일 수 없다: 막 바꾼 캐릭터의 값인지만 짧게 확인한다
+        var seenLeft = goal > 1 && st is { Completed: false, ManualOverride: false } && st.Evidence?.StartsWith(GuideEvidencePrefix, StringComparison.Ordinal) == true;
+        return sawChange || now - w.DoneSinceUtc.Value >= (seenLeft ? GuideQuickConfirm : GuideConfirm) ? g : null;
     }
 
     /// <summary>가이드의 "완료"를 이 시간 이상 같은 값으로 이어서 읽으면 믿는다 (변화를 직접 못 봤을 때).</summary>
     internal static readonly TimeSpan GuideConfirm = TimeSpan.FromMinutes(3);
+    /// <summary>이번 주기에 남은 횟수를 게임에서 읽은 적이 있는 횟수 숙제의 확인 시간.</summary>
+    internal static readonly TimeSpan GuideQuickConfirm = TimeSpan.FromSeconds(20);
     /// <summary>확인이 이보다 오래 끝나지 않으면(게임을 껐거나 연결이 끊김) "확인 중"이라 하지 않는다.</summary>
     private static readonly TimeSpan CheckingWindow = GuideConfirm + TimeSpan.FromMinutes(1);
 

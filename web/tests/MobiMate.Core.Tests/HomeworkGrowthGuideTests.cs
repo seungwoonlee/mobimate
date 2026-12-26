@@ -228,6 +228,37 @@ public class HomeworkGrowthGuideTests : IDisposable
         Assert.Equal(HomeworkCardStatus.AutoDone, Card(svc, "daily_day_dungeon").Status);
     }
 
+    /// <summary>이번 주에 게임이 6/7이라 한 뒤 다른 기기에서 마저 하고 다시 접속 (2026-12-26 실측: 3분을 못 채우고 캐릭터를 바꿔 6/7로 남았다)</summary>
+    private HomeworkService ReloginWithBarrierDone(TimeSpan away)
+    {
+        var svc = ObserveOnce(G("소환의 결계", "Weekly", false, 1, max: 7));
+        Assert.Equal(6, Card(svc, "weekly_barrier_1_7").Count);
+        svc.Evaluate("아이라_다른직업", new HomeworkObservation());
+        _now += away;
+        svc.Evaluate(Main, new HomeworkObservation());
+        _now += TimeSpan.FromSeconds(5);
+        See(svc, Main, G("소환의 결계", "Weekly", true, 0, max: 7));
+        Assert.True(Card(svc, "weekly_barrier_1_7").Checking);   // 바로 믿지는 않는다: 이전 캐릭터 값일 수 있다
+        _now += TimeSpan.FromSeconds(25);
+        See(svc, Main, G("소환의 결계", "Weekly", true, 0, max: 7));
+        return svc;
+    }
+
+    [Fact]
+    public void CounterSeenUnfinishedThisWeek_ThenDoneAtLogin_IsTrustedQuickly()
+    {
+        var card = Card(ReloginWithBarrierDone(TimeSpan.FromMinutes(30)), "weekly_barrier_1_7");
+        Assert.Equal((HomeworkCardStatus.AutoDone, 7, false), (card.Status, card.Count, card.Checking));
+    }
+
+    [Fact]
+    public void CounterSeenUnfinishedOnlyLastWeek_StillWaitsTheFullConfirm()
+    {
+        var card = Card(ReloginWithBarrierDone(TimeSpan.FromDays(7)), "weekly_barrier_1_7");
+        Assert.NotEqual(HomeworkCardStatus.AutoDone, card.Status);   // 지난주 완료가 남아 보이는 것일 수 있다
+        Assert.True(card.Checking);
+    }
+
     [Fact]
     public void GuideOnlyDone_IsWithdrawn_WhenTheGameLaterSaysNotDone()
     {
