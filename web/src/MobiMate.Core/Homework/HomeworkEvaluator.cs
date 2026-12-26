@@ -897,7 +897,10 @@ public static partial class HomeworkEvaluator
 
     internal const string GroupAllDoneEvidence = "성장 가이드(게임): 이번 주 모두 끝";
 
-    /// <summary>게임이 레이드·어비스를 이번 주 모두 끝냈다고 하면(합계 = 최대 = 열린 칸 수) 체크 안 된 칸을 모두 완료한다. 수동 미완료도 이긴다.</summary>
+    /// <summary>
+    /// 게임이 레이드를 이번 주 모두 끝냈다고 하면(합계 = 최대 = 열린 칸 수) 체크 안 된 칸을 모두 완료한다. 수동 미완료도 이긴다.
+    /// 어비스는 칸(6)이 최대(3)보다 많아 여기서 저장하지 않고 <see cref="HomeworkGroupTotals.QuotaDone"/>이 화면에서 끝으로 본다(예전에 이 근거로 저장된 완료를 되돌리는 것만 남는다).
+    /// </summary>
     private static void CompleteAllWhenGroupDone(HomeworkLedger character, HomeworkCatalog catalog, DateTimeOffset now, ICollection<string> changed)
     {
         foreach (var group in new[] { "raid", "abyss" })

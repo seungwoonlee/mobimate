@@ -35,6 +35,20 @@ public sealed class GameViews(GameQueries q, GameStateCache state, SnapshotManag
         return new CliData<object>(CutoffView(ch, stale: failure != null), null, state.HeaderFetchedAt ?? DateTimeOffset.UtcNow);
     }
 
+    /// <summary>적정 스펙(RecommendCutoff의 가장 낮은 난이도)에 못 미쳐 숙제로 보이지 않을 이유. 해당 없으면 null.</summary>
+    private string? SpecShort(HomeworkDefinition? d, long combat, long mdef) =>
+        d?.RecommendCutoff is { } id && cutoffs.Contents.FirstOrDefault(c => c.Id == id)?.Tiers[0] is { } t && t.BelowRecommended(combat, mdef)
+            ? $"적정 전투력 {t.RecCombat:N0} · 마도저항 {t.OverMdef:N0} 필요 (현재 {combat:N0} · {mdef:N0})" : null;
+
+    /// <summary>숙제 보드(현재 캐릭터)에서 뺄 숙제: 적정 스펙 미달인 시즌3 어비스.</summary>
+    public Func<HomeworkDefinition, bool> HiddenHomework(string key)
+    {
+        var live = state.CurrentKey == key ? state.Character : null;
+        var last = snapshots.GetProfileByKey(key)?.History.LastOrDefault();
+        long combat = live?.CombatScore?.Value ?? last?.CombatScore ?? 0, mdef = live?.ArcaneResistance?.Value ?? last?.ArcaneResistance ?? 0;
+        return d => SpecShort(d, combat, mdef) != null;
+    }
+
     public object CutoffView(CharacterInfo ch, bool stale = false)
     {
         long combat = ch.CombatScore?.Value ?? 0, mdef = ch.ArcaneResistance?.Value ?? 0;
@@ -588,7 +602,7 @@ public sealed class GameViews(GameQueries q, GameStateCache state, SnapshotManag
                     stale,   // 데카·M캐시가 계정의 최신 값과 다르다: 그 캐릭터는 마지막 접속 이후 동기화되지 않았다
                     autoGrow, urgency = autoGrow && !c.IsCurrent ? 0 : Math.Max(silver.Percent, tribute.Percent),
                     // 자동 판정되는 숙제의 현황 (요일 던전·카브락·정기 의뢰 등): done / todo(확인된 미완료) / unknown(아직 확인 못 함)
-                    homework = hwStatus.GetValueOrDefault(c.Key) ?? Array.Empty<HomeworkAutoStatus>(),
+                    homework = (hwStatus.GetValueOrDefault(c.Key) ?? Array.Empty<HomeworkAutoStatus>()).Select(h => h.Locked == null && SpecShort(homework.Catalog.Find(h.Id), c.Combat, c.Mdef) is { } why ? h with { Locked = why } : h),
                     // 필드 보스 택1: 이번 주기에 넘긴 보스 (done이면 item에 보스 이름)
                     fieldBoss = bossStatus.GetValueOrDefault(c.Key) ?? new HomeworkPoolStatus("unknown", null),
                     rankBadge = rankings.NameBadgeOf(c.Key),   // 인게임 딱지 예측 (못 받으면 null)

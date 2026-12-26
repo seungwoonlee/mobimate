@@ -11,6 +11,9 @@ public sealed record CutoffTier(string Name, long MinCombat, long RecCombat, lon
     /// <summary>마도저항 무관용: 압도 마도저항을 1이라도 못 채우면 거짓.</summary>
     public bool MdefSafe(long mdef) => OverMdef == 0 || mdef >= OverMdef;
 
+    /// <summary>적정 스펙(권장 전투력 + 압도 마도저항)에 못 미치는가. 아직 모르는 값(0)은 따지지 않는다.</summary>
+    public bool BelowRecommended(long combat, long mdef) => combat > 0 && (combat < RecCombat || mdef > 0 && !MdefSafe(mdef));
+
     /// <summary>압도 전투력의 90% (정수 나눗셈, WPF판과 같음).</summary>
     public long NinetyPct => OverCombat * 9 / 10;
 }

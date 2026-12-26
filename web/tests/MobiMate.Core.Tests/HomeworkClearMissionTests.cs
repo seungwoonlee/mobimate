@@ -185,7 +185,7 @@ public class HomeworkClearMissionTests : IDisposable
     }
 
     [Fact]
-    public void Season2Abyss_IsHidden_ButItsClearIsNotGuessedOnSeason3()
+    public void Season2Abyss_IsDoneByItsClear_AndIsNotGuessedOnSeason3()
     {
         var svc = NewService();
         GrowthGuideResponse Guide(int left) => new(new List<GrowthGuideItem> { new("어비스", "Weekly", true, false, left, null, 3) });
@@ -196,7 +196,7 @@ public class HomeworkClearMissionTests : IDisposable
         svc.Evaluate(Main, Obs("광기의 동굴", new[] { Abyss(1) }) with { GrowthGuide = Guide(2) });
         _now += TimeSpan.FromSeconds(30);
         svc.Evaluate(Main, Obs(Town, new[] { Abyss(1) }) with { GrowthGuide = Guide(2) });
-        Assert.DoesNotContain(svc.GetBoard(Main).Cards, c => c.Id == "abyss_madness_cave");
+        Assert.Equal(HomeworkCardStatus.AutoDone, Card(svc, Main, "abyss_madness_cave").Status);
         foreach (var id in new[] { "abyss_abandoned_temple", "abyss_phantom_anchor", "abyss_crimson_cradle" })
         {
             Assert.Null(Card(svc, Main, id).Suggestion);
@@ -217,7 +217,7 @@ public class HomeworkClearMissionTests : IDisposable
         svc.Evaluate(Main, At("허상의 정박지", 100, 3));
         _now += TimeSpan.FromSeconds(30);
         svc.Evaluate(Main, At("허상의 정박지", 300, 2));
-        Assert.All(svc.GetAutoStatuses(new[] { Main })[Main].Where(x => x.Category == "abyss"), x => { Assert.Equal("todo", x.State); Assert.False(x.Guess); });
+        Assert.All(svc.GetAutoStatuses(new[] { Main })[Main].Where(x => x.Category == "abyss"), x => { Assert.Equal(x.Id == "abyss_illusory_anchorage" ? "done" : "todo", x.State); Assert.False(x.Guess); });
     }
 
     [Fact]

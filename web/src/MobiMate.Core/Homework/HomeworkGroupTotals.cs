@@ -109,17 +109,30 @@ public static class HomeworkGroupTotals
     public static GroupTotal? Current(HomeworkLedger? ledger, string group, DateTimeOffset now) =>
         ledger?.GroupTotals?.GetValueOrDefault(group) is { } t && t.AsOfUtc >= KstClock.LastWeeklyReset(now) ? t : null;
 
-    /// <summary>게임 합계 중 어느 칸인지 모르는 수 = 게임 클리어 수 − 이 PC에서 본 완료 수(숙제에서 뺀 시즌2 어비스 포함)(0 미만 없음). 이번 주 합계가 없으면 0.</summary>
+    /// <summary>게임 합계 중 어느 칸인지 모르는 수 = 게임 클리어 수 − 이 PC에서 본 완료 수(숙제에서 뺀 콘텐츠 포함)(0 미만 없음). 이번 주 합계가 없으면 0.</summary>
     public static int Unconfirmed(HomeworkLedger ledger, HomeworkCatalog catalog, string group, DateTimeOffset now)
     {
         if (Current(ledger, group, now) is not { } t) return 0;
-        var checkedCount = 0;
-        if (ledger.LastWeeklyResetUtc >= KstClock.LastWeeklyReset(now))   // 지난주 체크는 세지 않는다
-            checkedCount = catalog.Items.Count(d => d.Watched && d.Share == HomeworkShare.Character
+        return Math.Max(0, t.Cleared - CheckedCount(ledger, catalog, group, now));
+    }
+
+    private static int CheckedCount(HomeworkLedger ledger, HomeworkCatalog catalog, string group, DateTimeOffset now) =>
+        ledger.LastWeeklyResetUtc < KstClock.LastWeeklyReset(now) ? 0   // 지난주 체크는 세지 않는다
+            : catalog.Items.Count(d => d.Watched && d.Share == HomeworkShare.Character
                 && string.Equals(d.ClearGroup, group, StringComparison.OrdinalIgnoreCase)
                 && ledger.Items.GetValueOrDefault(d.Id)?.Completed == true);
-        return Math.Max(0, t.Cleared - checkedCount);
-    }
+
+    /// <summary>어비스는 시즌3·시즌2 여섯 곳 중 아무 데나 이만큼 깨면 이번 주 숙제가 끝난다.</summary>
+    public const int AbyssGoal = 3;
+
+    internal const string AbyssQuotaEvidence = "이번 주 어비스 3회를 채움: 나머지는 안 해도 됩니다";
+
+    /// <summary>
+    /// 이번 주 어비스 할당량을 채웠는가: 체크된 곳이 3개 이상이거나 게임 합계가 최대. 나머지 칸에 저장하지 않고 매번 계산한다(체크 하나를 풀면 함께 풀린다).
+    /// </summary>
+    public static bool QuotaDone(HomeworkLedger? ledger, HomeworkCatalog catalog, string? group, DateTimeOffset now) =>
+        ledger != null && group == "abyss"
+        && (CheckedCount(ledger, catalog, group, now) >= AbyssGoal || Current(ledger, group, now) is { } t && t.Cleared >= t.Max);
 
     /// <summary>칸 툴팁용: "게임: 이번 주 2/4 · 15:07 기준" (시각은 KST).</summary>
     public static string Note(GroupTotal t) =>

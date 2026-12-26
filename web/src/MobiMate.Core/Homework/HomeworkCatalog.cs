@@ -90,7 +90,7 @@ public sealed class HomeworkDefinition
     /// <summary>false면 지금 열려 있지 않은 콘텐츠: 목록·진행 통계·판정에서 빠진다 (예: 지금 열려 있지 않은 레이드).</summary>
     public bool Active { get; init; } = true;
 
-    /// <summary>숙제에서 뺐어도 클리어는 지켜본다: 주간 횟수를 같이 쓰는 콘텐츠(시즌2 어비스)를 깬 것을 남은 숙제의 "?"로 잘못 세지 않기 위해서다.</summary>
+    /// <summary>숙제에서 뺐어도 클리어는 지켜본다: 주간 횟수를 같이 쓰는 콘텐츠를 깬 것을 남은 숙제의 "?"로 잘못 세지 않기 위해서다.</summary>
     [JsonIgnore]
     public bool Watched => Active || ClearGroup != null;
 
@@ -114,6 +114,12 @@ public sealed class HomeworkDefinition
     /// 미션은 "어느 레이드·어디"를 알려 주지 않으므로 오른 순간의 현재 지역·최근 보스 교전으로 항목을 가리고, 못 가리면 "클리어 추정"으로만 알린다.
     /// </summary>
     public string? ClearGroup { get; init; }
+
+    /// <summary>
+    /// 이 컷오프 콘텐츠(cutoff_catalog의 ID)의 가장 낮은 난이도 적정 스펙(권장 전투력·압도 마도저항)에 못 미치는 캐릭터에게는 숙제로 보이지 않는다
+    /// (시즌3 어비스, 2026-12-26 승운: 입장 전투력으로는 깨기 어렵다). null이면 해당 없음.
+    /// </summary>
+    public string? RecommendCutoff { get; init; }
 
     /// <summary>퀘스트가 보일 때 남은 횟수를 읽어 둔다 (목표의 Count/Goal, 없으면 이름의 N/M). 카드 칩에 이름(N)으로 보인다.</summary>
     public bool ShowRemaining { get; init; }

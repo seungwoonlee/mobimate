@@ -33,16 +33,15 @@ export const prevStep = (cur: number): number => Math.max(0, cur - 1);
 export const SEASON_NOTE = '시즌 리셋 : 기한 모름';
 export const SEASON_IDS: ReadonlySet<string> = new Set(['weekly_nightmare_drill', 'weekly_nightmare_rank']);
 
-/** 숙제 칸 → 추천(전투력 기준) 콘텐츠. 입장 전투력에 못 미치는 캐릭터는 그 칸을 비활성화한다 */
+/** 숙제 칸 → 추천(전투력 기준) 콘텐츠. 입장 전투력에 못 미치는 캐릭터는 그 칸을 비활성화한다. 시즌3 어비스는 서버가 적정 스펙으로 판정해 locked로 준다 */
 export const HW_CUTOFF: Record<string, string> = {
   weekly_vanguard_breach: 'vanguard_breach',
   raid_crateya: 'crateya', raid_scars: 'scars', raid_cavrak: 'cavrak', raid_airel: 'airel',
-  abyss_abandoned_temple: 'abyss', abyss_phantom_anchor: 'abyss', abyss_crimson_cradle: 'abyss',
 };
 
 /** 이 캐릭터가 그 숙제의 입장 조건(전투력·레벨)에 못 미치면 이유 글, 아니면 null (전투력·레벨을 아직 모르면 null) */
 export function entryShort(c: Partial<Pick<CharacterCard, 'combat' | 'level' | 'recommend' | 'homework'>>, id: string): string | null {
-  // 게임이 직접 알려 주는 잠금(성장 가이드의 UnlockHint)이 가장 확실하다: "85레벨에 사용할 수 있습니다."
+  // 서버가 주는 잠금: 게임의 성장 가이드 UnlockHint("85레벨에 사용할 수 있습니다.") 또는 시즌3 어비스의 적정 스펙 미달
   const locked = c.homework?.find(h => h.id === id)?.locked;
   if (locked) return locked;
   const cut = HW_CUTOFF[id];

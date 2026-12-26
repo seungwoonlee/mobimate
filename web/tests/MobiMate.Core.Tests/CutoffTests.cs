@@ -209,5 +209,14 @@ public class CutoffTests
         Assert.Equal(maxEntry, r.MaxEntryTier);
         Assert.Equal(recommended, r.RecommendedTier);
     }
+
+    [Theory]   // 어비스 입문: 적정 전투력 93,000 · 압도 마도저항 2,500
+    [InlineData(93000, 2500, false)]
+    [InlineData(92999, 9999, true)]
+    [InlineData(99999, 2499, true)]
+    [InlineData(93000, 0, false)]   // 마도저항을 아직 모른다
+    [InlineData(0, 0, false)]       // 전투력을 아직 모른다
+    public void BelowRecommended_DecidesSeason3Abyss(long combat, long mdef, bool below) =>
+        Assert.Equal(below, CutoffCatalog.Load().Contents.Single(c => c.Id == "abyss").Tiers[0].BelowRecommended(combat, mdef));
 }
 

@@ -16,7 +16,7 @@ import { charName } from './characters';
 export const HW_GROUPS: { title: string; cells: { id: string; label: string }[] }[] = [
   { title: '일일·주간', cells: [{ id: 'daily_day_dungeon', label: '요일던전' }, { id: 'weekly_guild_regular', label: '길드의뢰' }, { id: 'weekly_vanguard_breach', label: '뱅가드' }, { id: 'weekly_barrier_1_7', label: '소환의 결계' }, { id: 'weekly_black_hole_1_7', label: '검은 구멍' }] },   // 나이트메어 드릴·드릴 랭킹: 시즌 초반 미운영이라 숨김(기록은 그대로, 다시 운영하면 칸만 되살린다)
   { title: '레이드', cells: [{ id: 'raid_crateya', label: '크라테야' }, { id: 'raid_scars', label: '적월의 스카스' }, { id: 'raid_cavrak', label: '카브락' }, { id: 'raid_airel', label: '에이렐' }] },
-  { title: '어비스', cells: [{ id: 'abyss_abandoned_temple', label: '해저에 버려진 신전' }, { id: 'abyss_phantom_anchor', label: '환영의 닻' }, { id: 'abyss_crimson_cradle', label: '진홍의 요람' }] },
+  { title: '어비스', cells: [{ id: 'abyss_abandoned_temple', label: '해저에 버려진 신전' }, { id: 'abyss_phantom_anchor', label: '환영의 닻' }, { id: 'abyss_crimson_cradle', label: '진홍의 요람' }, { id: 'abyss_illusory_anchorage', label: '허상의 정박지' }, { id: 'abyss_madness_cave', label: '광기의 동굴' }, { id: 'abyss_scattered_waterway', label: '흩어진 물길' }] },
 ];
 
 type State = 'done' | 'todo' | 'unknown' | 'locked';
@@ -40,6 +40,19 @@ export function cellsOf(c: Pick<CharacterCard, 'homework' | 'fieldBoss'> & Parti
   }));
   cells.push({ key: 'field_boss', label: '필드보스', state: c.fieldBoss.state, note: c.fieldBoss.item ?? undefined, guess: c.fieldBoss.guess, checking: c.fieldBoss.checking, boss: true });
   return cells;
+}
+
+/** 어비스는 여섯 곳 중 아무 데나 이만큼 하면 끝난다 (서버 HomeworkGroupTotals.AbyssGoal과 같은 값) */
+const ABYSS_GOAL = 3;
+
+/** 완료 수 / 할 수: 수치 입력 칸과 입장 불가 칸은 빼고, 어비스는 할당량(3)으로 센다 */
+export function tally(cells: Cell[]): { done: number; total: number } {
+  const counted = cells.filter(x => x.unit == null && x.state !== 'locked');
+  const isAbyss = (x: Cell) => x.key.startsWith('abyss_');
+  const doneOf = (list: Cell[]) => list.filter(x => x.state === 'done').length;
+  const abyss = counted.filter(isAbyss), rest = counted.filter(x => !isAbyss(x));
+  const goal = Math.min(ABYSS_GOAL, abyss.length);
+  return { done: doneOf(rest) + Math.min(goal, doneOf(abyss)), total: rest.length + goal };
 }
 
 /** 게임이 끝냈다고 알려 주지만 어느 보스인지는 모를 때(다른 PC·모바일에서 한 것) */
@@ -106,6 +119,7 @@ export function HomeworkView() {
             <b>사용자지정</b> 칸은 내가 정하는 숙제입니다. 머리글을 누르면 이름을 바꾸고, ＋로 칸을 더합니다. 누르면 켜짐/꺼짐이 바뀌고, <b>매주 월요일 06시</b>에 모두 꺼집니다{custom.nextResetUtc && <> (리셋까지 {until(custom.nextResetUtc, now)})</>}.<br />
             횟수 칸(소환의 결계 7단계, 검은 구멍)은 누를 때마다 <b>0 → 1 → 2 → … → 완료 → 0</b>으로 돕니다. 한 단계 뒤로는 Shift+클릭이나 우클릭입니다.<br />
             검은 구멍은 <b>오늘 완료/오늘 가능/이번 주 가능</b> 횟수입니다. 주간 7회에 매일 1회가 더해지고, 안 쓴 매일 1회는 06시에 사라집니다.<br />
+            어비스는 시즌3·시즌2 중 <b>아무 데나 3곳</b>을 하면 나머지도 완료로 보입니다. 시즌3은 입문 적정 전투력·압도 마도저항을 채운 캐릭터에게만 보입니다.<br />
             <span className="hw-legend done">✓ 완료</span> <span className="hw-legend todo">○ 미완료(이번 주기에 확인)</span> <span className="hw-legend unknown">· 미확인(아직 확인 전, 미완료로 봅니다)</span> ·
             입장 조건(전투력·레벨·퀘스트)이 안 되는 캐릭터의 칸은 비워 둡니다. 지금 접속한 캐릭터만 실시간이고, 다른 캐릭터는 마지막으로 접속했을 때 본 값입니다.
           </p>
@@ -118,7 +132,7 @@ export function HomeworkView() {
 }
 
 function AccountBoard({ a, onBoss, showName, custom }: { a: AccountGroup; onBoss: (c: CharacterCard) => void; showName: boolean; custom: CustomHomework }) {
-  const left = a.members.reduce((n, m) => n + cellsOf(m).filter(c => c.unit == null && c.state !== 'done' && c.state !== 'locked').length, 0);
+  const left = a.members.reduce((n, m) => { const t = tally(cellsOf(m)); return n + t.total - t.done; }, 0);
   return (
     <section className="hw-acct" aria-label={`${a.name} 계정 숙제`}>
       {showName && (
@@ -141,19 +155,18 @@ function orderedCells(cells: Cell[]): Cell[] {
 
 function CharacterRow({ c, onBoss, custom }: { c: CharacterCard; onBoss: (c: CharacterCard) => void; custom: CustomHomework }) {
   const cells = cellsOf(c);
-  const counted = cells.filter(x => x.unit == null && x.state !== 'locked');   // 수치 입력 칸(랭킹)은 완료 수에 넣지 않는다
-  const done = counted.filter(x => x.state === 'done').length;
-  const all = done === counted.length;
+  const { done, total } = tally(cells);
+  const all = done === total;
   const name = charName(c);
   return (
-    <div className={`hw-row ${all ? 'all-done' : ''} ${c.isCurrent ? 'current' : ''}`} role="group" aria-label={`${name} 숙제 ${done}/${counted.length} 완료`}>
+    <div className={`hw-row ${all ? 'all-done' : ''} ${c.isCurrent ? 'current' : ''}`} role="group" aria-label={`${name} 숙제 ${done}/${total} 완료`}>
       <div className="hw-who">
         <JobIcon job={c.job} size={22} />
         <span className="hw-who-t">
           <span className="hw-who-name">{name}{c.isCurrent && <Pill tone="ok">접속 중</Pill>}</span>
           <span className="small muted">{c.job} Lv.{c.level}</span>
         </span>
-        <span className={`hw-count num ${all ? 'ok' : ''}`} aria-hidden="true">{done}/{counted.length}</span>
+        <span className={`hw-count num ${all ? 'ok' : ''}`} aria-hidden="true">{done}/{total}</span>
       </div>
       <div className="hw-cells">
         {orderedCells(cells).map(x => <CellView key={x.key} x={x} c={c} onBoss={onBoss} />)}
