@@ -1,5 +1,5 @@
 import type React from 'react';
-import type { MissingPlayer, NearPlayer } from '../api/types';
+import type { MissingPlayer, NearPlayer, RudeMark } from '../api/types';
 import { JobIcon } from '../components/ui';
 import { fmt } from '../lib/format';
 
@@ -50,12 +50,19 @@ export function AutoBadge({ reason, seconds, intensity }: { reason: AutoReason |
   return <span className="auto-badge" title={`${why} (${lv.label})`} aria-label={`${head} ${lv.label}: ${why}`}>{head} <span className="auto-dots" aria-hidden="true">{lv.dots}</span></span>;
 }
 
-/** 한동안 함께 보이다가 사라진 사람 한 줄 (목록에 없어 직업·레벨·전투력만 안다) */
+/** 비매너 찜 배지 (FR-DT-36). 확실하지 않으면 물음표를 붙인다. */
+export function RudeBadge({ mark }: { mark: RudeMark }) {
+  const was = [mark.job, mark.title].filter(Boolean).join(' · ');
+  const why = `${mark.memo ? `${mark.memo} — ` : ''}${new Date(mark.markedAt).toLocaleDateString('ko-KR')}에 찜함 (당시 ${was})${mark.unsure ? '. 비슷하지만 다른 사람일 수 있어요' : ''}`;
+  return <span className="rude-badge" title={why} aria-label={`${mark.unsure ? '비매너 추정' : '비매너'}: ${why}`}>{mark.unsure ? '비매너?' : '비매너'}</span>;
+}
+
 /** 직업 이름. 내 서버와 다른 사람이면 "직업 (서버)" (2026-10-22 승운: 다른 서버 파티원 구분) */
 export function jobLabel(job: string, realm: string | null | undefined, myRealm: string | null | undefined): string {
   return realm && myRealm && realm !== myRealm ? `${job} (${realm})` : job;
 }
 
+/** 한동안 함께 보이다가 사라진 사람 한 줄 (목록에 없어 직업·레벨·전투력만 안다) */
 export function MissingLine({ m, myRealm }: { m: MissingPlayer; myRealm?: string | null }) {
   return (
     <span className="pl pl-missing">

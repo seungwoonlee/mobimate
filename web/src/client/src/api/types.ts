@@ -106,7 +106,11 @@ export interface GatherJob {
 export interface LivingSkill { name: string; level: number; exp: number; maxExp: number }
 export interface Life { works: Work[] | null; gatherables: Gatherable[] | null; /** 지금 캐릭터의 생활 스킬(레벨 높은 순) */ skills?: LivingSkill[] | null }
 
+/** 비매너 찜: job·title은 찜할 때의 값, unsure는 같은 사람인지 확실하지 않음 */
+export interface RudeMark { id: string; memo: string; realm: string; job: string; title: string; markedAt: string; unsure: boolean }
+
 export interface NearPlayer {
+  rude?: RudeMark | null;
   title: string; realm: string; job: string; level: number; combatScore: number; distance: number;
   inCombat: boolean; relation: 'friend' | 'guild' | 'other'; relationLabel: string; isStronger: boolean;
   living: number; attract: number;
@@ -117,7 +121,7 @@ export interface NearPlayer {
 }
 /** 함께 보이다가 던전·레이드 안인데 주변에서 오래 보이지 않는 사람(목록에 없어 따로 온다) */
 export interface MissingPlayer { /** missing = 안 보임, deserter = 4인 파티에서 싸우는 도중 나감(탈주) */ reason?: string; job: string; realm?: string; level: number; combatScore: number; title: string | null; seconds: number; intensity: number }
-export interface Nearby { count: number; /** 던전 안이면 전투력 순, 아니면 가까운 순으로 온다 */ inDungeon?: boolean; myCombatScore: number; /** 내 서버. 서버가 다른 사람만 "직업 (서버)"로 보인다 */ myRealm?: string | null; players: NearPlayer[]; missing?: MissingPlayer[] }
+export interface Nearby { /** 찜한 사람 전부(최근 순) */ rudeList?: RudeMark[]; count: number; /** 던전 안이면 전투력 순, 아니면 가까운 순으로 온다 */ inDungeon?: boolean; myCombatScore: number; /** 내 서버. 서버가 다른 사람만 "직업 (서버)"로 보인다 */ myRealm?: string | null; players: NearPlayer[]; missing?: MissingPlayer[] }
 
 export type CutoffStatus = 'locked' | 'marginal' | 'near' | 'overwhelm';
 export interface CutoffContent {
