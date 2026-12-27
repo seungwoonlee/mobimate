@@ -73,6 +73,20 @@ public class RudeStoreTests : IDisposable
     }
 
     [Fact]
+    public void RepeatOffences_AreCounted_AndOldRecordsStartAtOne()
+    {
+        File.WriteAllText(Path.Combine(_dir, RudeStore.FileName), """[{"Id":"a","Realm":"아이라","Living":20000,"Attract":30000,"Memo":"탈주"}]""");
+        var s = new RudeStore(_dir);
+        Assert.Equal(1, s.All()[0].Count);
+        s.Update("a", "탈주", count: 2);
+        s.Update("a", "소음");                         // 메모만 고치면 횟수는 그대로
+        Assert.Equal(2, new RudeStore(_dir).All()[0].Count);
+        Assert.Equal(2, s.Match([Pc(20000, 30000)])[0]!.Entry.Count);
+        s.Update("a", "소음", count: 1000);
+        Assert.Equal(RudeStore.MaxCount, s.All()[0].Count);
+    }
+
+    [Fact]
     public async Task Api_MarksEditsAndRemoves_AndNearbyShowsTheMark()
     {
         using var host = new TestHost();
@@ -92,8 +106,10 @@ public class RudeStoreTests : IDisposable
         Assert.Equal(1, near.GetProperty("rudeList").GetArrayLength());
 
         var id = rude.GetProperty("id").GetString();
-        Assert.Equal(HttpStatusCode.OK, (await c.PutAsJsonAsync($"/api/rude/{id}", new { memo = "탈주" })).StatusCode);
-        Assert.Equal("탈주", First(await Near()).GetProperty("rude").GetProperty("memo").GetString());
+        Assert.Equal(HttpStatusCode.OK, (await c.PutAsJsonAsync($"/api/rude/{id}", new { memo = "탈주", count = 2 })).StatusCode);
+        rude = First(await Near()).GetProperty("rude");
+        Assert.Equal("탈주", rude.GetProperty("memo").GetString());
+        Assert.Equal(2, rude.GetProperty("count").GetInt32());
         Assert.Equal(HttpStatusCode.OK, (await c.DeleteAsync($"/api/rude/{id}")).StatusCode);
         Assert.Equal(System.Text.Json.JsonValueKind.Null, First(await Near()).GetProperty("rude").ValueKind);
         Assert.Equal(HttpStatusCode.BadRequest, (await c.PostAsJsonAsync("/api/rude", new { realm = "아이라", living = 0, attract = 0 })).StatusCode);

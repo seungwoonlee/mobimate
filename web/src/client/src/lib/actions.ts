@@ -272,8 +272,8 @@ async function rudeCall(run: () => Promise<unknown>, done: string) {
 export const addRude = (p: { realm: string; living: number; attract: number; job: string; title: string }, memo: string) =>
   rudeCall(() => api.post('/api/rude', { realm: p.realm, living: p.living, attract: p.attract, job: p.job, title: p.title, memo }), '비매너로 찜했어요');
 /** now를 주면 같은 사람이라고 확인한 것이라 지금 생활력·매력으로 맞춘다 */
-export const updateRude = (id: string, memo: string, now?: { living: number; attract: number }) =>
-  rudeCall(() => api.put(`/api/rude/${id}`, { memo, living: now?.living ?? 0, attract: now?.attract ?? 0 }), '비매너 찜을 저장했어요');
+export const updateRude = (id: string, memo: string, count: number, now?: { living: number; attract: number }) =>
+  rudeCall(() => api.put(`/api/rude/${id}`, { memo, count, living: now?.living ?? 0, attract: now?.attract ?? 0 }), `비매너 찜을 저장했어요${count > 1 ? ` (x${count})` : ''}`);
 export const removeRude = (id: string) => rudeCall(() => api.del(`/api/rude/${id}`), '비매너 찜을 뺐어요');
 
 /** 주변 탭: 이 사람(서버·직업·칭호)을 오토 이력에 넣거나 뺀다 */

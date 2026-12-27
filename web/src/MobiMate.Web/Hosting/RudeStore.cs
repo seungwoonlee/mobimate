@@ -12,6 +12,8 @@ public sealed class RudeEntry
     public string Title { get; set; } = "";
     public string Memo { get; set; } = "";
     public DateTime MarkedAt { get; set; }
+    /// <summary>비매너를 겪은 횟수(x2, x3). 이 값이 없던 기록은 1회다.</summary>
+    public int Count { get; set; } = 1;
 }
 
 public sealed record RudeMatch(RudeEntry Entry, bool Unsure);
@@ -24,6 +26,7 @@ public sealed class RudeStore
 {
     public const string FileName = "rude_players.json";
     public const int MaxMemo = 100;
+    public const int MaxCount = 99;
     private readonly object _lock = new();
     private readonly string _path;
     private readonly JsonFileStore _store = new();
@@ -52,14 +55,15 @@ public sealed class RudeStore
         }
     }
 
-    /// <summary>메모를 바꾼다. 생활력·매력을 함께 주면 사용자가 같은 사람이라고 확인한 것이라 그 값으로 맞춘다.</summary>
-    public bool Update(string id, string? memo, long living = 0, long attract = 0)
+    /// <summary>메모를 바꾼다. 생활력·매력을 함께 주면 사용자가 같은 사람이라고 확인한 것이라 그 값으로 맞춘다. 횟수가 0이면 그대로 둔다.</summary>
+    public bool Update(string id, string? memo, long living = 0, long attract = 0, int count = 0)
     {
         lock (_lock)
         {
             if (_data.Find(x => x.Id == id) is not { } e) return false;
             e.Memo = Clean(memo);
             if (living > 0 && attract > 0) (e.Living, e.Attract) = (living, attract);
+            if (count > 0) e.Count = Math.Min(count, MaxCount);
             _store.Save(_path, _data);
             return true;
         }
@@ -105,5 +109,5 @@ public sealed class RudeStore
     }
 
     private static string Clean(string? memo) { var m = memo?.Trim() ?? ""; return m.Length > MaxMemo ? m[..MaxMemo] : m; }
-    private static RudeEntry Copy(RudeEntry e) => new() { Id = e.Id, Realm = e.Realm, Living = e.Living, Attract = e.Attract, Job = e.Job, Title = e.Title, Memo = e.Memo, MarkedAt = e.MarkedAt };
+    private static RudeEntry Copy(RudeEntry e) => new() { Id = e.Id, Realm = e.Realm, Living = e.Living, Attract = e.Attract, Job = e.Job, Title = e.Title, Memo = e.Memo, MarkedAt = e.MarkedAt, Count = e.Count };
 }
