@@ -847,6 +847,12 @@ button.hw-cell:focus-visible { outline: 2px solid var(--accent); outline-offset:
 .pl-row.auto-suspect:not(.nb-row) { padding-left: 8px; padding-right: 8px; margin: 2px 0; }
 .auto-dots { letter-spacing: -1px; font-size: 0.5625rem; vertical-align: 1px; }
 .auto-badge { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 6px; background: var(--danger-soft); color: color-mix(in srgb, var(--danger) 72%, var(--text-1)); font-size: 0.6875rem; font-weight:600; line-height: 1.5; white-space: nowrap; vertical-align: 1px; }
+.rude-badge { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 6px; background: var(--danger); color: var(--on-danger); font-size: 0.6875rem; font-weight: 700; line-height: 1.5; white-space: nowrap; vertical-align: 1px; }
+.nb-st .rude-badge { margin-left: 0; }
+.rude-memo { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rude-list { width: fit-content; max-width: 100%; }
+.rude-list ul { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 4px; font-size: 0.875rem; }
+.rude-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; }
 .pl-missing { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 0 8px; }
 .pl-missing .pl-who { display: grid; align-content: center; min-width: 0; line-height: 1.25; }
 .pl-missing .pl-sub { color: var(--text-2); }

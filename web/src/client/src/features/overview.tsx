@@ -14,7 +14,7 @@ import { useRouter } from '../state/router';
 import { batteryLevel } from './characters';
 import { CUTOFF_STATUS } from './cutoffs';
 import { CHECKING_TEXT } from './homework';
-import { AutoBadge, autoStyle, jobLabel, MissingLine, REL_TAG } from './players';
+import { AutoBadge, autoStyle, jobLabel, MissingLine, REL_TAG, RudeBadge } from './players';
 import { RankPanel } from './rankings';
 
 /** 가공 종류 순서 (서버 WorkKinds.Order와 같다) */
@@ -279,7 +279,7 @@ function NearbyCard({ nearby: overviewNearby }: { nearby: Nearby | null }) {
           <li key={`${x.job}|${x.level}|${x.combatScore}|${i}`} className={`pl ${x.relation}${x.autoSuspect ? ' auto-suspect' : ''}`} style={x.autoSuspect ? autoStyle(x.autoSuspect.intensity) : undefined}>
             <JobIcon job={x.job} size={17} />
             <span className="pl-who">
-              <span className="pl-job">{REL_TAG[x.relation] && <span className="pl-tag">{REL_TAG[x.relation]}</span>}{jobLabel(x.job, x.realm, nearby?.myRealm)}{x.autoSuspect && <AutoBadge reason={x.autoSuspect.reason} seconds={x.autoSuspect.seconds} intensity={x.autoSuspect.intensity} />}</span>
+              <span className="pl-job">{REL_TAG[x.relation] && <span className="pl-tag">{REL_TAG[x.relation]}</span>}{jobLabel(x.job, x.realm, nearby?.myRealm)}{x.rude && <RudeBadge mark={x.rude} />}{x.autoSuspect && <AutoBadge reason={x.autoSuspect.reason} seconds={x.autoSuspect.seconds} intensity={x.autoSuspect.intensity} />}</span>
               {(x.title || x.inCombat) && <span className="pl-sub small">{x.title}{x.inCombat && <span className="pl-combat">{x.title ? ' · ' : ''}전투 중</span>}</span>}
             </span>
             <span className="nums">

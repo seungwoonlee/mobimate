@@ -1,15 +1,15 @@
 import { useDeferredValue, useMemo, useState } from 'react';
 import { useCharacters, useCharacterWallets, useCurrencies, useHeader, useInventory, useNearby } from '../api/queries';
-import type { InvItem, NearPlayer } from '../api/types';
-import { Delta, ErrorCard, Fresh, Gauge, Icon, JobIcon, LevelState, Pill, Skeleton } from '../components/ui';
-import { setAutoHistory, setFavorite } from '../lib/actions';
+import type { InvItem, NearPlayer, RudeMark } from '../api/types';
+import { Delta, Dialog, ErrorCard, Fresh, Gauge, Icon, JobIcon, LevelState, Pill, Skeleton } from '../components/ui';
+import { addRude, removeRude, setAutoHistory, setFavorite, updateRude } from '../lib/actions';
 import { accountColumns, BATTERY, buildCharacterTable } from '../lib/currencyTable';
 import { ago, fmt, plain } from '../lib/format';
 import { useRouter } from '../state/router';
 import { batteryLevel } from './characters';
 import { missionInfo } from './missionData';
 import { StockView } from './stock';
-import { AutoBadge, autoStyle, jobLabel, MissingLine, REL_TAG, REL_TEXT } from './players';
+import { AutoBadge, autoStyle, jobLabel, MissingLine, REL_TAG, REL_TEXT, RudeBadge } from './players';
 
 export const LOC_SHORT: Record<string, string> = { bag: '가방', account: '계정', character: '캐릭터' };
 export const LOC_KEYS = ['bag', 'account', 'character'] as const;
@@ -295,17 +295,39 @@ export function CurrenciesView() {
  */
 const mmss = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 
-function Status({ p, inDungeon }: { p: NearPlayer; inDungeon?: boolean }) {
+/** 비매너 찜 넣기·고치기 (FR-DT-36): 주변 사람(player)이나 찜 목록의 한 사람(mark)을 연다 */
+function RudeDialog({ player, mark, onClose }: { player?: NearPlayer; mark?: RudeMark | null; onClose: () => void }) {
+  const [memo, setMemo] = useState(mark?.memo ?? '');
+  const who = mark ?? player!;
+  const save = () => { void (mark ? updateRude(mark.id, memo, player) : addRude(player!, memo)); onClose(); };
+  return (
+    <Dialog title="비매너 찜" onClose={onClose}
+      actions={<>
+        {mark && <button type="button" className="btn danger" onClick={() => { void removeRude(mark.id); onClose(); }}>찜 빼기</button>}
+        <button type="button" className="btn" onClick={onClose}>취소</button>
+        <button type="button" className="btn primary" onClick={save}>{mark?.unsure ? '같은 사람으로 저장' : '저장'}</button>
+      </>}>
+      <p className="m0">{[who.realm, who.job, who.title].map(s => s?.trim()).filter(Boolean).join(' · ')}{mark && <span className="muted"> ({new Date(mark.markedAt).toLocaleDateString('ko-KR')}에 찜함)</span>}</p>
+      <input type="text" className="hw-custom-input" autoFocus maxLength={100} value={memo} aria-label="메모" placeholder="메모 (예: 보스 앞에서 탈주)" onChange={e => setMemo(e.target.value)}
+        onKeyDown={e => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) save(); }} />
+      <p className="small muted m0">{mark?.unsure ? '비슷하지만 다른 사람일 수 있어요. 같은 사람이 맞을 때만 저장하세요.' : '이름을 알 수 없어 서버·생활력·매력으로 기억해요. 드물게 다른 사람일 수 있어요.'}</p>
+    </Dialog>
+  );
+}
+
+function Status({ p, inDungeon, onRude }: { p: NearPlayer; inDungeon?: boolean; onRude: () => void }) {
   const perf = p.performing;
   return (
     <span className="nb-c nb-st" data-label="상태">
       {p.inCombat && <span className="pl-combat">전투 중</span>}
       {perf && <span className="nb-play" title={perf.title ?? undefined}>연주 중{perf.title ? ` · ${perf.title}` : ''}{perf.remaining != null ? ` (${mmss(perf.remaining)})` : ''}</span>}
+      {p.rude && <><RudeBadge mark={p.rude} />{p.rude.memo && <span className="rude-memo">{p.rude.memo}</span>}</>}
       {p.autoSuspect && <AutoBadge reason={p.autoSuspect.reason} seconds={p.autoSuspect.seconds} intensity={p.autoSuspect.intensity} />}
       {inDungeon && (p.autoHistory || p.markable) && (
         <button type="button" className="chip hist-btn" aria-pressed={!!p.autoHistory} title="이름을 알 수 없어 서버·직업·칭호로 기억해요. 칭호를 바꾸면 알아보지 못해요"
           onClick={() => void setAutoHistory(p, !p.autoHistory)}>{p.autoHistory ? '오토 이력 빼기' : '오토로 표시'}</button>
       )}
+      {(p.rude || (p.living > 0 && p.attract > 0)) && <button type="button" className="chip hist-btn" onClick={onRude}>{p.rude ? '찜 수정' : '비매너 찜'}</button>}
     </span>
   );
 }
@@ -314,6 +336,7 @@ export function NearbyView() {
   const q = useNearby();
   const watching = useHeader().data?.data.autoWatching === true;   // 레이드·어비스 안: 탭 이름 "파티"
   const [guildOnly, setGuildOnly] = useState(false);
+  const [rude, setRude] = useState<{ player?: NearPlayer; mark?: RudeMark | null } | null>(null);   // 연 순간의 값: 목록이 새로 와도 다른 사람으로 바뀌지 않는다
   if (q.isPending) return <Skeleton lines={5} />;
   if (q.isError && !q.data) return <ErrorCard error={q.error} onRetry={() => q.refetch()} />;
   const d = q.data.data;
@@ -340,7 +363,7 @@ export function NearbyView() {
                 <span className={`nb-c nb-title pl ${p.relation}`} data-label="칭호"><span className="pl-title">{p.title?.trim() || <span className="faint">–</span>}</span></span>
                 <span className={`nb-c nb-n num pl-cs ${p.isStronger ? 'stronger' : ''}`} data-label="전투력">{fmt(p.combatScore)}{p.isStronger && <span className="sr-only"> (나보다 강함)</span>}</span>
                 <span className="nb-c nb-n num nb-dist" data-label="거리">{p.distance.toFixed(1)}m</span>
-                <Status p={p} inDungeon={d.inDungeon} />
+                <Status p={p} inDungeon={d.inDungeon} onRude={() => setRude({ player: p, mark: p.rude })} />
                 <span className="nb-c nb-n nb-lo num" data-label="레벨">{p.level}</span>
                 <span className="nb-c nb-n nb-lo num" data-label="생활력">{p.living > 0 ? fmt(p.living) : '–'}</span>
                 <span className="nb-c nb-n nb-lo num" data-label="매력">{p.attract > 0 ? fmt(p.attract) : '–'}</span>
@@ -360,6 +383,22 @@ export function NearbyView() {
           </div>
         </div>
       )}
+      {(d.rudeList?.length ?? 0) > 0 && (
+        <section className="card rude-list" aria-label="비매너 찜 목록">
+          <h3 className="m0">비매너 찜 <span className="num muted">({d.rudeList!.length}명)</span></h3>
+          <ul>
+            {d.rudeList!.map(m => (
+              <li key={m.id}>
+                <span>{[m.realm, m.job, m.title].filter(Boolean).join(' · ')}</span>
+                <span className="rude-memo">{m.memo}</span>
+                <span className="small muted">{new Date(m.markedAt).toLocaleDateString('ko-KR')}</span>
+                <button type="button" className="chip hist-btn" aria-label={`찜 수정: ${m.job} ${m.title}`} onClick={() => setRude({ mark: m })}>찜 수정</button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {rude && <RudeDialog {...rude} onClose={() => setRude(null)} />}
     </>
   );
 }

@@ -9,7 +9,7 @@ namespace MobiMate.Web.Services;
 /// 헤더를 읽을 때마다 GameStateCache·SnapshotManager(세션 변화량)를 갱신하고 SSE "header"로 다른 기기에도 알린다.
 /// </summary>
 public sealed class GameViews(GameQueries q, GameStateCache state, SnapshotManager snapshots, SseHub hub, CutoffCatalog cutoffs,
-    FavoritesStore favorites, AccountStore accounts, HomeworkService homework, WorkCategoryCatalog workKinds, CombatScoreGuard guard, MobiMateOptions options, IHostApplicationLifetime life, ILogger<GameViews> log, RankingService rankings, AutoWatch autoWatch, AccountWalletStore wallet, CharacterWalletStore charWallet, CoinPhaseStore coinPhase)
+    FavoritesStore favorites, AccountStore accounts, HomeworkService homework, WorkCategoryCatalog workKinds, CombatScoreGuard guard, MobiMateOptions options, IHostApplicationLifetime life, ILogger<GameViews> log, RankingService rankings, AutoWatch autoWatch, AccountWalletStore wallet, CharacterWalletStore charWallet, CoinPhaseStore coinPhase, RudeStore rude)
 {
     private readonly ConcurrentDictionary<string, Dictionary<string, int>> _bagBaselines = new(StringComparer.OrdinalIgnoreCase);
     private readonly ConcurrentDictionary<string, byte> _unclassifiedWorks = new();   // 분류표에 없는 가공품은 한 번만 기록한다 (FR-DT-20)
@@ -391,6 +391,8 @@ public sealed class GameViews(GameQueries q, GameStateCache state, SnapshotManag
         }, null, tA.Result.FetchedAt);
     }
 
+    private static object RudeView(RudeEntry e, bool unsure) => new { id = e.Id, memo = e.Memo, realm = e.Realm, job = e.Job, title = e.Title, markedAt = e.MarkedAt, unsure };
+
     public async Task<CliData<object>> NearbyAsync(CancellationToken ct)
     {
         var r = await q.Get<List<NearPcItem>>("get_near_pcs", ct);
@@ -406,6 +408,7 @@ public sealed class GameViews(GameQueries q, GameStateCache state, SnapshotManag
         var absent = (Func<AutoSuspect, bool>)(x => x.Reason is AutoSuspicionReason.Missing or AutoSuspicionReason.Deserter);   // 안 보이는 사람(탈주 포함)은 목록에 없어 따로 보인다
         var present = suspects.Where(x => !absent(x)).ToDictionary(x => x.Key);
         var hist = autoWatch.History;
+        var rudes = rude.Match(ranked.Select(e => e.Pc).ToList());
         var sameCount = ranked.Select(e => WatchedPlayer.HistoryKey(e.Pc.RealmName, e.Pc.JobName, e.Pc.Title)).Where(k => k != null).GroupBy(k => k!).ToDictionary(g => g.Key, g => g.Count());
         return new CliData<object>(new
         {
@@ -420,12 +423,14 @@ public sealed class GameViews(GameQueries q, GameStateCache state, SnapshotManag
                 reason = x.Reason.ToString().ToLowerInvariant(),   // missing(안 보임) / deserter(탈주)
                 job = x.Player.Job, realm = x.Player.Realm, level = x.Player.Level, combatScore = x.Player.CombatScore, title = x.Player.Title, seconds = (int)x.For.TotalSeconds, intensity = Math.Round(x.Intensity, 2),
             }),
-            players = ranked.Select(e => new
+            rudeList = rude.All().Select(e => RudeView(e, false)),
+            players = ranked.Select((e, i) => new
             {
                 autoSuspect = present.TryGetValue(WatchedPlayer.KeyOf(e.Pc), out var sus) ? new { reason = sus.Reason.ToString().ToLowerInvariant(), seconds = (int)sus.For.TotalSeconds, intensity = Math.Round(sus.Intensity, 2) } : null,
                 // 오토 이력 버튼: markable = 칭호가 있고 한 화면에 같은 표식이 하나뿐이라 구분 가능, history = 이미 이력에 있음
                 autoHistory = WatchedPlayer.HistoryKey(e.Pc.RealmName, e.Pc.JobName, e.Pc.Title) is { } hk && hist != null && hist.Has(hk),
                 markable = hist != null && WatchedPlayer.HistoryKey(e.Pc.RealmName, e.Pc.JobName, e.Pc.Title) is { } mk && sameCount.GetValueOrDefault(mk) == 1,
+                rude = rudes[i] is { } rm ? RudeView(rm.Entry, rm.Unsure) : null,
                 title = e.Pc.Title, realm = e.Pc.RealmName, job = e.Pc.JobName, level = e.Pc.Level, combatScore = e.Pc.CombatScore,
                 distance = Math.Round(e.Pc.Distance, 1), inCombat = e.Pc.IsInCombat, relation = e.Relation, relationLabel = e.RelationLabel,
                 isStronger = e.IsStronger,

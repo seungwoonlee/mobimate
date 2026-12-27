@@ -1,0 +1,101 @@
+using System.Net;
+using System.Net.Http.Json;
+using MobiMate.Web.Hosting;
+
+namespace MobiMate.Web.Tests;
+
+/// <summary>비매너 찜 (FR-DT-36): 이름이 없어 서버 + 생활력 + 매력으로 알아본다</summary>
+public class RudeStoreTests : IDisposable
+{
+    private readonly string _dir = Path.Combine(Path.GetTempPath(), "mm-rude-" + Guid.NewGuid().ToString("N"));
+    public RudeStoreTests() => Directory.CreateDirectory(_dir);
+    public void Dispose() => Directory.Delete(_dir, true);
+
+    private static NearPcItem Pc(long living, long attract, string title = "냉혈", string job = "전사", string realm = "아이라") =>
+        new(realm, title, 5, 100, job, 90000, false, false, false, false, LivingScore: living, AttractivenessScore: attract);
+
+    private RudeStore Marked()
+    {
+        var s = new RudeStore(_dir);
+        Assert.True(s.Add("아이라", 20000, 30000, "전사", "냉혈", " 탈주 "));
+        return s;
+    }
+
+    [Fact]
+    public void RecognizedAfterTitleAndJobChange_AndFollowsTheNewValues()
+    {
+        var s = Marked();
+        var m = s.Match([Pc(20200, 30050, "새 칭호", "힐러")])[0]!;
+        Assert.False(m.Unsure);
+        Assert.Equal("탈주", m.Entry.Memo);
+        Assert.Equal("냉혈", m.Entry.Title);            // 찜할 때의 칭호를 보여 준다
+        Assert.Equal(20200, new RudeStore(_dir).All()[0].Living);   // 변한 값이 저장된다
+    }
+
+    [Theory]
+    [InlineData(20000, 30000, "몰리", "냉혈")]     // 다른 서버
+    [InlineData(23000, 30000, "아이라", "냉혈")]   // 생활력이 크게 다름
+    [InlineData(20900, 31500, "아이라", "다른 칭호")]   // 꽤 변했고 칭호도 다름
+    [InlineData(0, 0, "아이라", "냉혈")]           // 못 읽은 값
+    public void OthersAreNotRecognized(long living, long attract, string realm, string title)
+        => Assert.Null(Marked().Match([Pc(living, attract, title, realm: realm)])[0]);
+
+    [Fact]
+    public void DriftedButSameJobAndTitle_IsUnsure_UntilTheUserConfirms()
+    {
+        var s = Marked();
+        var m = s.Match([Pc(20900, 31500)])[0]!;
+        Assert.True(m.Unsure);
+        Assert.Equal(20000, s.All()[0].Living);         // 추정만으로는 값을 바꾸지 않는다
+        Assert.True(s.Update(m.Entry.Id, "탈주", 20900, 31500));
+        Assert.False(s.Match([Pc(20900, 31500)])[0]!.Unsure);
+    }
+
+    [Fact]
+    public void TwoSimilarPeople_AreBothUnsure_ButAnExactMatchWins()
+    {
+        var s = Marked();
+        Assert.All(s.Match([Pc(20010, 30010), Pc(20020, 30020)]), m => Assert.True(m!.Unsure));
+        var r = s.Match([Pc(20010, 30010), Pc(20000, 30000)]);
+        Assert.Null(r[0]);
+        Assert.False(r[1]!.Unsure);
+    }
+
+    [Fact]
+    public void UnreadableValuesCannotBeMarked_AndSamePersonIsNotAddedTwice()
+    {
+        var s = Marked();
+        Assert.False(s.Add("아이라", 20000, 0, "전사", "냉혈", ""));
+        Assert.True(s.Add("아이라", 20000, 30000, "전사", "냉혈", "새 메모"));
+        Assert.Equal("새 메모", Assert.Single(s.All()).Memo);
+        s.Remove(s.All()[0].Id);
+        Assert.Empty(new RudeStore(_dir).All());
+    }
+
+    [Fact]
+    public async Task Api_MarksEditsAndRemoves_AndNearbyShowsTheMark()
+    {
+        using var host = new TestHost();
+        var c = await host.LocalAsync();
+        async Task<System.Text.Json.JsonElement> Near() => await TestHost.Data(await c.GetAsync("/api/nearby"));
+        static System.Text.Json.JsonElement First(System.Text.Json.JsonElement n) => n.GetProperty("players").EnumerateArray().First(p => p.GetProperty("attract").GetInt64() > 0);
+
+        var p = First(await Near());
+        Assert.Equal(System.Text.Json.JsonValueKind.Null, p.GetProperty("rude").ValueKind);
+        var body = new { realm = p.GetProperty("realm").GetString(), living = p.GetProperty("living").GetInt64(), attract = p.GetProperty("attract").GetInt64(), job = p.GetProperty("job").GetString(), title = p.GetProperty("title").GetString(), memo = "욕설" };
+        Assert.Equal(HttpStatusCode.OK, (await c.PostAsJsonAsync("/api/rude", body)).StatusCode);
+
+        var near = await Near();
+        var rude = First(near).GetProperty("rude");
+        Assert.Equal("욕설", rude.GetProperty("memo").GetString());
+        Assert.False(rude.GetProperty("unsure").GetBoolean());
+        Assert.Equal(1, near.GetProperty("rudeList").GetArrayLength());
+
+        var id = rude.GetProperty("id").GetString();
+        Assert.Equal(HttpStatusCode.OK, (await c.PutAsJsonAsync($"/api/rude/{id}", new { memo = "탈주" })).StatusCode);
+        Assert.Equal("탈주", First(await Near()).GetProperty("rude").GetProperty("memo").GetString());
+        Assert.Equal(HttpStatusCode.OK, (await c.DeleteAsync($"/api/rude/{id}")).StatusCode);
+        Assert.Equal(System.Text.Json.JsonValueKind.Null, First(await Near()).GetProperty("rude").ValueKind);
+        Assert.Equal(HttpStatusCode.BadRequest, (await c.PostAsJsonAsync("/api/rude", new { realm = "아이라", living = 0, attract = 0 })).StatusCode);
+    }
+}

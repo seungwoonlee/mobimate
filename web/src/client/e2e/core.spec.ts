@@ -193,6 +193,22 @@ test('주변: 던전이 아니면 가까운 순, 직업 - 칭호 - 전투력 - �
   await expect(page.getByText(/기준 ·/)).toHaveCount(0);
 });
 
+test('주변: 비매너 찜 — 메모를 남기면 배지와 목록에 보이고 뺄 수 있다 (FR-DT-36)', async ({ page }) => {
+  await page.goto('/nearby');
+  const row = page.locator('.pl-row').filter({ hasText: '이름 없는 방랑자' });
+  await row.getByRole('button', { name: '비매너 찜' }).click();
+  await page.getByLabel('메모', { exact: true }).fill('보스 앞에서 탈주');
+  await page.getByRole('button', { name: '저장', exact: true }).click();
+  await expect(row.locator('.rude-badge')).toHaveText('비매너');
+  await expect(row).toContainText('보스 앞에서 탈주');
+  await expect(page.locator('.rude-list')).toContainText('이름 없는 방랑자');
+  await page.screenshot({ path: test.info().outputPath('rude.png'), fullPage: true });
+  await row.getByRole('button', { name: '찜 수정' }).click();
+  await page.getByRole('button', { name: '찜 빼기' }).click();
+  await expect(row.locator('.rude-badge')).toHaveCount(0);
+  await expect(page.locator('.rude-list')).toHaveCount(0);
+});
+
 test('생활: 채집 목표 수량 기본값은 100개 (FR-DT-22)', async ({ page }) => {
   await page.goto('/life');
   await expect(page.locator('.stepper .v')).toHaveText('100');
