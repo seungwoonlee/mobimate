@@ -107,7 +107,7 @@ export interface LivingSkill { name: string; level: number; exp: number; maxExp:
 export interface Life { works: Work[] | null; gatherables: Gatherable[] | null; /** 지금 캐릭터의 생활 스킬(레벨 높은 순) */ skills?: LivingSkill[] | null }
 
 /** 비매너 찜: job·title은 찜할 때의 값, unsure는 같은 사람인지 확실하지 않음 */
-export interface RudeMark { id: string; memo: string; realm: string; job: string; title: string; markedAt: string; unsure: boolean }
+export interface RudeMark { id: string; memo: string; realm: string; job: string; title: string; markedAt: string; /** 겪은 횟수 */ count: number; unsure: boolean }
 
 export interface NearPlayer {
   rude?: RudeMark | null;

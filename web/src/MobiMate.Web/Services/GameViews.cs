@@ -391,7 +391,7 @@ public sealed class GameViews(GameQueries q, GameStateCache state, SnapshotManag
         }, null, tA.Result.FetchedAt);
     }
 
-    private static object RudeView(RudeEntry e, bool unsure) => new { id = e.Id, memo = e.Memo, realm = e.Realm, job = e.Job, title = e.Title, markedAt = e.MarkedAt, unsure };
+    private static object RudeView(RudeEntry e, bool unsure) => new { id = e.Id, memo = e.Memo, realm = e.Realm, job = e.Job, title = e.Title, markedAt = e.MarkedAt, count = e.Count, unsure };
 
     public async Task<CliData<object>> NearbyAsync(CancellationToken ct)
     {

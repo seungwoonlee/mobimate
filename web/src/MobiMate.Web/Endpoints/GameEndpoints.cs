@@ -10,7 +10,7 @@ public sealed record GatherQueueRequest(List<GatherRequest>? Items);
 public sealed record CollectRequest(string? DisplayName);
 /// <summary>CharacterKey가 없으면 지금 접속한 캐릭터. 있으면 알려진 다른 캐릭터의 숙제를 수동으로 고친다(숙제 화면의 캐릭터별 칸).</summary>
 public sealed record CustomColumnRequest(string? Title);
-public sealed record RudeRequest(string? Realm, long Living, long Attract, string? Job, string? Title, string? Memo);
+public sealed record RudeRequest(string? Realm, long Living, long Attract, string? Job, string? Title, string? Memo, int Count = 0);
 public sealed record AutoHistoryRequest(string? Realm, string? Job, string? Title, bool On);
 public sealed record CustomCheckRequest(string? CharacterKey, string? Id, bool On);
 public sealed record HomeworkSetRequest(bool? Completed, int? Count, string? CharacterKey = null);
@@ -273,7 +273,7 @@ public static class GameEndpoints
         // 비매너 찜 (FR-DT-36): 서버·생활력·매력으로 기억한다
         api.MapPost("/rude", (RudeRequest req, RudeStore s) => s.Add(req.Realm, req.Living, req.Attract, req.Job, req.Title, req.Memo)
             ? ApiResults.Ok(new { }) : ApiResults.Error(400, "VALIDATION", "생활력·매력을 읽지 못한 사람은 다시 알아볼 수 없어 찜할 수 없습니다."));
-        api.MapPut("/rude/{id}", (string id, RudeRequest req, RudeStore s) => s.Update(id, req.Memo, req.Living, req.Attract)
+        api.MapPut("/rude/{id}", (string id, RudeRequest req, RudeStore s) => s.Update(id, req.Memo, req.Living, req.Attract, req.Count)
             ? ApiResults.Ok(new { }) : ApiResults.Error(404, "NOT_FOUND", "이미 뺀 찜입니다."));
         api.MapDelete("/rude/{id}", (string id, RudeStore s) => { s.Remove(id); return ApiResults.Ok(new { }); });
 

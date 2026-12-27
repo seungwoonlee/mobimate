@@ -298,8 +298,9 @@ const mmss = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, 
 /** 비매너 찜 넣기·고치기 (FR-DT-36): 주변 사람(player)이나 찜 목록의 한 사람(mark)을 연다 */
 function RudeDialog({ player, mark, onClose }: { player?: NearPlayer; mark?: RudeMark | null; onClose: () => void }) {
   const [memo, setMemo] = useState(mark?.memo ?? '');
+  const [count, setCount] = useState(mark?.count ?? 1);
   const who = mark ?? player!;
-  const save = () => { void (mark ? updateRude(mark.id, memo, player) : addRude(player!, memo)); onClose(); };
+  const save = () => { void (mark ? updateRude(mark.id, memo, count, player) : addRude(player!, memo)); onClose(); };
   return (
     <Dialog title="비매너 찜" onClose={onClose}
       actions={<>
@@ -310,6 +311,13 @@ function RudeDialog({ player, mark, onClose }: { player?: NearPlayer; mark?: Rud
       <p className="m0">{[who.realm, who.job, who.title].map(s => s?.trim()).filter(Boolean).join(' · ')}{mark && <span className="muted"> ({new Date(mark.markedAt).toLocaleDateString('ko-KR')}에 찜함)</span>}</p>
       <input type="text" className="hw-custom-input" autoFocus maxLength={100} value={memo} aria-label="메모" placeholder="메모 (예: 보스 앞에서 탈주)" onChange={e => setMemo(e.target.value)}
         onKeyDown={e => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) save(); }} />
+      {mark && (
+        <div className="stepper" role="group" aria-label="비매너 횟수">
+          <button type="button" aria-label="횟수 줄이기" disabled={count <= 1} onClick={() => setCount(n => n - 1)}>−</button>
+          <span className="v num" aria-live="polite">x{count}</span>
+          <button type="button" aria-label="횟수 늘리기" disabled={count >= 99} onClick={() => setCount(n => n + 1)}>+</button>
+        </div>
+      )}
       <p className="small muted m0">{mark?.unsure ? '비슷하지만 다른 사람일 수 있어요. 같은 사람이 맞을 때만 저장하세요.' : '이름을 알 수 없어 서버·생활력·매력으로 기억해요. 드물게 다른 사람일 수 있어요.'}</p>
     </Dialog>
   );
@@ -327,6 +335,8 @@ function Status({ p, inDungeon, onRude }: { p: NearPlayer; inDungeon?: boolean; 
         <button type="button" className="chip hist-btn" aria-pressed={!!p.autoHistory} title="이름을 알 수 없어 서버·직업·칭호로 기억해요. 칭호를 바꾸면 알아보지 못해요"
           onClick={() => void setAutoHistory(p, !p.autoHistory)}>{p.autoHistory ? '오토 이력 빼기' : '오토로 표시'}</button>
       )}
+      {p.rude && !p.rude.unsure && p.rude.count < 99 && <button type="button" className="chip hist-btn" title="또 비매너 행동을 했을 때 누르면 횟수가 쌓여요. 잘못 눌렀으면 찜 수정에서 줄일 수 있어요"
+        onClick={() => void updateRude(p.rude!.id, p.rude!.memo, p.rude!.count + 1)}>또 비매너</button>}
       {(p.rude || (p.living > 0 && p.attract > 0)) && <button type="button" className="chip hist-btn" onClick={onRude}>{p.rude ? '찜 수정' : '비매너 찜'}</button>}
     </span>
   );
@@ -390,6 +400,7 @@ export function NearbyView() {
             {d.rudeList!.map(m => (
               <li key={m.id}>
                 <span>{[m.realm, m.job, m.title].filter(Boolean).join(' · ')}</span>
+                {m.count > 1 && <b className="num">x{m.count}</b>}
                 <span className="rude-memo">{m.memo}</span>
                 <span className="small muted">{new Date(m.markedAt).toLocaleDateString('ko-KR')}</span>
                 <button type="button" className="chip hist-btn" aria-label={`찜 수정: ${m.job} ${m.title}`} onClick={() => setRude({ mark: m })}>찜 수정</button>

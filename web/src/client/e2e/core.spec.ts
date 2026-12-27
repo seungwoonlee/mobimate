@@ -203,6 +203,16 @@ test('주변: 비매너 찜 — 메모를 남기면 배지와 목록에 보이�
   await expect(row).toContainText('보스 앞에서 탈주');
   await expect(page.locator('.rude-list')).toContainText('이름 없는 방랑자');
   await page.screenshot({ path: test.info().outputPath('rude.png'), fullPage: true });
+  await row.getByRole('button', { name: '또 비매너' }).click();
+  await expect(row.locator('.rude-badge')).toHaveText('비매너 x2');
+  await row.getByRole('button', { name: '또 비매너' }).click();
+  await expect(row.locator('.rude-badge')).toHaveText('비매너 x3');
+  await expect(page.locator('.rude-list')).toContainText('x3');
+  await row.getByRole('button', { name: '찜 수정' }).click();
+  await page.getByRole('button', { name: '횟수 줄이기' }).click();
+  await page.screenshot({ path: test.info().outputPath('dialog.png') });
+  await page.getByRole('button', { name: '저장', exact: true }).click();
+  await expect(row.locator('.rude-badge')).toHaveText('비매너 x2');
   await row.getByRole('button', { name: '찜 수정' }).click();
   await page.getByRole('button', { name: '찜 빼기' }).click();
   await expect(row.locator('.rude-badge')).toHaveCount(0);

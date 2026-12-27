@@ -849,6 +849,7 @@ button.hw-cell:focus-visible { outline: 2px solid var(--accent); outline-offset:
 .auto-badge { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 6px; background: var(--danger-soft); color: color-mix(in srgb, var(--danger) 72%, var(--text-1)); font-size: 0.6875rem; font-weight:600; line-height: 1.5; white-space: nowrap; vertical-align: 1px; }
 .rude-badge { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 6px; background: var(--danger); color: var(--on-danger); font-size: 0.6875rem; font-weight: 700; line-height: 1.5; white-space: nowrap; vertical-align: 1px; }
 .nb-st .rude-badge { margin-left: 0; }
+.dlg .stepper { width: fit-content; justify-self: start; }
 .rude-memo { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rude-list { width: fit-content; max-width: 100%; }
 .rude-list ul { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 4px; font-size: 0.875rem; }

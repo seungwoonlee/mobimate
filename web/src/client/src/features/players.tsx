@@ -54,7 +54,7 @@ export function AutoBadge({ reason, seconds, intensity }: { reason: AutoReason |
 export function RudeBadge({ mark }: { mark: RudeMark }) {
   const was = [mark.job, mark.title].filter(Boolean).join(' · ');
   const why = `${mark.memo ? `${mark.memo} — ` : ''}${new Date(mark.markedAt).toLocaleDateString('ko-KR')}에 찜함 (당시 ${was})${mark.unsure ? '. 비슷하지만 다른 사람일 수 있어요' : ''}`;
-  return <span className="rude-badge" title={why} aria-label={`${mark.unsure ? '비매너 추정' : '비매너'}: ${why}`}>{mark.unsure ? '비매너?' : '비매너'}</span>;
+  return <span className="rude-badge" title={why} aria-label={`${mark.unsure ? '비매너 추정' : '비매너'}${mark.count > 1 ? ` ${mark.count}회` : ''}: ${why}`}>{mark.unsure ? '비매너?' : '비매너'}{mark.count > 1 && ` x${mark.count}`}</span>;
 }
 
 /** 직업 이름. 내 서버와 다른 사람이면 "직업 (서버)" (2026-10-22 승운: 다른 서버 파티원 구분) */
