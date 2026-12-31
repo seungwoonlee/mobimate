@@ -1,5 +1,7 @@
 # MobiMateHomeWork
 
+> **2026-12-19부터 개발을 멈췄습니다.** 빌드를 막아 두었고 릴리스에도 넣지 않습니다. 마지막 배포본은 [v2.1.0](https://github.com/seungwoonlee/mobimate/releases/tag/v2.1.0)에 있습니다. 웹앱이 자리를 잡으면 웹앱을 따라 다시 만듭니다. 아래는 멈추기 전의 안내입니다.
+
 마비노기 모바일 **숙제 전용** Windows 데스크톱 앱입니다(WPF, .NET 8). 웹앱(MobiMate Web)의 숙제 판정·캐릭터 기록 로직을 그대로 쓰고, 기록은 웹앱과 같은 폴더를 공유합니다. 게임 옆에 작게 띄워 두고 캐릭터별 일일·주간·레이드·어비스·필드보스 숙제를 확인합니다.
 
 ## 사용자 안내
@@ -46,4 +48,4 @@ MobiMateHomeWork.exe --storage <임시폴더> --cli <가짜CLI 경로>
 
 ## 웹앱 문서
 
-웹앱 요구사양·설계는 이 브랜치에 없습니다. `git show webapp:web/REQUIREMENTS.md` 로 읽습니다.
+웹앱의 요구사양과 설계는 [`web/REQUIREMENTS.md`](../web/REQUIREMENTS.md)와 [`web/DESIGN.md`](../web/DESIGN.md)에 있습니다.

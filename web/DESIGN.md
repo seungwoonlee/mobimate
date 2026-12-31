@@ -1,7 +1,7 @@
-# MobiMate Web — 상세설계서 (S1, v1.0)
+# MobiMate Web — 상세설계서
 
-> **입력**: [`REQUIREMENTS.md`](./REQUIREMENTS.md) v1.3 (v1.3 반영분: §2.8 숙제 트래커, §3.8 API, §4.2 라우팅) · **화면 시안**: [`design/mockup.html`](./design/mockup.html)
-> **범위**: S2~S6 구현에 필요한 구조·인터페이스·흐름·화면 규칙. WPF판(`master`)과는 코드를 공유하지 않는다 (요구사양서 Q2).
+> **입력**: [`REQUIREMENTS.md`](./REQUIREMENTS.md) · **구조도**: [`design/architecture.html`](./design/architecture.html) · **처음 시안**: [`design/mockup.html`](./design/mockup.html)
+> **범위**: 웹앱의 구조·인터페이스·흐름·화면 규칙. §1, §3.1~§3.3, §3.8, §4.1~§4.3, §5.1, §7, §8은 2027-01-01 코드와 맞췄다. "S4 구현 기준"처럼 날짜가 붙은 글은 그때의 기록이다.
 > 요구사항 ID(FR-·NFR-·SEC-·TST-)는 요구사양서를 가리킨다.
 
 ---
@@ -12,26 +12,21 @@
 web/
 ├─ MobiMate.Web.sln
 ├─ src/
-│  ├─ MobiMate.Core/            net8.0          (UI 의존 0, Windows 전용 API는 인터페이스 뒤로)
-│  ├─ MobiMate.Web/             net8.0-windows  (ASP.NET Core + 트레이 + 내장 정적 파일)
-│  └─ client/                   Vite + React 18 + TS 5
-├─ tools/
-│  └─ FakeCli/                  net8.0 콘솔     (가짜 MabinogiMobile_CLI.exe)
-└─ tests/
-   ├─ MobiMate.Core.Tests/      xUnit
-   ├─ MobiMate.Web.Tests/       xUnit + WebApplicationFactory
-   └─ e2e/                      Playwright
+│  ├─ MobiMate.Core/     net8.0          Account · Ai · Chat · Chatter · Cli · Cutoff · Game · Homework · Intent · Life · Ranking · Refresh · Storage
+│  ├─ MobiMate.Web/      net8.0-windows  Endpoints · Services · Voice · Lan · Hosting · Infrastructure
+│  └─ client/            Vite + React 18 + TS 5, E2E는 client/e2e (Playwright)
+├─ tools/                FakeCli · CliResearch · AutoReplay · IconGen · SharedStorageHarness
+└─ tests/                MobiMate.Core.Tests · MobiMate.Web.Tests (xUnit)
 ```
 
 | 프로젝트 | 참조 | 주요 패키지 |
 |---|---|---|
-| Core | — | `System.Text.Json` (내장) |
-| Web | Core | `Makaretu.Dns.Multicast`(mDNS, S2 실측 후 확정), `QRCoder`(QR PNG), WinForms `NotifyIcon`(트레이) |
-| FakeCli | Core(모델만) | — |
-| client | — | `react-router`, `@tanstack/react-query`, `@tanstack/react-virtual`, `zustand`, `markdown-it`(HTML 비활성), `@fontsource/ibm-plex-sans-kr`·`@fontsource/barlow-semi-condensed`(폰트 번들) |
+| Core | — | 없음 (.NET 내장만) |
+| Web | Core | `NAudio`(마이크), `org.k2fsa.sherpa.onnx`(음성 인식), WinForms `NotifyIcon`(트레이). mDNS는 직접 구현했다(`Lan/MdnsCodec.cs`) |
+| client | — | `react`, `@tanstack/react-query`, `zustand`, `qrcode`, `@fontsource/ibm-plex-sans-kr`·`@fontsource/barlow-semi-condensed` |
 
-- Core는 `net8.0`으로 둔다. WPF판 파일을 복사해 출발했지만 WPF판과 코드를 공유하지 않으며, 이후 독립적으로 고친다.
-- 배포: `MobiMate.Web`을 `PublishSingleFile=true`, `SelfContained=false`로 게시한다. 클라이언트 빌드 결과(`client/dist`)는 **임베디드 리소스**로 넣고 `ManifestEmbeddedFileProvider`로 서빙한다. 산출물은 `MobiMateWeb.exe` + `MobiMateWeb.zip`이다. WPF판 `MobiMate.exe`와 이름이 겹치지 않게 한다.
+- Core는 옛 WPF판(`legacy-wpf/`)에서 복사해 출발했지만 지금은 독립된 코드다. 숙제 앱(`hw/`)은 Core의 복사본을 따로 갖는다.
+- 배포: `PublishSingleFile=true`, `SelfContained=true`(win-x64). 화면 빌드 결과(`client/dist`)와 .NET 런타임이 모두 `MobiMateWeb.exe` 안에 들어가므로 따로 설치할 것이 없다.
 
 ---
 
@@ -215,54 +210,49 @@ public static class CutoffEvaluator { public static CutoffResult Evaluate(Cutoff
 sequenceDiagram
     participant U as 사용자
     participant E as MobiMateWeb.exe
-    participant K as Kestrel
+    participant G as 게임 프로세스·CLI
     participant B as 브라우저
-    U->>E: 더블클릭
-    E->>E: 전역 뮤텍스 "MobiMateWeb.Single" 확인
+    U->>E: 실행 (또는 Windows 시작 때 자동 실행)
     alt 이미 실행 중
-        E->>E: 명명 파이프로 기존 인스턴스에 "open-browser" 전송 후 종료
-    else 첫 인스턴스
-        E->>E: 설정 로드, WPF판 프로세스 감지(NFR-14 경고)
-        E->>K: 루프백 리스너 기동 (17800, 사용 중이면 다음 빈 포트)
-        E->>E: LAN 모드 ON + 개인 네트워크면 LAN 리스너 기동 (§3.6)
-        E->>E: 트레이 아이콘 생성
-        E->>B: http://127.0.0.1:port/auth/boot?code=<1회용 60초>
-        B->>K: GET /auth/boot?code
-        K-->>B: 302 / + Set-Cookie mm_dev (기기 토큰)
+        E->>E: 명명 파이프로 기존 앱에 "브라우저 열기"를 보내고 종료
+    else 처음 실행
+        E->>E: 설정 로드, 서버 기동 (127.0.0.1:17800), 트레이 아이콘
+        E->>E: LAN 모드가 켜져 있고 개인 네트워크면 LAN 주소도 연다 (§3.6)
+        E->>B: 열린 탭이 없으면 연다 (자동 실행이면 열지 않는다)
     end
+    loop 2초마다
+        E->>G: 게임 프로세스가 있는지 확인
+    end
+    G-->>E: 게임이 켜짐
+    E->>G: CLI 상태 확인 (켜진 뒤 60초 동안 자주, 그 뒤 10초마다)
+    E->>B: 열린 탭이 없으면 한 번 연다
 ```
 
-- 트레이 메뉴: `브라우저 열기`(새 기동 코드), `📱 폰으로 보기`(QR 창), `LAN 모드 켜기/끄기`, `Windows 시작 시 실행`, `로그 폴더 열기`, `종료`.
+- 웹서버는 늘 켜 둔다. 게임이 꺼져 있으면 CLI를 부르지 않고 저장된 기록을 보여 준다(FR-CN-05).
+- "게임 켜짐"(프로세스 유무)과 "CLI 연결됨"은 다른 값이다. 캐릭터 선택이나 로딩 중에는 게임이 켜진 채 연결만 끊긴다.
+- 게임이 켜질 때 하는 일은 `GameStartActions`가 맡는다: 브라우저 열기, 등록에 실패한 음성 단축키 다시 등록, 권한 확인(FR-CN-06).
+- 브라우저 열기는 `BrowserLauncher`가 한 줄로 처리한다. 자동으로 연 뒤 30초 안의 자동 열기는 건너뛴다.
+- 트레이 메뉴: `브라우저 열기`, `📱 폰으로 보기`, `LAN 모드 (폰·태블릿 접속)`, `Windows 시작 시 실행`, `로그 폴더 열기`, `종료`.
+- 자동 시작은 `HKCU\...\Run`에 일반 권한으로 등록한다(`Hosting/AutoStart.cs`). Windows 설정에서 끈 상태도 읽는다.
 - 콘솔 창은 띄우지 않는다(`OutputType=WinExe`). 로그는 파일로 남긴다.
-
-> **v1.5 안내 (요구사양 Q8):** 아래 §3.2·§3.3의 Host·Origin 검증, 세션·기기 토큰, CSRF, 기동 코드, 페어링, 기기 폐기는 **모두 제거했다.** 현재 서버에는 LAN을 껐을 때 요청을 거절하는 `LanGate`(421)와 CLI 경로 변경의 PC 전용 규칙만 남아 있다. 아래는 구현 이력으로 남긴다.
 
 ### 3.2 요청 파이프라인
 
 ```
-요청 → HostFilter(SEC-01, 421)
-     → OriginCheck(SEC-02, GET·HEAD 외 요청의 Origin 불일치·누락 시 403)   ← 예외 경로(/api/pairing/confirm 포함)보다 먼저
-     → StaticFiles(인증 불필요, index.html·자산)
-     → /auth/boot, /api/ping, /api/pairing/confirm (예외 경로: 세션·CSRF 면제)
-     → DeviceAuth(SEC-03·05, 401) → CsrfCheck(SEC-04, 비GET 403)
-     → LoopbackOnly 필터(🏠 엔드포인트만, SEC-08, 403) → 엔드포인트
+요청 → 응답 헤더 추가 → LanGate(LAN이 꺼진 주소면 421) → 정적 파일 → 엔드포인트 → 그 밖의 경로는 index.html
 ```
 
-- 정적 파일은 인증 없이 준다. 앱 셸이 떠야 401 안내 화면을 보여줄 수 있기 때문이다. 셸에는 개인 데이터가 없다.
-- 응답 헤더: `Cache-Control: no-store`(API), `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, `Content-Security-Policy: default-src 'self'; img-src 'self' data:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; connect-src 'self' http://<실제 mDNS 이름>:<port>; frame-ancestors 'none'`. `connect-src`의 mDNS 이름은 실제로 광고 중인 이름으로 요청마다 만든다(§3.6). 화면 켜두기용 음소거 영상은 번들 파일로 넣는다(`media-src 'self'`).
+- 로그인·세션·CSRF·페어링은 없다. v1.5에서 모두 제거했다(요구사양 §10 Q8). LAN 모드를 켜면 같은 네트워크의 누구나 쓸 수 있다.
 
-### 3.3 인증·기기 관리
+### 3.3 PC에서만 되는 요청
 
-| 요소 | 설계 |
+보호가 필요한 몇 가지는 엔드포인트가 직접 검사한다.
+
+| 대상 | 검사 |
 |---|---|
-| 기기 토큰 | 32바이트 난수(Base64Url). 쿠키 `mm_dev`, `HttpOnly; SameSite=Strict; Path=/`. 서버는 `SHA-256(token)`만 `devices.json`에 저장 |
-| 기기 레코드 | `{ id, name, kind: local|lan, createdAt, lastSeenAt, expiresAt, hash }`. LAN 기기는 `expiresAt = 발급 + 30일`(SEC-10), 로컬은 만료 없음 |
-| CSRF 값 | 기기 세션마다 `HMAC(serverSecret, deviceId)`. `GET /api/session`이 반환하고, 클라이언트는 메모리에만 들고 헤더로 보낸다 |
-| 기동 코드 | 메모리 딕셔너리, 60초, 1회용. `/auth/boot`는 루프백 요청만 받는다 |
-| 페어링 코드 | 6자리 숫자, 5분, 1회용. 코드별 실패 5회 또는 IP별 실패 5회면 10분 잠금 |
-| 폐기 | 레코드 삭제 → `SseHub.Disconnect(deviceId)` 즉시 호출 (SEC-07) |
-| 만료 | 10분마다 도는 정리 작업이 `expiresAt`이 지난 기기를 지우고 같은 방식으로 SSE를 닫는다. 요청 시에도 만료를 검사한다 |
-| 기기 이름 | 페어링 때 UA로 추정(`Android · Samsung Internet` 등). 설정에서 수정 가능 |
+| LAN 모드 켜기, 방화벽 허용, CLI 경로 변경 | 게임 PC에서 온 요청인지 (`ClientId.IsLocal`) |
+| 음성 시작·설정·모델 설치 | 게임 PC + 앱 화면이 보내는 헤더 + JSON 형식 + 같은 Origin (`SttGuard`) |
+| 계정에 요금이 나가는 AI 엔진 | 위 음성 검사와 허용된 Host인지까지 확인 |
 
 ### 3.4 조회 캐시와 단일 비행 (NFR-07)
 
@@ -353,12 +343,17 @@ public sealed class GatherJobService
 
 ### 3.8 엔드포인트 요약
 
-요구사양서 §7 표를 그대로 구현한다. 추가로 다음 두 가지를 둔다.
-- `GET /api/meta`: `{ version, serverId, chatCountMode, lan: { enabled, active, reason, port, hosts[] }, wpfRunning }`
-- `GET /api/session`: `{ deviceId, deviceName, kind, csrf }`
+코드가 기준이다: `web/src/MobiMate.Web/Endpoints/`.
 
-오류 형식: `{ error: { code: "CLI_TIMEOUT" | "CLI_MISSING" | "CLI_FAILED" | "PARSE_ERROR" | "CONFLICT" | "VALIDATION" | "UNAUTHORIZED" | "FORBIDDEN", message } }`.
+| 파일 | 맡는 주소 |
+|---|---|
+| `AuthEndpoints` | `/api/ping`, `/api/session`(이 PC인지 LAN인지), `/api/meta`, `/api/lan`, `/api/lan/share`, `/api/lan/firewall/open` |
+| `GameEndpoints` | 조회: `header`·`overview`·`characters`·`character`·`homework`·`custom-homework`·`cutoffs`·`inventory`·`stock`·`currencies`·`life`·`missions`·`nearby`·`status`·`class-image`. 명령: `actions/gather`·`actions/collect`·`actions/stop`. 기록: 숙제 체크, 계정 묶기, 멤버십, 비매너 찜(`rude`), 오토 표시(`auto-history`), 재료 시세(`stock/prices`) |
+| `CommsEndpoints` | `chat/game`, `chatter/line`, `personas`, `ai/*`, `settings`, `events`(SSE), `client-errors` |
+| `SttEndpoints` | `/api/stt/*`: 시작·정지, 상태, 설정, 모델 설치, 학습 낱말, 인식 기록 |
+| `RankingEndpoints` | `/api/rankings/*`: 넥슨 랭킹 페이지의 북마크릿이 보낸 순위를 받는다 |
 
+성공은 `{ data, fetchedAt }`, 오류는 `{ error: { code, message } }`로 답한다.
 
 ### 3.9 음성 입력 서비스 (FR-VC)
 
@@ -409,55 +404,43 @@ public sealed class GatherJobService
 
 ### 4.1 구조
 
-> **S4 구현 기준 (2026-09-25)**: 폴더는 `web/src/client/src/{api, state, hooks, layout, components, features, lib, styles}`. 라우팅은 외부 라이브러리 없이 `state/router.ts`(History API + zustand)로 한다. 화면이 8개뿐이라 의존성을 늘리지 않았다. 서버는 `/api`·`/auth` 외 경로를 `index.html`로 돌려준다(`MapFallbackToFile`, 정적 파일 뒤에 `UseRouting`). 시안 갱신(숙제·4대 점수·콘텐츠 추천 카드)은 시안 파일 대신 실제 화면으로 했다(가짜 CLI로 확인).
-
 ```
 client/src/
-├─ app/            App.tsx, routes.tsx, providers.tsx
-├─ api/            http.ts(fetch 래퍼·CSRF·오류 매핑), endpoints.ts, types.ts, sse.ts
-├─ state/          ui.ts(zustand: 시트·도크·초안·글랜스), device.ts(localStorage 설정)
-├─ hooks/          useSizeClass, useFoldPosture, useAdaptiveRefresh, useWakeLock, useVisualViewport
-├─ layout/         AppShell, TopBar, NavRail, BottomTabs, Dock, Sheet, AlertStrip, StopFab
-├─ components/     Card, Stat, Gauge, Ring, Badge, Chip, Segmented, Button, Toast, Skeleton, EmptyState
-├─ features/
-│  ├─ overview/  character/  inventory/  currencies/  homework/(missions 탭 포함)  life/  nearby/
-│  ├─ chat/        GameChatPanel, ChatComposer, ChatLog, PersonaBar
-│  ├─ ai/          AiPanel, GuideShelf, EngineSelect, MessageList, IntentCard
-│  ├─ pairing/     PairingDialog(QR), PairLanding, OnboardingCard
-│  └─ settings/
-└─ styles/         tokens.css, base.css, sizes.css
+├─ api/         http.ts · queries.ts · sse.ts · types.ts
+├─ state/       router.ts(경로) · ui.ts(도크·시트·초안) · device.ts(기기별 설정, localStorage)
+├─ hooks/       layout.ts · useAdaptiveRefresh.ts · useServerEvents.ts · useLiveNotices.ts
+├─ layout/      AppShell.tsx · Dock.tsx
+├─ components/  ui.tsx · icons.ts · Scenery.tsx · RankBadge.tsx
+├─ features/    화면마다 한 파일 (characters, homework, overview, stats, inventory, missions, life, players, settings …)
+│  └─ dock/     GameChat.tsx · AiPanel.tsx · PersonaManager.tsx
+├─ lib/         화면 없이 시험할 수 있는 계산
+└─ styles/      tokens.css · palettes.css · app.css
 ```
+
+라우팅은 외부 라이브러리 없이 `state/router.ts`(History API + zustand)로 한다.
 
 ### 4.2 라우팅
 
 | 경로 | 화면 | 단축키 |
 |---|---|---|
-| `/` | 개요 | `1` |
-| `/stats` | 스탯 | `2` |
-| `/homework?tab=` | 숙제 (인게임 미션 탭 포함) | `5` |
-| `/inventory?loc=bag|account|character|diet&q=` | 가방·창고 | `3` |
-| `/currencies` | 재화 | `4` |
-| `/missions` | → `/homework?tab=missions`로 이동 (호환) | — |
-| `/life` | 생활 | `6` |
-| `/nearby` | 레이더 | `7` |
+| `/` | 전체 (내 캐릭터 현황, 첫 화면) | `1` |
+| `/homework` | 숙제 | `2` |
+| `/overview` | 캐릭 (접속 중인 캐릭터 개요) | `3` |
+| `/stats` | 스탯 | `4` |
+| `/inventory` | 가방: 계정 재료 현황. `?v=diet`는 가방 다이어트 | `5` |
+| `/currencies` | 재화 | `6` |
+| `/life` | 생활 | `7` |
+| `/nearby` | 주변 | `8` |
+| `/mission` | 임무 (채집·요리·제작 준비) | `9` |
 | `/settings` | 설정 | — |
-| `/pair?code=` | 페어링 착륙 | — |
 
-- 채팅·AI 도크는 라우트가 아니라 UI 상태(`dock: closed|game|ai`)로 관리한다. 그래서 화면을 오가도 도크가 유지되고, 폴더블을 접었다 펴도 상태가 이어진다(FR-MB-03).
+- 옛 주소 `/missions`는 `/homework`로 보낸다.
+- 채팅·AI 도크는 경로가 아니라 UI 상태다. 화면을 옮기거나 폴더블을 접었다 펴도 그대로 남는다(FR-MB-03).
 
 ### 4.3 서버 상태 (TanStack Query)
 
-| 쿼리 키 | 엔드포인트 | 사용 화면 |
-|---|---|---|
-| `['header']` | `/api/header` | 상단 바 (항상) |
-| `['overview']` | `/api/overview` | 개요 |
-| `['character']` … `['nearby']` | 각 상세 | 해당 화면 (미션은 숙제 화면의 탭) |
-| `['chatLog']` | `/api/chat/game/log` | 게임 채팅 |
-| `['homework', tab]` | `/api/homework?category=` | 숙제 |
-| `['personas']`, `['engines']`, `['settings']`, `['meta']` | — | 도크·설정 |
-
-- `staleTime: 2s`(서버 캐시 3초와 맞춤), `retry: 1`, `refetchOnWindowFocus: false`. 갱신은 적응형 훅이 책임진다.
-- SSE `state.changed`·`gather`·`chat.logged`·`homework.changed`를 받으면 해당 키를 `invalidateQueries`한다.
+- 조회 키와 주소는 `api/queries.ts`에 모여 있다. 키 이름은 `header`, `characters`, `homework`, `nearby`처럼 엔드포인트와 같다.
+- SSE로 `state.changed`, `homework.changed`, `chat.logged` 등을 받으면 해당 키를 다시 읽는다. 주기적인 갱신은 적응형 훅(§4.4)이 맡는다.
 
 ### 4.4 적응형 갱신 훅 (FR-RF)
 
@@ -555,30 +538,12 @@ useFoldPosture(): { posture: Posture; segments?: DOMRect[] }
 
 ## 5. 핵심 흐름
 
-### 5.1 QR 페어링 + mDNS 판정 (FR-MB-10·13)
+### 5.1 폰 연결 (FR-MB-10·13)
 
-```mermaid
-sequenceDiagram
-    participant PC as PC 브라우저(localhost)
-    participant S as 서버
-    participant P as 폰 브라우저
-    PC->>S: POST /api/pairing/start 🔒🏠
-    S-->>PC: { code: "482913", urlIp: "http://192.168.0.23:17800/pair?code=482913", expiresAt }
-    PC->>PC: QR 표시(urlIp) + 코드 6자리 + 5분 카운트다운
-    P->>S: GET http://192.168.0.23:17800/pair?code=482913 (앱 셸)
-    P->>S: GET http://mobimate.local:17800/api/ping (CORS, 1.5초)
-    alt 이름 해석 성공 + serverId 일치
-        P->>P: location = http://mobimate.local:17800/pair?code=482913
-        P->>S: POST /api/pairing/confirm {code, deviceName} (mobimate.local 호스트)
-    else 실패
-        P->>S: POST /api/pairing/confirm {code, deviceName} (IP 호스트)
-    end
-    S-->>P: Set-Cookie mm_dev · 200
-    P->>P: history.replaceState('/', …) → 개요
-    S-->>PC: SSE toast "📱 Galaxy TriFold · Samsung Internet 연결됨"
-```
-
-- **S5 구현 기준 (2026-09-25)**: `urlIp`에 광고 중인 이름을 `&n=<mdns 이름>`으로 함께 싣는다(폰 페이지가 확인할 이름을 알아야 하므로). 폰 페이지(`/pair`)는 세션 없이 열리고, 이름 주소의 `/api/ping` serverId가 같으면 그 주소로 옮겨 가서 페어링하고 아니면 지금 주소에서 페어링한다. 성공하면 주소에서 코드를 지우고 "홈 화면에 추가" 안내를 보여 준다(FR-MB-11). 실측: 내장 브라우저는 `.local` 요청을 막아 IP로 페어링됐다(설계대로의 대체 경로). 실제 폰 동작은 M4에서 확인한다.
+1. PC에서 LAN 모드를 켠다. 개인 네트워크일 때만 열린다(§3.6).
+2. PC 화면이 `/api/lan/share`에서 주소를 받아 QR로 보여 준다.
+3. 폰이 QR을 찍으면 입력 없이 바로 화면이 열린다. 페어링 코드는 없다.
+4. 열리지 않으면 방화벽을 확인하고 `allow-lan-firewall.bat`로 포트를 연다.
 
 ### 5.2 채팅 전송 (FR-GC-04)
 
@@ -621,7 +586,9 @@ sequenceDiagram
 
 ---
 
-## 6. 화면 설계 요약
+## 6. 화면 설계 요약 (S1 시안 기록)
+
+> 처음 시안을 만들 때의 정리다. 지금 화면 구성은 §4.2와 요구사양 §11을 본다.
 
 시안: `design/mockup.html`. 한 파일 안에서 **기기 프레임을 바꿔 가며** 같은 화면을 보는 방식이다. 프레임은 承雲 보유 기기(아이폰 12, 아이패드 에어 4, 갤럭시 탭 S10 울트라, 갤럭시 트라이폴드) 기준이다. 앱 DOM 하나를 프레임 사이로 옮기므로, 프레임을 바꿔도 입력 초안과 도크 상태가 유지된다(FR-MB-03 시연).
 
@@ -654,7 +621,7 @@ sequenceDiagram
 | CLI 타임아웃 | `CLI_TIMEOUT`, 로그 경고 | 카드 인라인 재시도 |
 | JSON 파싱 실패 | `PARSE_ERROR`, stdout 앞 500자만 로그 | 카드 인라인 오류 |
 | 서버 연결 끊김 | — | 상단 배너 + 조작 비활성 (FR-MB-12) |
-| 401 | — | 로컬: "트레이에서 브라우저 열기" / LAN: "다시 페어링" |
+| LAN 모드가 꺼진 주소로 접속 | 421 | 접속할 수 없음 |
 
 - 로그: `Microsoft.Extensions.Logging` + 파일 싱크(일 단위, 7일 보관). 채팅 본문과 AI 대화 본문은 기록하지 않는다(NFR-15). CLI 호출은 명령명·레인·대기·실행 시간·성공 여부만 남긴다.
 
@@ -667,13 +634,13 @@ sequenceDiagram
 | Core 이관 | WPF 테스트 5개 파일을 복사한다. `InGameChatterTests`의 `TriggerChatterAsync`·`IntervalSeconds` 테스트 2건은 `ChatterLineService` 테스트로 대체하고 사유를 주석으로 남긴다 (TST-01) |
 | 신규 Core | `ChatText`(이모지·서러게이트 경계), `CommandIntentParser`(오탐 표: "정지 기능 알려줘", "사과 파이 채집" 등), `JsonFileStore`(손상 격리·원자적 교체), `CliLanes`(가짜 CLI로 채집 중 정지 1초 이내) |
 | 가짜 CLI | `tools/FakeCli`: 명령별로 `API_SPEC_SAMPLES.md` 응답을 재생한다. 환경변수로 동작을 바꾼다: `FAKECLI_DELAY_<CMD>=ms`, `FAKECLI_FAIL_<CMD>=exit`, `FAKECLI_STATE=disconnected`. 호출 기록을 `FAKECLI_LOG` 파일에 남겨 테스트가 검증한다 |
-| API | `WebApplicationFactory` + 가짜 CLI. 보안 행렬(Host·Origin·CSRF·세션·루프백)을 표 기반 테스트로 검증 (TST-03) |
+| API | `WebApplicationFactory` + 가짜 CLI. LAN 차단(421)과 PC 전용 요청의 거절도 확인한다 (TST-03) |
 | 클라이언트 | Vitest: 적응형 갱신 벡터, 게이지 경계값, 카운터, 필터·정렬 |
-| E2E | Playwright: 7개 뷰포트(TST-05), 접힘 선 주입(TST-05a) |
+| E2E | Playwright: 화면 크기 10종(TST-05), 폴더블 전환(TST-05a), 접근성 axe(TST-06, PC·아이폰 크기) |
 
 ---
 
-## 9. 실측·확인 항목 (S2에서 먼저 처리)
+## 9. 실측·확인 항목 (S2 당시 기록)
 
 | # | 항목 | 방법 | 실패 시 대안 |
 |---|---|---|---|
@@ -692,7 +659,7 @@ M1~M3은 게임이 필요하고, M4~M6·M8은 모바일 기기가 필요하다. 
 
 ---
 
-## 10. 작업 분해 (S2~S6)
+## 10. 작업 분해 (S2~S6, 모두 끝남)
 
 | 단계 | 작업 | 산출물 |
 |---|---|---|

@@ -167,9 +167,9 @@
     <div class="box"><h3>🧰 Services — 일꾼들</h3><ul>
       <li><code>GameQueries</code>+<code>QueryCache</code> 게임 조회(잠깐 기억해 둠)</li>
       <li><code>GameActions</code> 채집·수거·정지 실행</li>
-      <li><code>AutoWatcher</code> 1초마다 숙제 자동 판정 입력 수집</li>
+      <li><code>AutoWatcher</code> 던전 안에서 파티원의 오토 의심 관찰(최대 1초마다)</li>
       <li><code>CharacterWatcher/Recorder</code> 캐릭터 전환 감지·기록</li>
-      <li><code>StatusMonitor</code> 게임 연결 상태 · <code>CliChangeWatcher</code> CLI 업데이트 감지</li>
+      <li><code>GameProcess</code> 게임이 켜졌는지 · <code>StatusMonitor</code> CLI 연결 상태 · <code>GameStartActions</code> 게임이 켜질 때 할 일 · <code>CliChangeWatcher</code> CLI 업데이트 감지</li>
       <li><code>ChatService</code> 게임 채팅 전송 · <code>AiService</code> AI 도우미</li></ul></div>
     <div class="box"><h3>🎙 Voice — 음성 입력</h3><ul>
       <li><code>Audio</code> 마이크(WASAPI) · <code>Hotkey</code> 단축키</li>
@@ -229,7 +229,7 @@
   <div class="flow">
     <h3>③ 숙제가 저절로 체크되는 길 — “자동 판정”</h3>
     <ol class="steps">
-      <li><span><span class="who s">AutoWatcher</span>가 1초마다, <span class="who s">CharacterWatcher</span>가 캐릭터 전환을 살핌</span></li>
+      <li><span><span class="who s">CharacterWatcher</span>가 4초마다 캐릭터·던전 상태를 살핌 (게임이 켜져 있을 때만)</span></li>
       <li><span>퀘스트·미션·재화·현재 지역을 <code>HomeworkObservation</code> 한 묶음으로 만듦</span></li>
       <li><span><span class="who k">HomeworkEvaluator</span>가 카탈로그 규칙(퀘스트 사라짐, 지역 안 보상, 증표 증가 …)으로 판정</span></li>
       <li><span><span class="who d">homework_records.json</span>에 저장 (바뀐 항목만)</span></li>
@@ -240,7 +240,7 @@
   <div class="flow">
     <h3>④ 마이크로 말하면 — “음성 → 채팅”</h3>
     <ol class="steps">
-      <li><span><span class="who c">게임 PC</span>에서 단축키(왼쪽 Ctrl+Space) → <code>SttService.Start</code> · 신호음 → 마이크 열기</span></li>
+      <li><span><span class="who c">게임 PC</span>에서 단축키(기본 왼쪽 Ctrl+Space, 설정에서 변경) → <code>SttService.Start</code> · 신호음 → 마이크 열기</span></li>
       <li><span>소리를 100ms씩 <b>선택한 엔진</b>에 넘김: Zipformer는 말하는 도중 글자를 보여 주고, Qwen3는 말이 끝나길 기다렸다 한 번에 인식</span></li>
       <li><span>문장 확정 → 학습된 교정 → (켜져 있으면) Ollama로 <b>AI 다듬기</b></span></li>
       <li><span>자동 전송이 켜져 있으면 <code>ChatService</code>→<code>write_chat</code>으로 게임에, 아니면 입력창 초안으로</span></li>
@@ -264,13 +264,13 @@
   <p class="small">공유 파일은 “폴더당 뮤텍스(Local\MobiMate.Data) + 읽고-고치고-쓰기 한 묶음” 규칙으로 두 앱이 동시에 써도 깨지지 않게 합니다. 공유 파일의 형식을 바꿀 때는 두 브랜치에 같은 변경을 넣어야 합니다.</p>
 
   <!-- 5. 형제 -->
-  <h2 id="family">5. 형제 프로젝트와 저장소(브랜치) 규칙</h2>
+  <h2 id="family">5. 형제 프로젝트와 저장소 규칙</h2>
   <div class="grid">
-    <div class="box"><h3>🌐 webapp <small>(지금 이 구조)</small></h3><ul><li>웹앱 전용 · Claude가 담당</li><li>작업 폴더 <code>V:\workspace\MobiMate\webapp</code></li><li>작업 브랜치 → <code>webapp</code> 병합 → Gitea 푸시</li></ul></div>
-    <div class="box"><h3>🗂 MobiMateHomeWork</h3><ul><li>WPF 숙제 전용 데스크톱 앱</li><li>Core를 <b>복사본</b>으로 가짐(웹앱과 따로)</li><li>저장 폴더는 웹앱과 <b>공유</b></li><li>판정 로직을 고치면 두 쪽에 같이 반영</li></ul></div>
-    <div class="box"><h3>🖼 master</h3><ul><li>예전 WPF판 · Antigravity가 담당</li><li>웹앱과 <b>병합하지 않음</b>(문서만 공유)</li></ul></div>
+    <div class="box"><h3>🌐 web/ <small>(지금 이 구조)</small></h3><ul><li>웹앱: Core · 서버 · 화면</li><li>작업 브랜치 → <code>main</code> 병합 → Gitea·GitHub 푸시</li></ul></div>
+    <div class="box"><h3>🗂 hw/ <small>(2026-12-19 개발 중단)</small></h3><ul><li>WPF 숙제 전용 데스크톱 앱</li><li>Core를 <b>복사본</b>으로 가짐(웹앱과 따로)</li><li>저장 폴더는 웹앱과 <b>공유</b></li><li>판정 로직을 고치면 두 쪽에 같이 반영</li></ul></div>
+    <div class="box"><h3>🖼 legacy-wpf/</h3><ul><li>예전 WPF판</li><li>보관용, 고치지 않음</li></ul></div>
   </div>
-  <p class="small">세 폴더는 한 저장소의 git worktree라, 한 폴더에서 브랜치를 바꾸지 않고 폴더마다 자기 브랜치를 씁니다.</p>
+  <p class="small">세 폴더는 모두 <code>main</code> 브랜치 하나에 있습니다.</p>
 
   <h3 style="margin-top:18px">바깥 서비스</h3>
   <div class="chips">

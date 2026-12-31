@@ -1,4 +1,6 @@
-# CLAUDE.md — MobiMateHomeWork (`MobiMateHomeWork` 브랜치 계열)
+# CLAUDE.md — MobiMateHomeWork
+
+> **개발 중단(2026-12-19).** 실행·빌드하지 않는다. 지금은 `main` 브랜치 하나만 쓰므로 아래 "브랜치 경계"는 옛 규칙이다. 현재 규칙은 저장소 루트의 `CLAUDE.md`를 따른다.
 
 ## 프로젝트
 
