@@ -5,13 +5,13 @@ using System.Security.Principal;
 namespace MobiMate.Web.Voice;
 
 /// <summary>
-/// 이 앱과 게임의 권한(관리자 여부). 게임이 **관리자 권한(상승)** 으로 실행 중이고 이 앱이 일반 권한이면, Windows 보안 규칙(UIPI) 때문에
-/// 게임 화면이 앞에 있는 동안에는 전역 단축키가 전달되지 않는다 — 앱 화면이 앞에 있을 때만 동작하는 것처럼 보인다 (2026-11-06 실측).
-/// 이 앱도 관리자 권한으로 실행하면 해결된다.
+/// 이 앱과 게임의 권한(관리자 여부). 게임이 **관리자 권한(상승)** 이고 이 앱이 일반 권한이어도 단축키 누름(WM_HOTKEY)은 전달된다
+/// (2027-01-01 실측: 게임이 앞일 때 Ctrl+Alt+Shift+Space). 다만 키 상태 읽기(GetAsyncKeyState)는 막힐 수 있어 왼쪽 키 전용 조합과
+/// "누르는 동안 듣기"가 동작하지 않을 수 있다 (2026-11-06에 안 된 기록의 원인으로 추정, 직접 확인하지 않음).
 /// </summary>
 public sealed record ElevationInfo(bool App, bool? Game)
 {
-    /// <summary>게임은 관리자 권한인데 이 앱은 아니다: 게임 화면에서 단축키가 먹지 않는다</summary>
+    /// <summary>게임은 관리자 권한인데 이 앱은 아니다: 게임 화면에서 키 상태를 읽지 못할 수 있다</summary>
     public bool Mismatch => Game == true && !App;
 }
 

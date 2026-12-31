@@ -27,7 +27,7 @@ test('개요: 4대 점수·가방·숙제·어비스/레이드 추천·일반 �
     await expect(page.locator('.main .dg-list li')).toHaveCount(4);   // 영혼석 4종
     await page.getByRole('link', { name: /가방 무게/ }).click();
     await expect(page).toHaveURL(/\/inventory/);
-    await expect(page.getByRole('heading', { name: '가방 다이어트' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: '재료 현황' })).toBeVisible();   // 가방 탭의 기본 보기 (2026-11-22)
   }
 });
 
@@ -113,11 +113,11 @@ test.skip('숙제: 나이트메어 드릴은 1~30구역을 눌러 올리고, 드
 
 test('숙제 화면: 캐릭터마다 가로 박스 한 줄에 중요 숙제가 보이고 세로로 쌓인다 (2026-10-11)', async ({ page }) => {
   await page.goto('/homework');
-  const rows = page.locator('.hw-row');
-  await expect(rows.first()).toBeVisible();
-  const row = rows.first();
-  for (const name of ['요일던전', '길드의뢰', '뱅가드', '소환의 결계', '검은 구멍', '카브락', '에이렐', '크라테야', '적월의 스카스', '해저에 버려진 신전', '환영의 닻', '진홍의 요람', '필드보스'])
-    await expect(row.getByText(name, { exact: true })).toBeVisible();
+  await expect(page.locator('.hw-row:not(.hw-head)').first()).toBeVisible();
+  const table = page.locator('.hw-table');   // 숙제 이름은 넓은 화면에서는 머리줄에, 좁은 화면에서는 칸마다 있다
+  for (const name of ['요일던전', '길드의뢰', '뱅가드', '소환의 결계', '검은 구멍', '카브락', '에이렐', '크라테야', '해저에 버려진 신전', '환영의 닻', '진홍의 요람', '필드보스'])
+    await expect(table.getByText(name, { exact: true }).filter({ visible: true }).first()).toBeVisible();
+  await expect(table.getByText('적월의 스카스', { exact: true }).first()).toBeAttached();   // 입장 전투력(104,500)이 모자라면 칸을 숨긴다
   // 옛 화면 요소(상점·교환·인게임 미션 탭, 카드 그리드)는 없다
   await expect(page.getByRole('tab', { name: '상점·교환' })).toHaveCount(0);
   await expect(page.getByRole('tab', { name: '인게임 미션' })).toHaveCount(0);
@@ -138,6 +138,7 @@ test('게임 채팅: 미리보기 후 전송하면 로그에 이모지·행동�
   await openDock(page, '게임 채팅');
   const input = page.locator('#chatIn');
   const text = `안녕하세요 ${info.project.name}`;
+  await page.getByRole('checkbox', { name: '자동 이모티콘' }).check();   // 기본은 꺼짐 (2026-11-06)
   await input.fill(text);
   await expect(page.locator('.comp-meta')).toContainText('/손인사1');
   await input.press('Enter');
@@ -227,7 +228,7 @@ test('생활: 채집 목표 수량 기본값은 100개 (FR-DT-22)', async ({ pag
 });
 
 test('다이어트 보기: 별을 누르면 다이어트 대상으로 맨 위에 모이고 대상 보기에 모인다 (FR-DT-15)', async ({ page }) => {
-  await page.goto('/inventory');
+  await page.goto('/inventory?v=diet');
   const cards = page.locator('.inv-card');
   await expect(cards.first()).toBeVisible();
   const last = cards.last();
@@ -392,8 +393,9 @@ test('전체 현황: 같은 계정끼리 묶고 계정 머리글에 공통 재�
   const sections = page.locator('section.acct');
   await expect(sections.first().locator('.acct-shared .sh').first()).toBeVisible();   // 데이터가 올 때까지 기다린다
   const shared = await sections.first().locator('.acct-shared .sh').allTextContents();
-  expect(shared[0]).toContain('M캐시');   // 우선순위: M캐시, 데카, 길드 토큰, 패키지 포인트, 캐시샵 포인트, 환생석, 웨카
-  expect(shared[1]).toContain('데카');
+  expect(shared[0]).toContain('배터리');   // 우선순위: 배터리(2026-12-24), M캐시, 데카, 길드 토큰, 패키지 포인트, 캐시샵 포인트, 환생석, 웨카
+  expect(shared[1]).toContain('M캐시');
+  expect(shared[2]).toContain('데카');
   await expect(sections.first().locator('.acct-shared')).toHaveCSS('flex-wrap', 'nowrap');   // 줄바꿈 없이 뒤쪽이 잘린다
   await expect(sections.first()).toContainText('데카');
   await expect(sections.first()).toContainText('10,285');
@@ -482,14 +484,14 @@ test('계정 편집: 캐릭터를 따로 빼면 계정이 나뉜다', async ({ p
   await expect(page.locator('section.acct')).toHaveCount(2);
 });
 
-test('직업 이미지: 내려받아 둔 직업은 전신 이미지로, 없는 직업은 SVG 아이콘으로 보인다 (v1.5)', async ({ page }) => {
+test('직업 이미지: 내려받아 둔 직업은 상반신 이미지로, 없는 직업은 SVG 아이콘으로 보인다 (v1.5)', async ({ page }) => {
   await page.goto('/nearby');
   await expect(page.locator('.pl-row').first()).toBeVisible();
-  // 격투가는 이미지가 있다 (자르지 않은 전신)
+  // 격투가는 이미지가 있다 (높이에 맞춘 상반신, 2026-10-24)
   const rogue = page.locator('.pl-row', { hasText: '격투가' }).locator('.pl-job');
   await expect(rogue.locator('.jobimg')).toHaveCount(1);
   await expect(rogue.locator('.jobimg')).toHaveCSS('background-image', /\/api\/class-image\/thief_3/);
-  await expect(rogue.locator('.jobimg')).toHaveCSS('background-size', 'contain');
+  await expect(rogue.locator('.jobimg')).toHaveCSS('background-size', 'auto 100%');
   // 대검전사는 이미지를 아직 못 받아 SVG 아이콘이다
   const warrior = page.locator('.pl-row', { hasText: '대검전사' }).locator('.pl-job');
   await expect(warrior.locator('svg.ic')).toHaveCount(1);

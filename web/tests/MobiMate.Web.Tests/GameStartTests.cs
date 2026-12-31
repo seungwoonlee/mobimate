@@ -90,18 +90,22 @@ public class GameStartTests
         Assert.Equal(count, h.Hotkeys.RegisterCount);
     }
 
-    [Fact]
-    public void AnElevatedGame_IsReportedWhenItStarts()
+    [Theory]
+    [InlineData("LCtrl+Space", "toggle", true)]
+    [InlineData("F9", "hold", true)]
+    [InlineData("Ctrl+Alt+Shift+Space", "toggle", false)]   // 누름 이벤트만 쓰면 관리자 권한 게임에서도 동작한다
+    public void AnElevatedGame_IsReportedWhenItStarts_OnlyIfTheHotkeyReadsKeyState(string key, string mode, bool warns)
     {
         using var h = new TestHost();
+        h.Services.GetRequiredService<WebSettingsStore>().Update(s => s.SttHotkeyMode = mode);
         var log = new ListLogger<HotkeyService>();
         var elevated = false;
         var hotkey = ActivatorUtilities.CreateInstance<HotkeyService>(h.Services, (ILogger<HotkeyService>)log, (Func<ElevationInfo>)(() => new ElevationInfo(false, elevated)));
-        hotkey.Apply("F9");
+        hotkey.Apply(key);
         Assert.False(log.Has("관리자 권한"));
         elevated = true;   // 등록한 뒤에 게임이 관리자 권한으로 켜졌다
         hotkey.RecheckOnGameStart();
-        Assert.True(log.Has("관리자 권한"));
+        Assert.Equal(warns, log.Has("관리자 권한"));
     }
 
     [Fact]
