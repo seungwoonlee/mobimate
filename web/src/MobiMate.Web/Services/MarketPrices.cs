@@ -38,6 +38,7 @@ public sealed class MarketPriceService
     private readonly JsonFileStore _store = new();
     private readonly string _path;
     private readonly IGameCli _cli;
+    private readonly IGameProcess _game;
     private readonly ILogger<MarketPriceService> _log;
     private readonly Func<DateTime> _now;
     private Dictionary<string, MarketPrice> _prices;
@@ -45,10 +46,10 @@ public sealed class MarketPriceService
     private Task? _running;
     private readonly HashSet<string> _wanted = new(StringComparer.Ordinal);
 
-    public MarketPriceService(string storageDir, IGameCli cli, ILogger<MarketPriceService> log, Func<DateTime>? now = null)
+    public MarketPriceService(string storageDir, IGameCli cli, IGameProcess game, ILogger<MarketPriceService> log, Func<DateTime>? now = null)
     {
         _path = Path.Combine(storageDir, FileName);
-        _cli = cli; _log = log;
+        _cli = cli; _game = game; _log = log;
         _now = now ?? (() => DateTime.UtcNow);
         _prices = _store.Load<Dictionary<string, MarketPrice>>(_path) ?? new();
         if (_prices.Count > 0) _lastFullRun = _prices.Values.Max(p => p.AtUtc);   // 재시작해도 1시간 주기를 지킨다
@@ -69,6 +70,7 @@ public sealed class MarketPriceService
             // 한 번 필요하다고 한 이름은 기억한다: 지금은 읽을 차례가 아니어도 다음 차례에 같이 읽는다
             foreach (var n in names) if (n.Length >= 2 && _wanted.Count < 5000) _wanted.Add(n);
             if (_running is { IsCompleted: false }) return;
+            if (_game.IsRunning() == false) return;   // 게임이 켜지면 바로 읽게 주기는 쓰지 않는다 (FR-CN-05)
             var now = _now();
             var all = _wanted.ToList();
             if (now - _lastFullRun >= RefreshEvery)

@@ -32,7 +32,7 @@ public class MarketPriceServiceTests : IDisposable
         }
     }
 
-    private MarketPriceService Make(FakeMarket cli) => new(_dir, cli, NullLogger<MarketPriceService>.Instance, () => _now);
+    private MarketPriceService Make(FakeMarket cli, IGameProcess? game = null) => new(_dir, cli, game ?? new FakeGameProcess(), NullLogger<MarketPriceService>.Instance, () => _now);
 
     private static async Task Settle(MarketPriceService s, int expected)
     {
@@ -48,6 +48,21 @@ public class MarketPriceServiceTests : IDisposable
         await Settle(s, 2);
         Assert.Equal(40, s.Snapshot()["백금강괴"].Price);
         Assert.False(s.Snapshot()["철 광석"].Tradable);
+    }
+
+    [Fact]
+    public async Task WhileTheGameIsOff_NothingIsRead_AndItIsReadAsSoonAsTheGameRuns()
+    {
+        var cli = new FakeMarket();
+        var game = new FakeGameProcess { Running = false };
+        var s = Make(cli, game);
+        s.Want(["백금강괴"]);
+        await Task.Delay(100);
+        Assert.Equal(0, cli.Calls);
+        game.Running = true;
+        s.Want(["백금강괴"]);
+        await Settle(s, 1);
+        Assert.Equal(1, cli.Calls);
     }
 
     [Fact]

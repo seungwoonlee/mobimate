@@ -39,6 +39,7 @@ export default async function globalSetup(config: FullConfig) {
       MobiMate__StorageDir: storage,
       MobiMate__WpfStorageDir: '',
       MobiMate__OpenBrowser: 'false',
+      MobiMate__GameProcessCheck: 'false',   // 가짜 CLI만으로 연결을 판정한다
       MobiMate__Tray: 'false',
       MobiMate__SingleInstance: 'false',
       MobiMate__Mdns: 'false',

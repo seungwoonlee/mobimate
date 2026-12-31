@@ -8,13 +8,26 @@ using WinForms = System.Windows.Forms;
 namespace MobiMate.Web.Hosting;
 
 /// <summary>기본 브라우저로 화면을 연다. 트레이·두 번째 실행·기동 작업이 같이 쓴다.</summary>
-public sealed class BrowserLauncher(ServerIdentity identity, Infrastructure.SseHub hub, ILogger<BrowserLauncher> log)
+public sealed class BrowserLauncher(ServerIdentity identity, Infrastructure.SseHub hub, ILogger<BrowserLauncher> log, Action<string>? launch = null)
 {
+    /// <summary>연 탭이 서버에 붙을 때까지 기다려 주는 시간. 그 사이의 자동 열기(기동·게임 켜짐이 겹칠 때)는 건너뛴다.</summary>
+    private const long AttachMs = 30_000;
+    private readonly SemaphoreSlim _auto = new(1, 1);
+    private long _openedAt = long.MinValue / 2;
+
     /// <summary>
     /// 이미 열린 탭이 없을 때만 새 탭을 연다 (기동·두 번째 실행용). 방금까지 탭이 붙어 있었으면(재시작·재배포) 그 탭이 다시 붙기를 기다린다.
     /// 트레이의 "브라우저 열기"는 사용자가 직접 누른 것이라 이 검사 없이 항상 연다(Open).
     /// </summary>
     public async Task OpenIfNoTabAsync(bool tellIfOpen, CancellationToken ct = default)
+    {
+        try { await _auto.WaitAsync(ct); }
+        catch (OperationCanceledException) { return; }
+        try { await OpenIfNoTabCoreAsync(tellIfOpen, ct); }
+        finally { _auto.Release(); }
+    }
+
+    private async Task OpenIfNoTabCoreAsync(bool tellIfOpen, CancellationToken ct)
     {
         var wait = hub.LocalConnectionCount == 0 && hub.HadLocalTabRecently(TimeSpan.FromSeconds(90)) ? TimeSpan.FromSeconds(30) : TimeSpan.Zero;
         var until = DateTime.UtcNow + wait;
@@ -26,6 +39,8 @@ public sealed class BrowserLauncher(ServerIdentity identity, Infrastructure.SseH
             if (tellIfOpen) hub.BroadcastLocal("toast", new { level = "info", message = "이미 열려 있는 화면이 있습니다. 새 탭을 열지 않았어요." });
             return;
         }
+        // 사용자가 직접 다시 실행한 경우(tellIfOpen)는 방금 열었어도 요청대로 연다
+        if (!tellIfOpen && Environment.TickCount64 - Interlocked.Read(ref _openedAt) < AttachMs) return;
         Open();
     }
 
@@ -34,8 +49,10 @@ public sealed class BrowserLauncher(ServerIdentity identity, Infrastructure.SseH
     public void Open(string fragment = "")
     {
         var url = Url(fragment);
+        Interlocked.Exchange(ref _openedAt, Environment.TickCount64);
         try
         {
+            if (launch != null) { launch(url); return; }
             // 이 앱이 관리자 권한이면 브라우저를 그대로 열 때 브라우저도 관리자 권한으로 떠서 문제가 생긴다(크롬은 관리자 실행을 경고한다).
             // 탐색기를 통해 열면 일반 권한 브라우저로 열린다.
             if (MobiMate.Web.Voice.ElevationProbe.IsAppElevated()) Process.Start(new ProcessStartInfo("explorer.exe", url) { UseShellExecute = true });
@@ -123,7 +140,7 @@ public sealed class InstancePipeListener(BrowserLauncher browser, MobiMateOption
 }
 
 /// <summary>
-/// 트레이 아이콘 (상세설계 §3.1): 브라우저 열기 · 📱 폰으로 보기 · LAN 모드 · 로그 폴더 · 종료.
+/// 트레이 아이콘 (상세설계 §3.1): 브라우저 열기 · 📱 폰으로 보기 · LAN 모드 · Windows 시작 시 실행 · 로그 폴더 · 종료.
 /// WinForms 메시지 루프는 전용 STA 스레드에서 돈다. 서버 종료 시 아이콘을 치운다.
 /// </summary>
 public sealed class TrayHost(
@@ -134,6 +151,7 @@ public sealed class TrayHost(
     private WinForms.ApplicationContext? _context;
     private WinForms.NotifyIcon? _icon;
     private WinForms.ToolStripMenuItem? _lanItem;
+    private WinForms.ToolStripMenuItem? _autoStartItem;
     private readonly ManualResetEventSlim _ready = new();
 
     public Task StartAsync(CancellationToken ct)
@@ -182,6 +200,16 @@ public sealed class TrayHost(
             _lanItem = new WinForms.ToolStripMenuItem("LAN 모드 (폰·태블릿 접속)") { CheckOnClick = false };
             _lanItem.Click += async (_, _) => await Safe(() => lan.SetEnabledAsync(!lan.Status.Enabled, CancellationToken.None));
             menu.Items.Add(_lanItem);
+            if (Environment.ProcessPath is { } exe)
+            {
+                _autoStartItem = new WinForms.ToolStripMenuItem("Windows 시작 시 실행") { CheckOnClick = false };
+                _autoStartItem.Click += async (_, _) => await Safe(() =>
+                {
+                    AutoStart.Set(Microsoft.Win32.Registry.CurrentUser, exe, !AutoStartOn(exe));
+                    return Task.CompletedTask;
+                });
+                menu.Items.Add(_autoStartItem);
+            }
             menu.Items.Add(new WinForms.ToolStripSeparator());
             menu.Items.Add("로그 폴더 열기", null, (_, _) => OpenFolder(Path.Combine(options.StorageDir, "logs")));
             menu.Items.Add("종료", null, (_, _) => RequestExit());
@@ -230,8 +258,15 @@ public sealed class TrayHost(
         catch (Exception ex) { log.LogWarning(ex, "트레이 메뉴 동작 실패"); }
     }
 
+    private bool AutoStartOn(string exe)
+    {
+        try { return AutoStart.IsEnabled(Microsoft.Win32.Registry.CurrentUser, exe); }
+        catch (Exception ex) { log.LogWarning(ex, "자동 시작 등록을 읽지 못했습니다"); return false; }
+    }
+
     private void RefreshMenu()
     {
+        if (_autoStartItem != null && Environment.ProcessPath is { } exe) _autoStartItem.Checked = AutoStartOn(exe);
         var s = lan.Status;
         if (_lanItem != null)
         {

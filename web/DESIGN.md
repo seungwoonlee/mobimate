@@ -232,7 +232,7 @@ sequenceDiagram
     end
 ```
 
-- 트레이 메뉴: `브라우저 열기`(새 기동 코드), `📱 폰으로 보기`(QR 창), `LAN 모드 켜기/끄기`, `로그 폴더 열기`, `종료`.
+- 트레이 메뉴: `브라우저 열기`(새 기동 코드), `📱 폰으로 보기`(QR 창), `LAN 모드 켜기/끄기`, `Windows 시작 시 실행`, `로그 폴더 열기`, `종료`.
 - 콘솔 창은 띄우지 않는다(`OutputType=WinExe`). 로그는 파일로 남긴다.
 
 > **v1.5 안내 (요구사양 Q8):** 아래 §3.2·§3.3의 Host·Origin 검증, 세션·기기 토큰, CSRF, 기동 코드, 페어링, 기기 폐기는 **모두 제거했다.** 현재 서버에는 LAN을 껐을 때 요청을 거절하는 `LanGate`(421)와 CLI 경로 변경의 PC 전용 규칙만 남아 있다. 아래는 구현 이력으로 남긴다.
@@ -292,7 +292,7 @@ public sealed class QueryCache
 | 이벤트 | 데이터 | 발생 |
 |---|---|---|
 | `hello` | `{ serverId, connectionId }` | 연결 직후 |
-| `status` | `{ state: connected|disconnected|cli_missing, since }` | 10초 폴링 결과가 바뀔 때 (FR-CN-01) |
+| `status` | `{ state: connected|disconnected|cli_missing, since }` | 게임 프로세스(2초)·CLI `status`(10초) 확인 결과가 바뀔 때 (FR-CN-01·05) |
 | `header` | `HeaderDto` | 누군가 header를 새로 조회했을 때 (다른 기기도 최신화) |
 | `toast` | `{ level, message }` | 서버발 알림 (채집 결과, 수거 결과 등) |
 | `gather` | `{ jobId, state: running|completed|stopped|failed, gained, item }` | 채집 작업 상태 변경 |
@@ -331,7 +331,7 @@ public sealed class QueryCache
 - **대상 주소**: 개인 네트워크 카테고리이고 `Up` 상태인 어댑터의 IPv4 유니캐스트(루프백·169.254.x 제외).
 - **mDNS**: 라이브러리 없이 최소 응답기를 직접 구현한다(`MdnsResponder`: UDP 5353, 224.0.0.251 가입, 개인 어댑터 주소에서만 A 질의 응답, TTL 120초, 종료 시 TTL 0 알림). 광고 전 1초 질의로 충돌을 검사하고 `mobimate-2.local` 순으로 바꾼다. 패킷 인코딩·디코딩은 순수 함수로 두고 단위 테스트한다. Makaretu 등 외부 패키지를 쓰지 않는다(NFR-02 단일 exe, 유지보수 중단 라이브러리 회피).
 - **`ILanHosts`**: 현재 LAN IP들 + 광고 중인 mDNS 이름. Host·Origin 검사, `/api/ping` CORS(허용 출처만 에코), CSP `connect-src`, 페어링 URL(`urlIp`·`urlName`)이 이 값을 쓴다.
-- **트레이**: WinForms `NotifyIcon`을 전용 STA 스레드에서 `Application.Run`. 메뉴 = 브라우저 열기 · 📱 폰으로 보기(LAN 켜고 `/#/pair` 열기) · LAN 모드 켜기/끄기(체크) · 로그 폴더 열기 · 종료. 툴팁에 버전·포트·LAN 상태. 옵션 `MobiMate:Tray=false`로 끈다(테스트).
+- **트레이**: WinForms `NotifyIcon`을 전용 STA 스레드에서 `Application.Run`. 메뉴 = 브라우저 열기 · 📱 폰으로 보기(LAN 켜고 `/#/pair` 열기) · LAN 모드 켜기/끄기(체크) · Windows 시작 시 실행(체크, `AutoStart`가 레지스트리를 직접 읽음, FR-CN-06) · 로그 폴더 열기 · 종료. 툴팁에 버전·포트·LAN 상태. 옵션 `MobiMate:Tray=false`로 끈다(테스트).
 - **단일 인스턴스**: 명명 뮤텍스 `Local\MobiMateWeb.Single` + 명명 파이프 `MobiMateWeb.Pipe.<사용자 SID>`. 두 번째 실행은 `open-browser`를 보내고 끝난다. 이 판단은 호스트 빌드 전에 하므로 환경변수 `MobiMate__SingleInstance=false`로 끈다(테스트).
 - **`OutputType=WinExe`**: 콘솔 창 없음. 치명 오류는 로그 파일 + 메시지 상자.
 - **받아들인 한계 (S3b 구현 리뷰)**: ① 다른 프로그램이 `0.0.0.0:17800`을 쓰고 있으면 Windows는 특정 주소 바인딩을 허용하므로 포트 사전 확인과 연결 확인이 그 프로그램 때문에 통과할 수 있다(드묾, 로그로 확인). ② 같은 망의 공격자가 `mobimate.local`을 위조 응답하고 `/api/ping`의 serverId를 흉내 내면, 이름 주소로 옮겨 갈 때 페어링 코드가 공격자에게 갈 수 있다. SEC-10(가정용 신뢰 네트워크 전제)의 범위로 받아들이고, S4에서 이름 주소로 옮길 때 코드를 싣지 않는 흐름을 검토한다. ③ mDNS는 RFC 6762의 3회 프로브·알려진 답 억제·응답 속도 제한을 구현하지 않는다(단일 이름·저빈도라 영향 작음). ④ `Tailscale` 같은 VPN 어댑터도 Windows가 '개인'으로 분류하면 LAN 대상이 된다(인증은 그대로 필요).

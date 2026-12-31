@@ -80,6 +80,7 @@ public sealed class TestHost : WebApplicationFactory<Program>
         builder.UseSetting("MobiMate:WpfStorageDir", "");
         builder.UseSetting("MobiMate:CliPath", FakeCli.ExePath);
         builder.UseSetting("MobiMate:OpenBrowser", "false");
+        builder.UseSetting("MobiMate:GameProcessCheck", "false");   // 이 PC에서 게임이 켜져 있든 아니든 가짜 CLI만으로 판정한다
         builder.UseSetting("MobiMate:SsePingInterval", "00:00:01");
         builder.UseSetting("MobiMate:Tray", "false");
         builder.UseSetting("MobiMate:ClassImageDownload", "false");   // 네트워크로 내려받지 않는다

@@ -29,10 +29,10 @@ public class AutoWatcherTests
         var options = new MobiMateOptions();
         var life = new ApplicationLifetime(NullLogger<ApplicationLifetime>.Instance);
         var hub = new SseHub(null!, options, life, NullLogger<SseHub>.Instance);
-        var status = new StatusMonitor(cli, hub, options, NullLogger<StatusMonitor>.Instance);
+        var status = new StatusMonitor(cli, new FakeGameProcess(), hub, options, NullLogger<StatusMonitor>.Instance);
         Assert.Equal(GameConnection.Connected, await status.CheckNowAsync());
         var auto = new AutoWatch();
-        var watcher = new AutoWatcher(new GameQueries(cli, new QueryCache(), options), status, options, auto, hub, NullLogger<AutoWatcher>.Instance);
+        var watcher = new AutoWatcher(new GameQueries(cli, new FakeGameProcess(), new QueryCache(), options), status, options, auto, hub, NullLogger<AutoWatcher>.Instance);
         cli.Calls.Clear();
 
         var now = DateTimeOffset.UtcNow;
