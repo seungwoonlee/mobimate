@@ -57,7 +57,7 @@ builder.Services.AddSingleton(sp => new AutoHistoryStore(Dir(sp)));
 builder.Services.AddSingleton(sp => new RudeStore(Dir(sp)));
 builder.Services.AddSingleton(sp => new IdentityFingerprintStore(Dir(sp)));
 builder.Services.AddSingleton(sp => new StockStore(Dir(sp)));
-builder.Services.AddSingleton(sp => new MarketPriceService(Dir(sp), sp.GetRequiredService<IGameCli>(), sp.GetRequiredService<ILogger<MarketPriceService>>()));
+builder.Services.AddSingleton(sp => new MarketPriceService(Dir(sp), sp.GetRequiredService<IGameCli>(), sp.GetRequiredService<IGameProcess>(), sp.GetRequiredService<ILogger<MarketPriceService>>()));
 builder.Services.AddSingleton(sp => new CoinPhaseStore(Dir(sp), isMember: key =>
 {
     var data = sp.GetRequiredService<AccountStore>().Snapshot();
@@ -146,7 +146,9 @@ builder.Services.AddSingleton<OllamaShell>();
 builder.Services.AddSingleton(sp => new OllamaInstaller(sp.GetRequiredService<OllamaService>(), sp.GetRequiredService<OllamaShell>(), ct => sp.GetRequiredService<AiService>().DiscoverAsync(ct),
     id => sp.GetRequiredService<AiService>().Select(id, false) == SelectEngineResult.Selected, () => sp.GetRequiredService<WebSettingsStore>().Current.AiEngineId,
     sp.GetRequiredService<SseHub>(), sp.GetRequiredService<ILogger<OllamaInstaller>>(), sp.GetRequiredService<IHostApplicationLifetime>()));
+builder.Services.AddSingleton<IGameProcess, GameProcess>();
 builder.Services.AddSingleton<StatusMonitor>();
+builder.Services.AddHostedService<GameStartActions>();   // StatusMonitor보다 먼저: 첫 확인에서 바로 신호가 올 수 있다
 builder.Services.AddHostedService(sp => sp.GetRequiredService<StatusMonitor>());
 builder.Services.AddHostedService<StartupTasks>();
 builder.Services.AddHostedService<ExternalChangeMonitor>();
@@ -255,7 +257,7 @@ namespace MobiMate.Web.Hosting
             // 클래스 이미지는 첫 실행 때 이 PC에만 내려받는다(배포 파일에는 없다). 실패해도 SVG 아이콘으로 대신하므로 기다리지 않는다.
             if (options.ClassImageDownload) _ = Task.Run(() => sp.GetRequiredService<ClassImages>().EnsureDownloadedAsync(), CancellationToken.None);
 
-            if (options.OpenBrowser)
+            if (options.OpenBrowser && !options.AutoStarted)
             {
                 // 기동 작업은 서버가 포트를 열기 전에 돈다. 먼저 열면 첫 접속이 거부되므로 서버가 준비된 뒤에 연다
                 sp.GetRequiredService<IHostApplicationLifetime>().ApplicationStarted.Register(() => _ = sp.GetRequiredService<BrowserLauncher>().OpenIfNoTabAsync(tellIfOpen: false));

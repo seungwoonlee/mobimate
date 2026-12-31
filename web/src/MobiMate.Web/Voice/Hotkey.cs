@@ -99,7 +99,7 @@ public interface IKeyState
 /// 창 스레드가 부르는 <see cref="OnPressed"/>는 락 없이 현재 단축키만 읽는다.
 /// </summary>
 public sealed class HotkeyService(
-    IHotkeyRegistrar registrar, IKeyState keys, SttService stt, ISttEngineProvider engines, WebSettingsStore settings, SseHub hub, ILogger<HotkeyService> log) : IHostedService
+    IHotkeyRegistrar registrar, IKeyState keys, SttService stt, ISttEngineProvider engines, WebSettingsStore settings, SseHub hub, ILogger<HotkeyService> log, Func<ElevationInfo>? detectElevation = null) : IHostedService
 {
     private readonly SemaphoreSlim _applyGate = new(1, 1);   // 등록 변경은 한 번에 하나씩
     private readonly object _statusLock = new();             // 상태 값만 지키는 짧은 락 (등록기 호출은 이 안에서 하지 않는다)
@@ -135,10 +135,26 @@ public sealed class HotkeyService(
         if (status.Registered)
         {
             _ = engines.WarmUpAsync();
-            var e = ElevationProbe.Detect();
-            if (e.Mismatch) log.LogWarning("게임이 관리자 권한으로 실행 중이고 이 앱은 일반 권한입니다: 게임 화면이 앞에 있을 때는 전역 단축키가 동작하지 않습니다. 앱을 관리자 권한으로 실행하세요.");
+            WarnIfElevationMismatch();
         }
+        else if (status.Error != null) log.LogWarning("음성 단축키 {Key}를 등록하지 못했습니다: {Error}", status.Key, status.Error);
         return status;
+    }
+
+    /// <summary>
+    /// 게임이 켜질 때 (FR-CN-06): 등록에 실패한 채면 한 번 다시 등록하고(부팅 때 다른 프로그램이 먼저 잡았을 수 있다), 등록된 단축키는 건드리지 않는다.
+    /// 앱이 게임보다 먼저 켜지면 등록할 때는 게임 권한을 알 수 없으므로 여기서 확인한다.
+    /// </summary>
+    public void RecheckOnGameStart()
+    {
+        if (Status.Registered) WarnIfElevationMismatch();
+        else if (!string.IsNullOrWhiteSpace(settings.Current.SttHotkey)) Apply(settings.Current.SttHotkey);
+    }
+
+    private void WarnIfElevationMismatch()
+    {
+        if ((detectElevation ?? ElevationProbe.Detect)().Mismatch)
+            log.LogWarning("게임이 관리자 권한으로 실행 중이고 이 앱은 일반 권한입니다: 게임 화면이 앞에 있을 때는 전역 단축키가 동작하지 않습니다. 앱을 관리자 권한으로 실행하세요.");
     }
 
     public Task StartAsync(CancellationToken cancellationToken)

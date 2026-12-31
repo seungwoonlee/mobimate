@@ -1,4 +1,5 @@
 using System.Text.Json;
+using MobiMate.Web.Services;
 using MobiMate.Web.Hosting;
 
 namespace MobiMate.Web.Infrastructure;
@@ -72,7 +73,7 @@ public sealed class QueryCache
 }
 
 /// <summary>게임 CLI 조회를 캐시를 거쳐 형식화된 값으로 돌려준다.</summary>
-public sealed class GameQueries(IGameCli cli, QueryCache cache, MobiMateOptions options, ILogger<GameQueries>? log = null)
+public sealed class GameQueries(IGameCli cli, IGameProcess game, QueryCache cache, MobiMateOptions options, ILogger<GameQueries>? log = null)
 {
     private static readonly JsonSerializerOptions Read = new() { PropertyNameCaseInsensitive = true };
 
@@ -87,7 +88,8 @@ public sealed class GameQueries(IGameCli cli, QueryCache cache, MobiMateOptions 
     {
         if (!cli.IsAvailable) return new CliData<T>(default, new CliFailure(CliFailureKind.Missing, $"게임 CLI를 찾을 수 없습니다: {cli.CliPath}"), DateTimeOffset.UtcNow);
 
-        if (DateTimeOffset.UtcNow.UtcTicks < Interlocked.Read(ref _downUntilTicks))
+        // 게임이 꺼져 있으면 부르지 않는다: 열린 탭의 자동 갱신이 끊긴 CLI를 되풀이해 띄우지 않게 (FR-CN-05)
+        if (game.IsRunning() == false || DateTimeOffset.UtcNow.UtcTicks < Interlocked.Read(ref _downUntilTicks))
             return new CliData<T>(default, new CliFailure(CliFailureKind.Failed, "게임과 연결되어 있지 않습니다."), DateTimeOffset.UtcNow);
 
         var r = await cache.GetAsync(command, () => cli.RunAsync(new CliCommand(command)), options.QueryCacheTtl, ct);

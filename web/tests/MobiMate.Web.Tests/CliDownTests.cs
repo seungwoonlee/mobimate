@@ -25,7 +25,7 @@ public class CliDownTests
     public async Task AfterADisconnectedAnswer_FurtherQueriesFailAtOnce_WithoutCallingTheCli()
     {
         var cli = new CountingCli(Down);
-        var q = new GameQueries(cli, new QueryCache(), new MobiMateOptions());
+        var q = new GameQueries(cli, new FakeGameProcess(), new QueryCache(), new MobiMateOptions());
         var first = await q.Get<List<NearPcItem>>("get_near_pcs");
         Assert.False(first.Ok);
         Assert.Equal(1, cli.Calls);
@@ -38,7 +38,7 @@ public class CliDownTests
     public async Task NormalAnswers_AreNotAffected()
     {
         var cli = new CountingCli("[]");
-        var q = new GameQueries(cli, new QueryCache(), new MobiMateOptions());
+        var q = new GameQueries(cli, new FakeGameProcess(), new QueryCache(), new MobiMateOptions());
         Assert.True((await q.Get<List<NearPcItem>>("get_near_pcs")).Ok);
         Assert.True((await q.Get<List<ItemData>>("get_items")).Ok);
         Assert.Equal(2, cli.Calls);

@@ -17,7 +17,14 @@ public sealed class MobiMateOptions
     public string? CliPath { get; set; }
 
     public int Port { get; set; } = 17800;
+    /// <summary>브라우저를 자동으로 열지. false면 기동 때도 게임이 켜질 때도 열지 않는다(테스트).</summary>
     public bool OpenBrowser { get; set; } = true;
+
+    /// <summary>Windows 시작 때 자동 실행됨(등록 명령이 넘긴다): 기동할 때만 브라우저를 열지 않고, 게임이 켜질 때는 연다 (FR-CN-06).</summary>
+    public bool AutoStarted { get; set; }
+
+    /// <summary>게임 프로세스가 있는지 볼지 (FR-CN-05). 끄면 예전처럼 CLI 응답만으로 판정한다(가짜 CLI를 쓰는 테스트).</summary>
+    public bool GameProcessCheck { get; set; } = true;
 
     /// <summary>트레이 아이콘 (테스트에서 끈다).</summary>
     public bool Tray { get; set; } = true;
