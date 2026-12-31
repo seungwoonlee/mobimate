@@ -288,7 +288,7 @@ function HotkeyRow({ s, status, elevation, onSave }: { s: SttSettings; status: {
         <button type="button" className="btn" onClick={() => { setCapturing(c => !c); setHint(null); }}>{capturing ? '취소 (Esc)' : s.hotkey ? '다른 키로 바꾸기' : '단축키 지정'}</button>
         {s.hotkey && !capturing && <button type="button" className="btn" onClick={() => void onSave({ hotkey: '' })}>지우기</button>}
       </div>
-      {(() => { const n = elevationNotice(elevation); return n && <p className={n.tone === 'ok' ? 'small' : 'warn-text small'} role="status">{n.text}</p>; })()}
+      {(() => { const n = elevationNotice(elevation, s.hotkey, s.hotkeyMode); return n && <p className={n.tone === 'ok' ? 'small' : 'warn-text small'} role="status">{n.text}</p>; })()}
       {hint && <p className="warn-text small" role="status">{hint}</p>}
       {s.hotkey && !status.registered && status.error && <p className="warn-text small">{status.error}</p>}
       <p className="faint small">게임은 채팅을 보낼 때마다 확인창을 띄우고 Space로 보내고 ESC로 취소합니다. 단축키에 Space가 있으면 Ctrl을 누른 채 확인하려는 순간 보내기 대신 새 녹음이 시작될 수 있으니, Space가 없는 조합(예: LCtrl+Alt+V)이 더 안전합니다. 게임이 쓰지 않는 조합을 고르세요. 왼쪽 Ctrl만 누르면 "LCtrl+…"로 저장되어 오른쪽 Ctrl로는 동작하지 않습니다. 등록한 조합은 모든 프로그램에서 이 기능이 먼저 가져갑니다(예: Ctrl+Space는 한/영 전환이나 편집기 자동완성과 겹칠 수 있습니다).</p>

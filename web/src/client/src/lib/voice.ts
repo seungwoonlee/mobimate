@@ -172,15 +172,16 @@ export function pairState(p: { count: number; off: boolean; active: boolean; rev
 }
 
 /**
- * 게임이 관리자 권한(상승)으로 실행 중인데 이 앱이 일반 권한이면 Windows 보안 규칙(UIPI) 때문에 게임 화면이 앞에 있는 동안 전역 단축키가 전달되지 않는다.
- * 앱 화면이 앞에 있을 때만 동작하는 것처럼 보인다 (2026-11-06 실사용). 이 앱도 관리자 권한으로 실행해야 한다.
+ * 게임이 관리자 권한이고 이 앱이 일반 권한이어도 단축키 누름은 전달된다(2027-01-01 실측). 하지만 키 상태 읽기는 막힐 수 있어서
+ * 키 상태를 읽는 설정(왼쪽 키 전용 조합, 누르는 동안 듣기)에만 알린다. 서버의 HotkeySpec.ReadsKeyState와 같은 조건이다.
  */
-export function elevationNotice(e: { app: boolean; game: boolean | null; mismatch: boolean } | undefined): { tone: 'ok' | 'warn'; text: string } | null {
-  if (!e) return null;
+export function elevationNotice(e: { app: boolean; game: boolean | null; mismatch: boolean } | undefined, hotkey: string | null, mode: string): { tone: 'ok' | 'warn'; text: string } | null {
+  if (!e || !hotkey) return null;
   if (e.mismatch) {
+    if (mode === 'toggle' && !/(^|\+)L(Ctrl|Alt|Shift)\+/.test(hotkey)) return null;
     return {
       tone: 'warn',
-      text: '게임이 관리자 권한으로 실행 중인데 이 앱은 일반 권한이라, 게임 화면이 앞에 있을 때는 단축키가 동작하지 않습니다(Windows 보안 규칙). 앱을 끄고 MobiMateWeb.exe를 마우스 오른쪽 → "관리자 권한으로 실행"으로 다시 켜세요.',
+      text: '게임이 관리자 권한으로 실행 중인데 이 앱은 일반 권한이라, 게임 화면이 앞에 있을 때 이 단축키가 동작하지 않을 수 있습니다. 왼쪽 키를 구분하지 않는 조합(예: Ctrl+Alt+V)과 "눌러서 켜고 끄기"를 쓰면 동작합니다.',
     };
   }
   if (e.app && e.game === true) return { tone: 'ok', text: '앱이 게임과 같은 관리자 권한으로 실행 중이라 게임 화면이 앞에 있어도 단축키가 동작합니다.' };

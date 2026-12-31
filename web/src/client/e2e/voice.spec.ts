@@ -49,7 +49,7 @@ test('음성 입력: 눌러도 서버의 마이크가 켜지지 않고(비활성
   expect(status.data.state).toBe('idle');
   expect(status.data.modelInstalled).toBe(false);
   expect(status.data.allowLanStart).toBeUndefined();   // 폰·태블릿 시작 설정은 없다(음성 입력은 PC 전용)
-  expect(status.data.autoSend).toBe(false);        // 자동 전송도 기본 꺼짐
+  expect(status.data.autoSend).toBe(true);         // 자동 전송은 기본 켜짐 (2026-11-06)
 });
 
 test('음성 입력: 마이크를 켜는 요청은 사용자 지정 헤더 없이는 거절된다 (다른 웹페이지 차단)', async ({ request }) => {
@@ -74,7 +74,7 @@ async function openVoiceSettings(page: Page) {
   return card;
 }
 
-test('설정: 음성 입력 구역에 모델 설치·마이크·단축키·전송 옵션이 보이고 위험한 옵션은 기본 꺼짐이다', async ({ page }) => {
+test('설정: 음성 입력 구역에 모델 설치·마이크·단축키·전송 옵션이 기본값대로 보인다', async ({ page }) => {
   const card = await openVoiceSettings(page);
   await expect(card.getByText('음성 인식 모델')).toBeVisible();
   await expect(card.getByText('설치 필요')).toBeVisible();
@@ -83,12 +83,12 @@ test('설정: 음성 입력 구역에 모델 설치·마이크·단축키·전�
   await expect(card.getByRole('button', { name: '마이크 테스트' })).toBeVisible();   // 누르지 않는다
   await expect(card.getByRole('button', { name: '단축키 지정' })).toBeVisible();
 
-  // 자동 전송은 기본 꺼짐 (켜져 있으면 안 된다). 폰·태블릿 시작 설정은 없다(PC 전용)
+  // 자동 전송·우선 인식은 기본 켜짐 (2026-11-06). 폰·태블릿 시작 설정은 없다(PC 전용)
   const autoSend = card.locator('.kv', { hasText: '말이 끝나면 바로 전송' });
-  await expect(autoSend.getByRole('button', { name: '끄기' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(autoSend.getByRole('button', { name: '켜기' })).toHaveAttribute('aria-pressed', 'true');
   await expect(card.getByText('폰·태블릿에서 시작')).toHaveCount(0);
   const hotwords = card.locator('.kv', { hasText: '우선 인식' });
-  await expect(hotwords.getByRole('button', { name: '끄기' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(hotwords.getByRole('button', { name: '켜기' })).toHaveAttribute('aria-pressed', 'true');
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(overflow).toBeLessThanOrEqual(0);
 });

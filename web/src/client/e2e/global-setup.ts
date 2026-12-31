@@ -31,6 +31,7 @@ export default async function globalSetup(config: FullConfig) {
   const storage = mkdtempSync(join(tmpdir(), 'mm-e2e-'));
   seedCharacters(storage);
   seedClassImage(storage);
+  writeFileSync(join(storage, 'web_settings.json'), JSON.stringify({ SttHotkey: null }));   // 기본값 LCtrl+Space를 이 PC에 실제로 등록하지 않는다
 
   const server = spawn('dotnet', [dll], {
     env: {

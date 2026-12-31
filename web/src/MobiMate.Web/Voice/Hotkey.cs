@@ -11,7 +11,11 @@ namespace MobiMate.Web.Voice;
 /// <see cref="LeftOnly"/>는 왼쪽 키만 인정하는 수정키 비트다(예: LCtrl+Space). Windows의 단축키 등록은 좌우를 구분하지 못하므로
 /// 눌렸을 때 왼쪽 키가 눌려 있는지 따로 확인한다.
 /// </summary>
-public sealed record HotkeySpec(uint Modifiers, uint VirtualKey, string Display, uint LeftOnly = 0);
+public sealed record HotkeySpec(uint Modifiers, uint VirtualKey, string Display, uint LeftOnly = 0)
+{
+    /// <summary>누름 이벤트 말고 키 상태도 읽는 설정: 관리자 권한 게임이 앞에 있으면 읽지 못할 수 있다. 화면의 elevationNotice와 같은 조건이다</summary>
+    public bool ReadsKeyState(string mode) => LeftOnly != 0 || mode != "toggle";
+}
 
 /// <summary>"Ctrl+Alt+V", "F9" 같은 글을 단축키로 바꾼다 (FR-VC-02)</summary>
 public static class HotkeyParser
@@ -153,8 +157,9 @@ public sealed class HotkeyService(
 
     private void WarnIfElevationMismatch()
     {
+        if (_spec is not { } spec || !spec.ReadsKeyState(settings.Current.SttHotkeyMode)) return;   // 누름 이벤트만 쓰면 권한이 달라도 동작한다 (2027-01-01 실측)
         if ((detectElevation ?? ElevationProbe.Detect)().Mismatch)
-            log.LogWarning("게임이 관리자 권한으로 실행 중이고 이 앱은 일반 권한입니다: 게임 화면이 앞에 있을 때는 전역 단축키가 동작하지 않습니다. 앱을 관리자 권한으로 실행하세요.");
+            log.LogWarning("게임이 관리자 권한으로 실행 중이고 이 앱은 일반 권한입니다: 게임 화면이 앞에 있을 때 {Key} (방식 {Mode})가 동작하지 않을 수 있습니다. 왼쪽 키를 구분하지 않는 조합과 \"눌러서 켜고 끄기\"를 쓰세요.", spec.Display, settings.Current.SttHotkeyMode);
     }
 
     public Task StartAsync(CancellationToken cancellationToken)

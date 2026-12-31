@@ -272,21 +272,30 @@ describe('학습한 쌍의 상태', () => {
 });
 
 describe('관리자 권한 안내 (게임 화면에서 단축키가 안 먹는 원인)', () => {
-  it('게임은 관리자인데 앱이 일반 권한이면 다시 켜는 방법을 알려 준다', () => {
-    const n = elevationNotice({ app: false, game: true, mismatch: true });
-    expect(n?.tone).toBe('warn');
-    expect(n?.text).toContain('관리자 권한으로 실행');
-    expect(n?.text).toContain('게임 화면이 앞에 있을 때');
+  const mismatch = { app: false, game: true, mismatch: true };
+
+  it('키 상태를 읽는 설정이면 동작하지 않을 수 있다고 알린다', () => {
+    for (const [key, mode] of [['LCtrl+Space', 'toggle'], ['Ctrl+LShift+Space', 'toggle'], ['Ctrl+Alt+V', 'hold']] as const) {
+      const n = elevationNotice(mismatch, key, mode);
+      expect(n?.tone).toBe('warn');
+      expect(n?.text).toContain('게임 화면이 앞에 있을 때');
+    }
+  });
+
+  it('누름 이벤트만 쓰는 설정과 단축키가 없을 때는 경고하지 않는다', () => {
+    expect(elevationNotice(mismatch, 'Ctrl+Alt+Shift+Space', 'toggle')).toBeNull();
+    expect(elevationNotice(mismatch, 'Ctrl+L', 'toggle')).toBeNull();
+    expect(elevationNotice(mismatch, null, 'hold')).toBeNull();
   });
 
   it('둘 다 관리자면 문제없다고 알린다', () => {
-    expect(elevationNotice({ app: true, game: true, mismatch: false })?.tone).toBe('ok');
+    expect(elevationNotice({ app: true, game: true, mismatch: false }, 'F9', 'toggle')?.tone).toBe('ok');
   });
 
   it('게임이 꺼져 있거나 알 수 없거나 둘 다 일반이면 아무 말도 하지 않는다', () => {
-    expect(elevationNotice({ app: false, game: null, mismatch: false })).toBeNull();
-    expect(elevationNotice({ app: false, game: false, mismatch: false })).toBeNull();
-    expect(elevationNotice({ app: true, game: false, mismatch: false })).toBeNull();
-    expect(elevationNotice(undefined)).toBeNull();
+    expect(elevationNotice({ app: false, game: null, mismatch: false }, 'F9', 'hold')).toBeNull();
+    expect(elevationNotice({ app: false, game: false, mismatch: false }, 'F9', 'hold')).toBeNull();
+    expect(elevationNotice({ app: true, game: false, mismatch: false }, 'F9', 'hold')).toBeNull();
+    expect(elevationNotice(undefined, 'F9', 'hold')).toBeNull();
   });
 });
