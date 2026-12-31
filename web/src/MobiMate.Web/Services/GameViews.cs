@@ -192,11 +192,8 @@ public sealed class GameViews(GameQueries q, GameStateCache state, SnapshotManag
     private CoinState WithLoginGrace(CoinState read, string key, string kind, DateTime nowUtc, Func<long, DateTime, CoinState> forecast, Func<(DateTime Since, long Silver, long Tribute, DateTime LastSeenUtc), long> held)
     {
         if (!_login.TryGetValue(key, out var lg) || nowUtc - lg.Since > LoginGrace) return read;
-        // 읽은 값이 접속 직후 첫 값에서 달라졌으면(쓰거나, 게임이 충전분을 반영했으면) 이제 게임 값이 정확하다
         var first = _graceFirst.GetOrAdd(key + "|" + kind, read.Held);
-        if (first != read.Held) return read;
-        var f = forecast(held(lg), lg.LastSeenUtc);
-        return f.Expected > read.Expected ? f : read;
+        return CoinForecast.AfterLogin(read, first, held(lg), forecast(held(lg), lg.LastSeenUtc));
     }
 
     /// <summary>캐시된 재화가 지금 캐릭터(key)가 아니라 다른 캐릭터의 것으로 보이면 true. 캐릭터 정보·재화 캐시를 비워 다시 읽게 한다.</summary>

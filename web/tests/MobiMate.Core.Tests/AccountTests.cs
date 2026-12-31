@@ -20,6 +20,18 @@ public class CoinForecastTests
         Assert.Equal((150 - 13) * 30 - 5, s.MinutesToFull, 3);
     }
 
+    /// <summary>접속 전 96개, 이틀 뒤 접속: 예상값은 100(가득)이다. 충전분이 아직 안 들어온 값만 예상값으로 보인다.</summary>
+    [Theory]
+    [InlineData(60, 60, 60)]     // 접속 전보다 적다 = 썼다: 게임 값 (2027-01-01 사제)
+    [InlineData(96, 96, 100)]    // 충전분이 아직 반영되지 않았다: 예상값
+    [InlineData(97, 96, 97)]     // 첫 값에서 달라졌다: 게임 값
+    public void AfterLogin_KeepsTheGameValue_WhenCoinsWereSpent(long read, long firstRead, long shown)
+    {
+        var forecast = CoinForecast.Silver(96, Now.AddDays(-2), Now, member: false);
+        var now = CoinForecast.Silver(read, Now, Now, member: false);
+        Assert.Equal(shown, CoinForecast.AfterLogin(now, firstRead, 96, forecast).Expected);
+    }
+
     [Fact]
     public void Tribute_GainsOnePer12Hours()
     {
