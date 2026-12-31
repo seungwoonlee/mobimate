@@ -64,6 +64,14 @@ public static class CoinForecast
         return new CoinState(held, expected, cap, level, cap > 0 ? Math.Min(1.0, (double)expected / cap) : 0, minutesToFull);
     }
 
+    /// <summary>
+    /// 접속 직후 게임이 오프라인 충전분을 아직 반영하지 않은 값을 줄 때만 예상값(forecast)을 쓴다.
+    /// 읽은 값이 첫 값에서 달라졌거나, 접속 전 기록보다 적으면(충전은 늘기만 하므로 쓴 것이다) 게임 값이 정확하다
+    /// (2027-01-01: 사제가 96 → 60인데 예상값 100으로 덮여 접속 뒤 10분 동안 줄어든 값이 보이지 않았다).
+    /// </summary>
+    public static CoinState AfterLogin(CoinState read, long firstRead, long heldBefore, CoinState forecast) =>
+        read.Held == firstRead && read.Held >= heldBefore && forecast.Expected > read.Expected ? forecast : read;
+
     public static CoinState Silver(long held, DateTime lastSeenUtc, DateTime nowUtc, bool member, double? phaseSeconds = null) =>
         Forecast(held, lastSeenUtc, nowUtc, SilverStep, SilverCap(member), phaseSeconds);
 
