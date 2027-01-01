@@ -232,13 +232,18 @@ public sealed class GameActions(GameQueries q, SseHub hub, HomeworkWatcher homew
     /// <summary>가공물 수거. 이름이 없으면 완료된 첫 작업. 성공하면 숙제 "가공시설 수거"를 판정한다 (FR-HW-05).</summary>
     public async Task<(bool Ok, string? Name, string? Error)> CollectAsync(string? name, CancellationToken ct)
     {
+        var works = (await q.Get<AlteringWorksResponse>("get_altering_works", ct)).Value?.Works ?? [];
         if (string.IsNullOrWhiteSpace(name))
         {
-            var works = await q.Get<AlteringWorksResponse>("get_altering_works", ct);
-            name = works.Value?.Works?.FirstOrDefault(w => w.IsCompleted || w.RemainingSeconds <= 0)?.DisplayName;
+            name = works.FirstOrDefault(w => w.IsCompleted || w.RemainingSeconds <= 0)?.DisplayName;
             if (name == null) return (false, null, "완료된 가공물이 없습니다.");
         }
-        var r = await q.Cli.RunAsync(new CliCommand("complete_altering_work", Body: new { displayName = name }), ct);
+        CliResult r = null!;
+        foreach (var candidate in CollectNames(works, name))
+        {
+            r = await q.Cli.RunAsync(new CliCommand("complete_altering_work", Body: new { displayName = candidate }), ct);
+            if (!r.Ok || CliEnvelope.ActionError(r.Stdout)?.Contains("not_completed_yet") != true) break;
+        }
         q.Invalidate("get_altering_works", "get_items", "get_my_info");
         if (!r.Ok) return (false, name, r.Error);
         // 프로세스가 정상 종료해도 게임이 거절·중단했을 수 있다(blocked·timeout·not_completed_yet·연결 끊김 …). 이것을 성공으로 알리면 게임은 가만있는데 앱만 "수거했습니다"가 된다.
@@ -254,6 +259,18 @@ public sealed class GameActions(GameQueries q, SseHub hub, HomeworkWatcher homew
         if (me.Value is { } ch && !string.IsNullOrWhiteSpace(ch.RealmName) && !string.IsNullOrWhiteSpace(ch.JobName))
             homework.Evaluate(homework.KeyOf(ch), new HomeworkObservation(CollectedByApp: true));
         return (true, name, null);
+    }
+
+    /// <summary>
+    /// 수거 명령에 보낼 이름을 순서대로 준다. 게임은 이름으로 시설을 고르고 그 시설의 완료분을 모두 거두는데, 같은 이름의 작업이
+    /// 아직 남아 있으면 완료분이 있어도 not_completed_yet으로 거절할 수 있다(2027-01-01 실측). 그래서 같은 시설에서 전부 끝난 이름을 먼저 보낸다.
+    /// </summary>
+    private static IEnumerable<string> CollectNames(List<AlteringWorkItem> works, string name)
+    {
+        var facility = works.FirstOrDefault(w => w.DisplayName == name && w.IsCompleted)?.FacilityName;
+        if (facility == null) return [name];
+        return works.Where(w => w.FacilityName == facility).GroupBy(w => w.DisplayName).Where(g => g.Any(w => w.IsCompleted))
+            .OrderByDescending(g => g.All(w => w.IsCompleted)).ThenByDescending(g => g.Key == name).Select(g => g.Key);
     }
 }
 

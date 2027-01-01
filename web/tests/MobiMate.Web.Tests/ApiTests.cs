@@ -410,6 +410,32 @@ public class ApiTests
         Assert.Equal("autoDone", hw.GetProperty("cards")[0].GetProperty("status").GetString());
     }
 
+    [Theory]
+    [InlineData("최상급 목재+", new[] { "목재+" }, HttpStatusCode.OK)]           // 섞인 이름 대신 전부 끝난 이름을 먼저 보낸다
+    [InlineData("백금강괴", new[] { "백금강괴", "운철괴" }, HttpStatusCode.BadGateway)]   // 전부 섞여 있으면 차례로 해 보고 실패를 알린다
+    public async Task Collect_MixedFacility_UsesAnotherCompletedNameThere(string name, string[] sent, HttpStatusCode expected)
+    {
+        using var host = new TestHost();
+        var dir = Directory.CreateTempSubdirectory().FullName;
+        foreach (var f in Directory.GetFiles(Path.Combine(Path.GetDirectoryName(FakeCli.ExePath)!, "..", "..", "..", "Samples"), "*.json")) File.Copy(f, Path.Combine(dir, Path.GetFileName(f)));
+        object W(string n, string facility, bool done) => new { DisplayName = n, FacilityName = facility, State = done ? "Completed" : "NotStarted", IsCompleted = done, RemainingSeconds = done ? 0 : 100 };
+        File.WriteAllText(Path.Combine(dir, "get_altering_works.json"), JsonSerializer.Serialize(new { completedCount = 5, works = new[]
+        {
+            W("최상급 목재+", "목재", true), W("목재+", "목재", true), W("최상급 목재+", "목재", false),
+            W("백금강괴", "금속", true), W("운철괴", "금속", true), W("백금강괴", "금속", false), W("운철괴", "금속", false),
+        } }));
+        Environment.SetEnvironmentVariable("FAKECLI_SAMPLES_DIR", dir);
+        try
+        {
+            var c = await host.LocalAsync();
+            var r = await c.PostAsJsonAsync("/api/actions/collect", new { displayName = name });
+            Assert.Equal(expected, r.StatusCode);
+            var calls = host.CliCalls("start").Where(x => x.StartsWith("complete_altering_work")).Select(x => JsonDocument.Parse(x[x.IndexOf('{')..]).RootElement.GetProperty("displayName").GetString()!);
+            Assert.Equal(sent, calls);
+        }
+        finally { Environment.SetEnvironmentVariable("FAKECLI_SAMPLES_DIR", null); Directory.Delete(dir, true); }
+    }
+
     [Fact]
     public async Task Chat_SendsWithEmoteAndBehaviour_LogsIt_AndRejectsDuplicate()
     {

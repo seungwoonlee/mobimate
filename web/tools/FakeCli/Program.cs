@@ -68,6 +68,11 @@ try
             Console.WriteLine(JsonSerializer.Serialize(new { result = "sent", message = rest[0] }, json));
             return 0;
 
+        case "complete_altering_work" when IsMixed(rest.LastOrDefault()):
+            await Delay();
+            Console.WriteLine("""{"error":"not_completed_yet","message":"No completed work for that item at its facility, so nothing was collected."}""");
+            return 0;
+
         case "complete_altering_work":
         case "execute_crafting":
         case "execute_altering":
@@ -140,6 +145,14 @@ async Task<int> Gather()
 
     Console.WriteLine(JsonSerializer.Serialize(new { result = "completed", gained = 100, target = 100 }, json));
     return 0;
+}
+
+// 같은 이름의 작업이 완료·미완료로 섞여 있으면 게임이 not_completed_yet으로 거절한 실측(2027-01-01)을 흉내 낸다.
+bool IsMixed(string? body)
+{
+    var name = JsonNode.Parse(body ?? "{}")?["displayName"]?.GetValue<string>();
+    var works = JsonNode.Parse(LoadSample("get_altering_works") ?? "{}")?["works"]?.AsArray();
+    return works?.Any(w => w?["DisplayName"]?.GetValue<string>() == name && w?["IsCompleted"]?.GetValue<bool>() == false) == true;
 }
 
 string? LoadSample(string command)
