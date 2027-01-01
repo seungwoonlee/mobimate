@@ -70,7 +70,7 @@ public static class CliEnvelope
     /// </summary>
     public static string? ActionError(string? stdout)
     {
-        if (TryReadError(stdout, out var top)) return top;
+        if (PipeConnected(stdout) == false && TryReadError(stdout, out var top)) return top;   // 최상위 error는 아래에서 한국어 문구로 바꾼다
         if (string.IsNullOrWhiteSpace(stdout) || stdout.AsSpan().TrimStart() is not [{ } c, ..] || c != '{') return null;
         try
         {

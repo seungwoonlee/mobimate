@@ -242,7 +242,7 @@ public sealed class GameActions(GameQueries q, SseHub hub, HomeworkWatcher homew
         foreach (var candidate in CollectNames(works, name))
         {
             r = await q.Cli.RunAsync(new CliCommand("complete_altering_work", Body: new { displayName = candidate }), ct);
-            if (!r.Ok || CliEnvelope.ActionError(r.Stdout)?.Contains("not_completed_yet") != true) break;
+            if (!r.Ok || !r.Stdout.Contains("\"not_completed_yet\"")) break;
         }
         q.Invalidate("get_altering_works", "get_items", "get_my_info");
         if (!r.Ok) return (false, name, r.Error);
