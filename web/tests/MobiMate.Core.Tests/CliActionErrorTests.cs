@@ -12,7 +12,8 @@ public class CliActionErrorTests
     [InlineData("""{"status":"accepted","body":{"error":"overweight"}}""", "가방이 가득 찼습니다")]
     [InlineData("""{"status":"accepted","body":{"result":"stopped_by_user"}}""", "게임에서 직접 정지해 중단되었습니다")]
     [InlineData("""{"status":"rejected","body":{"error":"invalid_state","message":"nothing"}}""", "지금 멈출 수 있는 행동이 없습니다")]
-    [InlineData("""{"error":"blocked","message":"top level"}""", "게임 CLI 오류(blocked): top level")]
+    [InlineData("""{"error":"blocked","message":"top level"}""", "게임 화면에 확인이 필요한 창이 떠 있습니다. 게임에서 해결한 뒤 다시 해 주세요")]
+    [InlineData("""{"error":"loading","message":"Game is loading"}""", "게임 CLI 오류(loading): Game is loading")]
     public void Failure_IsReadFromEnvelopeOrTopLevel(string stdout, string expected) => Assert.Equal(expected, CliEnvelope.ActionError(stdout));
 
     [Fact]
