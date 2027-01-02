@@ -269,7 +269,7 @@ async function rudeCall(run: () => Promise<unknown>, done: string) {
   void queryClient.invalidateQueries({ queryKey: keys.nearby });
   void queryClient.invalidateQueries({ queryKey: keys.overview });
 }
-export const addRude = (p: { realm: string; living: number; attract: number; job: string; title: string }, memo: string) =>
+export const addRude = (p: { realm?: string; living: number; attract: number; job: string; title: string | null }, memo: string) =>
   rudeCall(() => api.post('/api/rude', { realm: p.realm, living: p.living, attract: p.attract, job: p.job, title: p.title, memo }), '비매너로 찜했어요');
 /** now를 주면 같은 사람이라고 확인한 것이라 지금 생활력·매력으로 맞춘다 */
 export const updateRude = (id: string, memo: string, count: number, now?: { living: number; attract: number }) =>

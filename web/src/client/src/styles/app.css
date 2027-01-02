@@ -271,8 +271,8 @@ button.toast { border: 0; text-align: left; cursor: pointer; }
   .nb-job::before{content:none}
 }
 .pl-list{display:grid;gap:6px;margin-top:4px}
-.pl-list.big{display:block;column-width:280px;column-gap:20px}
-.pl-list.big>*{break-inside:avoid}
+.pl-list.big{display:flex;flex-wrap:wrap;gap:6px 12px}
+.pl-list.big>.pl-row{flex-wrap:wrap;align-items:center;justify-content:flex-start;gap:4px 10px;max-width:100%}
 .pl-row{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:8px 4px;border-bottom:1px solid var(--line)}
 .pl-row:last-child{border-bottom:0}
 .pl{display:inline-flex;align-items:baseline;gap:6px;flex-wrap:wrap;min-width:0;font-size:0.875rem}

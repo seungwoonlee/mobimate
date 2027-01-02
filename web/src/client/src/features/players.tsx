@@ -68,7 +68,7 @@ export function MissingLine({ m, myRealm }: { m: MissingPlayer; myRealm?: string
     <span className="pl pl-missing">
       <JobIcon job={m.job} size={17} />
       <span className="pl-who">
-        <span className="pl-job">{jobLabel(m.job, m.realm, myRealm)}<AutoBadge reason={m.reason ?? 'missing'} seconds={m.seconds} intensity={m.intensity} /></span>
+        <span className="pl-job">{jobLabel(m.job, m.realm, myRealm)}<AutoBadge reason={m.reason ?? 'missing'} seconds={m.seconds} intensity={m.intensity} />{m.rude && <RudeBadge mark={m.rude} />}</span>
         <span className="pl-sub small"><span className="num">Lv.{m.level}</span> · <span className="num">{fmt(m.combatScore)}</span><span className="pl-combat"> · {m.reason === 'deserter' ? '탈주' : '안 보임'}</span></span>
       </span>
     </span>
