@@ -25,7 +25,7 @@ web/
 | Web | Core | `NAudio`(마이크), `org.k2fsa.sherpa.onnx`(음성 인식), WinForms `NotifyIcon`(트레이). mDNS는 직접 구현했다(`Lan/MdnsCodec.cs`) |
 | client | — | `react`, `@tanstack/react-query`, `zustand`, `qrcode`, `@fontsource/ibm-plex-sans-kr`·`@fontsource/barlow-semi-condensed` |
 
-- Core는 옛 WPF판(`legacy-wpf/`)에서 복사해 출발했지만 지금은 독립된 코드다. 숙제 앱(`hw/`)은 Core의 복사본을 따로 갖는다.
+- Core는 옛 WPF판(지금은 삭제, git 이력에만 있음)에서 복사해 출발했지만 지금은 독립된 코드다. 숙제 앱(`hw/`)은 Core의 복사본을 따로 갖는다.
 - 배포: `PublishSingleFile=true`, `SelfContained=true`(win-x64). 화면 빌드 결과(`client/dist`)와 .NET 런타임이 모두 `MobiMateWeb.exe` 안에 들어가므로 따로 설치할 것이 없다.
 
 ---

@@ -103,7 +103,6 @@
 | [`web/`](web/) | 웹앱: ASP.NET Core 서버(.NET 8), React 화면, 테스트 |
 | [`docs/`](docs/README.md) | CLI 조사와 설계 기록 |
 | [`hw/`](hw/) | 숙제 전용 데스크톱 앱. 2026-12-19부터 개발을 멈췄습니다 |
-| `legacy-wpf/` | 옛 데스크톱판. 보관용입니다 |
 
 빌드와 테스트는 [개발 안내](web/DEVELOPMENT.md), 구조는 [상세설계서](web/DESIGN.md), 기능 규칙은 [요구사양서](web/REQUIREMENTS.md)를 보세요.
 
