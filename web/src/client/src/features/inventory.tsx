@@ -1,6 +1,6 @@
 import { useDeferredValue, useMemo, useState } from 'react';
 import { useCharacters, useCharacterWallets, useCurrencies, useHeader, useInventory, useNearby } from '../api/queries';
-import type { InvItem, NearPlayer, RudeMark } from '../api/types';
+import type { InvItem, MissingPlayer, NearPlayer, RudeMark } from '../api/types';
 import { Delta, Dialog, ErrorCard, Fresh, Gauge, Icon, JobIcon, LevelState, Pill, Skeleton } from '../components/ui';
 import { addRude, removeRude, setAutoHistory, setFavorite, updateRude } from '../lib/actions';
 import { accountColumns, BATTERY, buildCharacterTable } from '../lib/currencyTable';
@@ -295,8 +295,10 @@ export function CurrenciesView() {
  */
 const mmss = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 
+type RudeTarget = NearPlayer | MissingPlayer;
+
 /** 비매너 찜 넣기·고치기 (FR-DT-36): 주변 사람(player)이나 찜 목록의 한 사람(mark)을 연다 */
-function RudeDialog({ player, mark, onClose }: { player?: NearPlayer; mark?: RudeMark | null; onClose: () => void }) {
+function RudeDialog({ player, mark, onClose }: { player?: RudeTarget; mark?: RudeMark | null; onClose: () => void }) {
   const [memo, setMemo] = useState(mark?.memo ?? '');
   const [count, setCount] = useState(mark?.count ?? 1);
   const who = mark ?? player!;
@@ -323,6 +325,17 @@ function RudeDialog({ player, mark, onClose }: { player?: NearPlayer; mark?: Rud
   );
 }
 
+/** 찜 버튼: 주변 사람과 한동안 안 보이는 사람이 함께 쓴다 */
+function RudeButtons({ p, onRude }: { p: RudeTarget; onRude: () => void }) {
+  return (
+    <>
+      {p.rude && !p.rude.unsure && p.rude.count < 99 && <button type="button" className="chip hist-btn" title="또 비매너 행동을 했을 때 누르면 횟수가 쌓여요. 잘못 눌렀으면 찜 수정에서 줄일 수 있어요"
+        onClick={() => void updateRude(p.rude!.id, p.rude!.memo, p.rude!.count + 1)}>또 비매너</button>}
+      {(p.rude || (p.living > 0 && p.attract > 0)) && <button type="button" className="chip hist-btn" onClick={onRude}>{p.rude ? '찜 수정' : '비매너 찜'}</button>}
+    </>
+  );
+}
+
 function Status({ p, inDungeon, onRude }: { p: NearPlayer; inDungeon?: boolean; onRude: () => void }) {
   const perf = p.performing;
   return (
@@ -335,9 +348,7 @@ function Status({ p, inDungeon, onRude }: { p: NearPlayer; inDungeon?: boolean; 
         <button type="button" className="chip hist-btn" aria-pressed={!!p.autoHistory} title="이름을 알 수 없어 서버·직업·칭호로 기억해요. 칭호를 바꾸면 알아보지 못해요"
           onClick={() => void setAutoHistory(p, !p.autoHistory)}>{p.autoHistory ? '오토 이력 빼기' : '오토로 표시'}</button>
       )}
-      {p.rude && !p.rude.unsure && p.rude.count < 99 && <button type="button" className="chip hist-btn" title="또 비매너 행동을 했을 때 누르면 횟수가 쌓여요. 잘못 눌렀으면 찜 수정에서 줄일 수 있어요"
-        onClick={() => void updateRude(p.rude!.id, p.rude!.memo, p.rude!.count + 1)}>또 비매너</button>}
-      {(p.rude || (p.living > 0 && p.attract > 0)) && <button type="button" className="chip hist-btn" onClick={onRude}>{p.rude ? '찜 수정' : '비매너 찜'}</button>}
+      <RudeButtons p={p} onRude={onRude} />
     </span>
   );
 }
@@ -346,7 +357,7 @@ export function NearbyView() {
   const q = useNearby();
   const watching = useHeader().data?.data.autoWatching === true;   // 레이드·어비스 안: 탭 이름 "파티"
   const [guildOnly, setGuildOnly] = useState(false);
-  const [rude, setRude] = useState<{ player?: NearPlayer; mark?: RudeMark | null } | null>(null);   // 연 순간의 값: 목록이 새로 와도 다른 사람으로 바뀌지 않는다
+  const [rude, setRude] = useState<{ player?: RudeTarget; mark?: RudeMark | null } | null>(null);   // 연 순간의 값: 목록이 새로 와도 다른 사람으로 바뀌지 않는다
   if (q.isPending) return <Skeleton lines={5} />;
   if (q.isError && !q.data) return <ErrorCard error={q.error} onRetry={() => q.refetch()} />;
   const d = q.data.data;
@@ -388,7 +399,11 @@ export function NearbyView() {
           <h3 className="m0">한동안 안 보이는 사람</h3>
           <div className="pl-list big" role="list">
             {d.missing!.map((m, i) => (
-              <div className="pl-row auto-suspect" style={autoStyle(m.intensity)} role="listitem" key={`${m.job}|${m.level}|${m.combatScore}|${i}`}><MissingLine m={m} myRealm={d.myRealm} /></div>
+              <div className="pl-row auto-suspect" style={autoStyle(m.intensity)} role="listitem" key={`${m.job}|${m.level}|${m.combatScore}|${i}`}>
+                <MissingLine m={m} myRealm={d.myRealm} />
+                {m.rude?.memo && <span className="rude-memo small">{m.rude.memo}</span>}
+                <RudeButtons p={m} onRude={() => setRude({ player: m, mark: m.rude })} />
+              </div>
             ))}
           </div>
         </div>

@@ -71,8 +71,8 @@ public sealed class RudeStore
 
     public void Remove(string id) { lock (_lock) if (_data.RemoveAll(x => x.Id == id) > 0) _store.Save(_path, _data); }
 
-    /// <summary>주변 사람마다 해당하는 찜(없으면 null). 확실히 한 사람이면 변한 값을 저장해 따라간다.</summary>
-    public IReadOnlyList<RudeMatch?> Match(IReadOnlyList<NearPcItem> pcs)
+    /// <summary>주변 사람마다 해당하는 찜(없으면 null). 확실히 한 사람이면 변한 값을 저장해 따라간다. 이미 떠난 사람은 옛 값이라 따라가지 않는다(follow = false).</summary>
+    public IReadOnlyList<RudeMatch?> Match(IReadOnlyList<NearPcItem> pcs, bool follow = true)
     {
         var found = new RudeMatch?[pcs.Count];
         lock (_lock)
@@ -85,7 +85,7 @@ public sealed class RudeStore
                 var best = near.Max(x => x.Rank);
                 near.RemoveAll(x => x.Rank < best);
                 var unsure = best == 1 || near.Count > 1;
-                if (!unsure && pcs[near[0].Index] is var pc && (pc.LivingScore != e.Living || pc.AttractivenessScore != e.Attract))
+                if (follow && !unsure && pcs[near[0].Index] is var pc && (pc.LivingScore != e.Living || pc.AttractivenessScore != e.Attract))
                 {
                     (e.Living, e.Attract) = (pc.LivingScore, pc.AttractivenessScore);
                     changed = true;

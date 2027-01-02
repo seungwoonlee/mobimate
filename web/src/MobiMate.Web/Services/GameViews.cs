@@ -404,6 +404,9 @@ public sealed class GameViews(GameQueries q, GameStateCache state, SnapshotManag
         var suspects = autoWatch.Suspects();
         var absent = (Func<AutoSuspect, bool>)(x => x.Reason is AutoSuspicionReason.Missing or AutoSuspicionReason.Deserter);   // 안 보이는 사람(탈주 포함)은 목록에 없어 따로 보인다
         var present = suspects.Where(x => !absent(x)).ToDictionary(x => x.Key);
+        var left = suspects.Where(absent).ToList();
+        var leftRudes = rude.Match(left.Select(x => new NearPcItem(x.Player.Realm, x.Player.Title ?? "", 0, x.Player.Level, x.Player.Job, x.Player.CombatScore, false, false, false, false,
+            LivingScore: x.Player.Living, AttractivenessScore: x.Player.Attract)).ToList(), follow: false);
         var hist = autoWatch.History;
         var rudes = rude.Match(ranked.Select(e => e.Pc).ToList());
         var sameCount = ranked.Select(e => WatchedPlayer.HistoryKey(e.Pc.RealmName, e.Pc.JobName, e.Pc.Title)).Where(k => k != null).GroupBy(k => k!).ToDictionary(g => g.Key, g => g.Count());
@@ -415,10 +418,11 @@ public sealed class GameViews(GameQueries q, GameStateCache state, SnapshotManag
             myRealm = state.Character?.RealmName,   // 화면은 서버가 다른 사람에게만 "직업 (서버)"로 서버를 붙인다
             // 오토 의심 표식: 상황 파악을 못 하는 듯한 사람 — 누워 있음(lying)·혼자 전투 안 함(idle)·혼자 연주(playing)·혼자 멀리(far) / 함께 보이다가 사라진 사람(missing, 목록에 없어 따로 준다).
             // seconds = 조건이 이어진 초 카운터, intensity = 짙기 0..1 (기준을 넘으면 켜지고 점점 짙어진다. 풀리면 목록에서 바로 빠진다)
-            missing = suspects.Where(absent).Select(x => new
+            missing = left.Select((x, i) => new
             {
                 reason = x.Reason.ToString().ToLowerInvariant(),   // missing(안 보임) / deserter(탈주)
                 job = x.Player.Job, realm = x.Player.Realm, level = x.Player.Level, combatScore = x.Player.CombatScore, title = x.Player.Title, seconds = (int)x.For.TotalSeconds, intensity = Math.Round(x.Intensity, 2),
+                living = x.Player.Living, attract = x.Player.Attract, rude = leftRudes[i] is { } lm ? RudeView(lm.Entry, lm.Unsure) : null,   // 떠난 뒤에도 비매너로 찜할 수 있게(2027-01-02)
             }),
             rudeList = rude.All().Select(e => RudeView(e, false)),
             players = ranked.Select((e, i) => new

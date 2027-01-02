@@ -2,14 +2,14 @@ namespace MobiMate;
 
 /// <summary>주변 플레이어 한 명의 관찰값. 게임이 이름을 주지 않아 서버·직업·레벨·전투력·칭호로 구분한다.</summary>
 public sealed record WatchedPlayer(string Key, string Realm, string Job, int Level, long CombatScore, string? Title, bool InCombat, double Distance = 0, bool Playing = false,
-    bool Robe = false, bool Hood = false, bool WeaponHidden = false, int Clothes = 0)
+    bool Robe = false, bool Hood = false, bool WeaponHidden = false, int Clothes = 0, long Living = 0, long Attract = 0)
 {
     /// <summary>같은 사람을 이어서 알아보는 표식. 둘 이상이 같으면 구분할 수 없어 판정에서 뺀다.</summary>
     public static string KeyOf(NearPcItem p) => $"{p.RealmName}|{p.JobName}|{p.Level}|{p.CombatScore}|{p.Title}";
 
     public static WatchedPlayer From(NearPcItem p) =>
         new(KeyOf(p), p.RealmName, p.JobName, p.Level, p.CombatScore, p.Title, p.IsInCombat, p.Distance, p.Performance?.IsPlaying == true,
-            p.IsRobeWeared, p.IsHoodOn, p.IsWeaponHidden, p.ClothesCount);
+            p.IsRobeWeared, p.IsHoodOn, p.IsWeaponHidden, p.ClothesCount, p.LivingScore, p.AttractivenessScore);
 
     /// <summary>화면을 직접 만져야 바뀌는 상태(로브·후드·무기 숨김·연주·옷)가 지난 관찰과 달라졌는가 — 사람이 조작했다는 가장 확실한 증거.</summary>
     /// <summary>오토 이력 대조용 임시 식별표(서버·직업·칭호). 전투력·레벨은 변해서 뺐다. 칭호가 없으면 null(구분 불가).</summary>

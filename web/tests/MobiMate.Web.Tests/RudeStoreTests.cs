@@ -114,4 +114,35 @@ public class RudeStoreTests : IDisposable
         Assert.Equal(System.Text.Json.JsonValueKind.Null, First(await Near()).GetProperty("rude").ValueKind);
         Assert.Equal(HttpStatusCode.BadRequest, (await c.PostAsJsonAsync("/api/rude", new { realm = "아이라", living = 0, attract = 0 })).StatusCode);
     }
+
+    [Fact]
+    public async Task Nearby_SomeoneWhoLeft_CanBeMarked_AndShowsTheMark()
+    {
+        using var host = new TestHost();
+        var c = await host.LocalAsync();
+        // 4인 파티가 싸우는 도중 전사만 사라졌다
+        var auto = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<MobiMate.Web.Services.AutoWatch>(host.Services);
+        var t0 = DateTimeOffset.UtcNow.AddSeconds(-80);
+        for (var s = 0; s <= 80; s++)
+            auto.Observe(t0.AddSeconds(s), true, new[] { Pc(20000, 30000), Pc(21000, 31000, "별", "궁수"), Pc(22000, 32000, "달", "힐러") }
+                .Where(p => p.JobName != "전사" || s < 40).Select((p, i) => p with { IsInCombat = true, Distance = 4 + i + Math.Sin(s / 2.0) }));
+        async Task<System.Text.Json.JsonElement> Left() => Assert.Single((await TestHost.Data(await c.GetAsync("/api/nearby"))).GetProperty("missing").EnumerateArray());
+
+        var m = await Left();
+        Assert.Equal(20000, m.GetProperty("living").GetInt64());
+        Assert.Equal(30000, m.GetProperty("attract").GetInt64());
+        Assert.Equal(System.Text.Json.JsonValueKind.Null, m.GetProperty("rude").ValueKind);
+
+        Assert.Equal(HttpStatusCode.OK, (await c.PostAsJsonAsync("/api/rude", new { realm = "아이라", living = 20000, attract = 30000, job = "전사", title = "냉혈", memo = "탈주" })).StatusCode);
+        Assert.Equal("탈주", (await Left()).GetProperty("rude").GetProperty("memo").GetString());
+    }
+
+    [Fact]
+    public void Match_WithoutFollowing_KeepsTheSavedValues()
+    {
+        var s = new RudeStore(_dir);
+        s.Add("아이라", 20000, 30000, "전사", "냉혈", "");
+        Assert.NotNull(s.Match(new[] { Pc(20100, 30000) }, follow: false)[0]);
+        Assert.Equal(20000, s.All()[0].Living);   // 떠난 사람의 값은 옛 값이라 저장값을 되돌리면 안 된다
+    }
 }
