@@ -120,8 +120,8 @@ export interface NearPlayer {
   autoSuspect?: { reason: 'lying' | 'idle' | 'playing' | 'far' | 'frozen' | 'relative' | 'history'; seconds: number; intensity: number } | null;
 }
 /** 함께 보이다가 던전·레이드 안인데 주변에서 오래 보이지 않는 사람(목록에 없어 따로 온다) */
-export interface MissingPlayer { /** missing = 안 보임, deserter = 4인 파티에서 싸우는 도중 나감(탈주) */ reason?: string; job: string; realm?: string; level: number; combatScore: number; title: string | null; seconds: number; intensity: number; /** 마지막으로 보였을 때의 값(비매너 찜용) */ living: number; attract: number; rude?: RudeMark | null }
-export interface Nearby { /** 찜한 사람 전부(최근 순) */ rudeList?: RudeMark[]; count: number; /** 던전 안이면 전투력 순, 아니면 가까운 순으로 온다 */ inDungeon?: boolean; myCombatScore: number; /** 내 서버. 서버가 다른 사람만 "직업 (서버)"로 보인다 */ myRealm?: string | null; players: NearPlayer[]; missing?: MissingPlayer[] }
+export interface MissingPlayer { /** missing = 안 보임, deserter = 4인 파티에서 싸우는 도중 나감(탈주) */ reason?: string | null; job: string; realm?: string; level: number; combatScore: number; title: string | null; seconds: number; intensity: number; /** 마지막으로 보였을 때의 값(비매너 찜용) */ living: number; attract: number; rude?: RudeMark | null }
+export interface Nearby { /** 찜한 사람 전부(최근 순) */ rudeList?: RudeMark[]; count: number; /** 던전 안이면 전투력 순, 아니면 가까운 순으로 온다 */ inDungeon?: boolean; myCombatScore: number; /** 내 서버. 서버가 다른 사람만 "직업 (서버)"로 보인다 */ myRealm?: string | null; players: NearPlayer[]; missing?: MissingPlayer[]; /** 던전에서 나온 뒤: 마지막 던전에서 만난 사람(reason이 없으면 끝까지 함께한 사람) */ recent?: MissingPlayer[] }
 
 export type CutoffStatus = 'locked' | 'marginal' | 'near' | 'overwhelm';
 export interface CutoffContent {

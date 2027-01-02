@@ -394,12 +394,12 @@ export function NearbyView() {
           </div>
         </section>
       )}
-      {(d.missing?.length ?? 0) > 0 && (
-        <div className="card">
-          <h3 className="m0">한동안 안 보이는 사람</h3>
+      {([['한동안 안 보이는 사람', d.missing, true], ['최근 던전에서 만난 사람', d.recent, false]] as const).map(([title, list, alert]) => (list?.length ?? 0) > 0 && (
+        <div className="card" key={title}>
+          <h3 className="m0">{title}</h3>
           <div className="pl-list big" role="list">
-            {d.missing!.map((m, i) => (
-              <div className="pl-row auto-suspect" style={autoStyle(m.intensity)} role="listitem" key={`${m.job}|${m.level}|${m.combatScore}|${i}`}>
+            {list!.map((m, i) => (
+              <div className={`pl-row${alert ? ' auto-suspect' : ''}`} style={alert ? autoStyle(m.intensity) : undefined} role="listitem" key={`${m.job}|${m.level}|${m.combatScore}|${i}`}>
                 <MissingLine m={m} myRealm={d.myRealm} />
                 {m.rude?.memo && <span className="rude-memo small">{m.rude.memo}</span>}
                 <RudeButtons p={m} onRude={() => setRude({ player: m, mark: m.rude })} />
@@ -407,7 +407,7 @@ export function NearbyView() {
             ))}
           </div>
         </div>
-      )}
+      ))}
       {(d.rudeList?.length ?? 0) > 0 && (
         <section className="card rude-list" aria-label="비매너 찜 목록">
           <h3 className="m0">비매너 찜 <span className="num muted">({d.rudeList!.length}명)</span></h3>

@@ -9,7 +9,7 @@ namespace MobiMate.Web.Services;
 /// 이 서비스가 그때부터 <b>1초마다</b> get_near_pcs를 읽어 초 단위로 센다. 조건이 풀리면 멈추고 다시 평소 주기로 돌아간다.
 /// 게임 CLI를 계속 두드리지 않으려는 목적이라 의심 조건이 없을 때는 아무것도 읽지 않는다.
 /// </summary>
-public sealed class AutoWatcher(GameQueries q, StatusMonitor status, MobiMateOptions options, AutoWatch auto, SseHub hub, ILogger<AutoWatcher> log) : BackgroundService
+public sealed class AutoWatcher(GameQueries q, StatusMonitor status, MobiMateOptions options, AutoWatch auto, EncounterWatch encounters, SseHub hub, ILogger<AutoWatcher> log) : BackgroundService
 {
     private DateTimeOffset? _enteredAt;
     private bool _sawParty;
@@ -48,6 +48,7 @@ public sealed class AutoWatcher(GameQueries q, StatusMonitor status, MobiMateOpt
         if (near.Ok && near.Value != null)
         {
             auto.Observe(now, true, near.Value, env.Ok ? env.Value?.WorldPosition : null);
+            if (env.Ok && auto.IsSpace(env.Value?.GameSpaceDisplayName)) encounters.Observe(now, near.Value, auto.Suspects());
             hub.Broadcast("state.changed", new { keys = new[] { "nearby" } });   // 1초 읽기마다 화면이 파티를 바로 새로 받는다(이 읽기는 초당 한 번)
             if (!_sawParty && near.Value.Count > 0 && _enteredAt is { } at) { _sawParty = true; log.LogInformation("파티원 {Count}명 처음 보임: 진입 인식 후 {Sec:0.0}초", near.Value.Count, (now - at).TotalSeconds); }
         }
