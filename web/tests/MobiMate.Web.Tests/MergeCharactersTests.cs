@@ -1,5 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
+using Microsoft.Extensions.DependencyInjection;
+using MobiMate.Web.Hosting;
 
 namespace MobiMate.Web.Tests;
 
@@ -76,6 +78,36 @@ public class MergeCharactersTests
             Assert.Equal(HttpStatusCode.NotFound, (await Merge(c, "바람_도적#9", "바람_도적")).StatusCode);
             Assert.Equal(HttpStatusCode.BadRequest, (await Merge(c, "바람_도적", "바람_도적")).StatusCode);
             Assert.Equal(HttpStatusCode.BadRequest, (await Merge(c, "", "바람_도적")).StatusCode);
+        }
+        finally { try { Directory.Delete(dir, true); } catch { } }
+    }
+
+    [Fact]
+    public async Task MergeAndDelete_CarryTheAutoGrowMarkAndCustomChecks()
+    {
+        var dir = Seed();
+        try
+        {
+            using var host = new TestHost(dir) { KeepStorage = true };
+            var c = await host.LocalAsync();
+            var custom = host.Services.GetRequiredService<CustomHomeworkStore>();
+            var wallet = host.Services.GetRequiredService<CharacterWalletStore>();
+            Assert.True(custom.Set("바람_도적#2", "c1", true));
+            Assert.True(wallet.SetAutoGrow("바람_도적#2", true));
+            wallet.ObserveWeightMax("바람_도적#2", 1500);
+
+            Assert.Equal(HttpStatusCode.OK, (await Merge(c, "바람_도적#2", "바람_도적")).StatusCode);
+            string Checks() => System.Text.Json.JsonSerializer.Serialize(custom.Snapshot(), new System.Text.Json.JsonSerializerOptions { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping });
+            Assert.Contains("\"바람_도적\":[\"c1\"]", Checks());
+            Assert.DoesNotContain("#2", Checks());
+            Assert.True(wallet.IsAutoGrow("바람_도적"));
+            Assert.False(wallet.IsAutoGrow("바람_도적#2"));
+            Assert.Equal(1500, wallet.WeightMaxOf("바람_도적"));
+
+            Assert.Equal(HttpStatusCode.OK, (await c.DeleteAsync("/api/characters?key=" + Uri.EscapeDataString("바람_도적"))).StatusCode);
+            Assert.DoesNotContain("바람_도적", Checks());
+            Assert.False(wallet.IsAutoGrow("바람_도적"));
+            Assert.Equal(0, wallet.WeightMaxOf("바람_도적"));
         }
         finally { try { Directory.Delete(dir, true); } catch { } }
     }

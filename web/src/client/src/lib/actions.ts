@@ -198,40 +198,6 @@ export async function setHomework(id: string, body: { completed?: boolean; count
   }
 }
 
-export async function resetHomework(scope: 'character' | 'characterAndAccount') {
-  await runExclusive('hw-reset', () => resetHomeworkOnce(scope));
-}
-
-async function resetHomeworkOnce(scope: 'character' | 'characterAndAccount') {
-  try {
-    await api.post('/api/homework/reset', { scope });
-    toast('이번 주기 체크를 모두 지웠습니다', 'ok');
-  } catch (e) {
-    toast(`초기화하지 못했습니다: ${msg(e)}`, 'warn');
-  } finally {
-    void queryClient.invalidateQueries({ queryKey: keys.homework });
-    void queryClient.invalidateQueries({ queryKey: keys.overview });
-    void queryClient.invalidateQueries({ queryKey: keys.characters });
-  }
-}
-
-/** 나이트메어 드릴 점수(구역·랭킹)만 모든 캐릭터에서 지운다 (시즌이 바뀔 때). 호출 전에 확인 대화상자를 띄운다. */
-export const resetDrillAll = async () => {
-  const name = '나이트메어 드릴';
-  await runExclusive('hw-reset-drill', async () => {
-    try {
-      const r = await api.post<{ characters: number }>('/api/homework/reset-drill', {});
-      toast(r.data.characters > 0 ? `${name}를 ${r.data.characters}개 캐릭터에서 초기화했습니다` : `초기화할 ${name} 기록이 없습니다`, 'ok');
-    } catch (e) {
-      toast(`초기화하지 못했습니다: ${msg(e)}`, 'warn');
-    } finally {
-      void queryClient.invalidateQueries({ queryKey: keys.homework });
-      void queryClient.invalidateQueries({ queryKey: keys.overview });
-      void queryClient.invalidateQueries({ queryKey: keys.characters });
-    }
-  });
-}
-
 /** 계정 재료 현황의 목표 개수(0이면 지운다) */
 export async function setStockTarget(name: string, target: number): Promise<void> {
   if (blockedOffline()) return;

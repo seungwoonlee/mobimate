@@ -17,10 +17,21 @@ public sealed class JsonFileStore
     private static readonly ConcurrentDictionary<string, object> Locks = new(StringComparer.OrdinalIgnoreCase);
     private static readonly JsonSerializerOptions WriteOptions = new() { WriteIndented = true };
 
+    /// <summary>있는데 읽지 못한 파일. 내용을 모르므로 다시 읽을 때까지 저장을 거부한다(빈 값으로 원본과 백업을 덮지 않게).</summary>
+    private readonly ConcurrentDictionary<string, bool> _unread = new(StringComparer.OrdinalIgnoreCase);
+
     private static object LockFor(string path) => Locks.GetOrAdd(Path.GetFullPath(path), _ => new object());
 
+    /// <summary>시작할 때 한 번 읽는 저장소용. 백신·백업이 잠깐 잡은 파일은 짧게 다시 읽어 본다.</summary>
     /// <returns>파일이 없거나, 되살릴 백업 없이 손상됐거나, 읽을 수 없으면 null</returns>
-    public T? Load<T>(string path) where T : class { TryLoad<T>(path, out var v); return v; }
+    public T? Load<T>(string path) where T : class
+    {
+        for (var attempt = 1; ; attempt++)
+        {
+            if (TryLoad<T>(path, out var v) != LoadStatus.Failed || attempt == 5) return v;
+            Thread.Sleep(100);
+        }
+    }
 
     /// <summary>
     /// 읽기 결과를 구분해서 돌려준다. <see cref="LoadStatus.Failed"/>(잠김·권한 등 일시적 실패)이면 호출자는
@@ -31,6 +42,7 @@ public sealed class JsonFileStore
         value = null;
         lock (LockFor(path))
         {
+            _unread.TryRemove(path, out _);
             try
             {
                 if (!File.Exists(path)) return LoadStatus.Missing;
@@ -51,6 +63,7 @@ public sealed class JsonFileStore
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
+                _unread[path] = true;
                 return LoadStatus.Failed;
             }
         }
@@ -77,6 +90,11 @@ public sealed class JsonFileStore
     {
         lock (LockFor(path))
         {
+            if (_unread.ContainsKey(path))
+            {
+                System.Diagnostics.Trace.TraceWarning($"읽지 못한 파일이라 저장하지 않았습니다(원본 보호): {path}");
+                return false;
+            }
             var temp = $"{path}.tmp.{Guid.NewGuid():N}";
             try
             {

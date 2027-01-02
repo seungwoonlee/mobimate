@@ -238,7 +238,7 @@ public class InGameChatterTests
             // 1. 첫 번째 스냅샷 업데이트
             sm.UpdateSnapshot(ch1, currencies1, null);
 
-            var profile = sm.GetProfile(uniqueRealm, "테스트직업");
+            var profile = sm.GetProfileByKey($"{uniqueRealm}_테스트직업");
             Assert.NotNull(profile);
             Assert.Equal($"{uniqueRealm}_테스트직업", profile.CharacterKey);
             Assert.Single(profile.History);
@@ -247,6 +247,7 @@ public class InGameChatterTests
 
             // 2. 별칭(CustomName) 설정 및 표시명 확인
             sm.SetCustomName(uniqueRealm, "테스트직업", "나의본캐");
+            profile = sm.GetProfileByKey($"{uniqueRealm}_테스트직업")!;
             Assert.Equal("나의본캐", profile.CustomName);
             Assert.Equal($"[{uniqueRealm}] 나의본캐 (테스트직업)", profile.DisplayName);
 
@@ -274,6 +275,7 @@ public class InGameChatterTests
             );
 
             sm.UpdateSnapshot(ch2, currencies1, null);
+            profile = sm.GetProfileByKey($"{uniqueRealm}_테스트직업")!;
             Assert.Equal(2, profile.History.Count);
             Assert.Equal(85000, profile.History[1].CombatScore);
             sm.SaveSnapshotsNow();

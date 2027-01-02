@@ -48,4 +48,54 @@ public class CustomHomeworkStoreTests : IDisposable
         Assert.Contains("\"a\":[]", Json(s.Snapshot()));
         Assert.Equal(new DateTime(2026, 12, 6, 21, 0, 0, DateTimeKind.Utc), CustomHomeworkStore.LastReset(_now));
     }
+
+    private string FilePath => Path.Combine(_dir, CustomHomeworkStore.FileName);
+
+    [Fact]
+    public void WhenTheFileCannotBeReadAtStart_NothingOverwritesIt()
+    {
+        Assert.True(new CustomHomeworkStore(_dir).Rename("c1", "내숙제"));
+        var original = File.ReadAllText(FilePath);
+        CustomHomeworkStore s;
+        using (new FileStream(FilePath, FileMode.Open, FileAccess.Read, FileShare.None)) s = new CustomHomeworkStore(_dir);
+        Assert.Throws<IOException>(() => s.Add());
+        Assert.Throws<IOException>(() => s.Add());
+        Assert.Equal(original, File.ReadAllText(FilePath));
+    }
+
+    [Fact]
+    public async Task AFileLockedForAMoment_IsReadAgain()
+    {
+        Assert.True(new CustomHomeworkStore(_dir).Rename("c1", "내숙제"));
+        var hold = new FileStream(FilePath, FileMode.Open, FileAccess.Read, FileShare.None);
+        var release = Task.Run(async () => { await Task.Delay(100); hold.Dispose(); });
+        var s = new CustomHomeworkStore(_dir);
+        await release;
+        Assert.Contains("내숙제", Json(s.Snapshot()));
+    }
+
+    [Fact]
+    public void ADamagedFile_IsRestoredFromTheBackup()
+    {
+        var s = new CustomHomeworkStore(_dir);
+        s.Rename("c1", "내숙제");
+        s.Add();   // 직전 내용이 .bak에 남는다
+        File.WriteAllText(FilePath, "{ 깨짐");
+        Assert.Contains("내숙제", Json(new CustomHomeworkStore(_dir).Snapshot()));
+    }
+
+    [Fact]
+    public void WhenSavingFails_TheChangeIsNotShown()
+    {
+        var s = new CustomHomeworkStore(_dir, () => _now);
+        s.Rename("c1", "내숙제");
+        using (new FileStream(FilePath, FileMode.Open, FileAccess.Read, FileShare.Read))
+        {
+            Assert.Throws<IOException>(() => s.Set("몰리_힐러", "c1", true));
+            Assert.Throws<IOException>(() => s.Rename("c1", "바뀜"));
+        }
+        Assert.DoesNotContain("몰리_힐러", Json(s.Snapshot()));
+        Assert.Contains("내숙제", Json(s.Snapshot()));
+        Assert.True(s.Set("몰리_힐러", "c1", true));
+    }
 }

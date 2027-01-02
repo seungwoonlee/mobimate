@@ -56,7 +56,7 @@ public class SnapshotManagerTests : IDisposable
 
         var web = new SnapshotManager(webDir);
         Assert.True(web.ImportMissingFrom(wpfDir) >= 1);
-        Assert.Equal("별명", web.GetProfile("아이라", "격투가")?.CustomName);
+        Assert.Equal("별명", web.GetProfileByKey("아이라_격투가")?.CustomName);
 
         // 이미 있는 파일은 다시 가져오지 않는다 (파일별 규칙)
         Assert.Equal(0, web.ImportMissingFrom(wpfDir));
@@ -73,7 +73,7 @@ public class SnapshotManagerTests : IDisposable
         var manager = new SnapshotManager(_testDir);
 
         Assert.NotNull(manager);
-        Assert.Null(manager.GetProfile("TestRealm", "Warrior"));
+        Assert.Null(manager.GetProfileByKey("TestRealm_Warrior"));
     }
 
     [Fact]
@@ -103,7 +103,7 @@ public class SnapshotManagerTests : IDisposable
         var manager = new SnapshotManager(_testDir);
 
         Assert.NotNull(manager);
-        Assert.Null(manager.GetProfile("Realm", "Job"));
+        Assert.Null(manager.GetProfileByKey("Realm_Job"));
 
         // 두 파일 모두 .corrupted.*.bak으로 안전 격리되었는지 확인
         var snapBaks = Directory.GetFiles(_testDir, "character_snapshots.json.corrupted.*.bak");
@@ -124,13 +124,13 @@ public class SnapshotManagerTests : IDisposable
         var db = Path.Combine(_testDir, "character_history_db.json");
         File.WriteAllText(db, damaged);
 
-        Assert.Equal("하나", new SnapshotManager(_testDir).GetProfile("류트", "전사")!.CustomName);
+        Assert.Equal("하나", new SnapshotManager(_testDir).GetProfileByKey("류트_전사")!.CustomName);
         Assert.Single(Directory.GetFiles(_testDir, "character_history_db.json.corrupted.*.bak"));
 
         var again = new SnapshotManager(_testDir);   // 저장하기 전에 다시 켜도 남아 있다
         again.SetCustomName("류트", "마법사", "셋");
         again.SetCustomName("류트", "음유시인", "넷");
-        Assert.Equal("하나", new SnapshotManager(_testDir).GetProfile("류트", "전사")!.CustomName);
+        Assert.Equal("하나", new SnapshotManager(_testDir).GetProfileByKey("류트_전사")!.CustomName);
     }
 
     [Fact]
@@ -141,16 +141,35 @@ public class SnapshotManagerTests : IDisposable
         m.SetCustomName("류트", "전사", "새이름");
         File.WriteAllText(Path.Combine(_testDir, "character_history_db.json"), "{ broken");
         m.RefreshExternal();
-        Assert.Equal("새이름", m.GetProfile("류트", "전사")!.CustomName);
+        Assert.Equal("새이름", m.GetProfileByKey("류트_전사")!.CustomName);
+    }
+
+    [Fact]
+    public void ReturnedProfiles_AreCopies_SoNewRecordsDoNotChangeThem()
+    {
+        var m = new SnapshotManager(_testDir);
+        m.SetCustomName("류트", "전사", "하나");
+        m.GetAllProfiles().Single().History.Add(new CharacterHistoryRecord());
+        m.GetProfileByKey("류트_전사")!.History.Add(new CharacterHistoryRecord());
+        Assert.Empty(m.GetProfileByKey("류트_전사")!.History);
+    }
+
+    [Fact]
+    public void SaveCustomPersona_WhenTheListCannotBeRead_KeepsTheOldOnes()
+    {
+        var m = new SnapshotManager(_testDir);
+        Assert.True(m.SaveCustomPersona(new CustomPersona { Name = "하나" }));
+        using (new FileStream(Path.Combine(_testDir, "custom_personas.json"), FileMode.Open, FileAccess.Read, FileShare.None))
+            Assert.False(m.SaveCustomPersona(new CustomPersona { Name = "둘" }));
+        Assert.True(m.SaveCustomPersona(new CustomPersona { Name = "셋" }));
+        Assert.Equal(new[] { "하나", "셋" }, m.LoadCustomPersonas().Select(x => x.Name));
     }
 
     [Fact]
     public void Save_KeepsSevenDaysOfHistory_AndTheLastRecordOfEachOlderDay()
     {
         var today = DateTime.Today;
-        var m = new SnapshotManager(_testDir);
-        m.SetCustomName("류트", "전사", "하나");
-        m.GetProfile("류트", "전사")!.History = new List<CharacterHistoryRecord>
+        var history = new List<CharacterHistoryRecord>
         {
             new() { Timestamp = today.AddDays(-9).AddHours(1), Gold = 1 },
             new() { Timestamp = today.AddDays(-9).AddHours(5), Gold = 2 },
@@ -160,9 +179,13 @@ public class SnapshotManagerTests : IDisposable
             new() { Timestamp = today.AddDays(-7).AddHours(1), Gold = 6 },
             new() { Timestamp = today, Gold = 7 },
         };
-        m.SaveSnapshotsNow();
+        new JsonFileStore().Save(Path.Combine(_testDir, "character_history_db.json"), new List<CharacterProfile>
+        {
+            new() { CharacterKey = "류트_전사", RealmName = "류트", JobName = "전사", History = history },
+        });
+        new SnapshotManager(_testDir).SaveSnapshotsNow();
 
-        var kept = new SnapshotManager(_testDir).GetProfile("류트", "전사")!.History.Select(h => h.Gold);
+        var kept = new SnapshotManager(_testDir).GetProfileByKey("류트_전사")!.History.Select(h => h.Gold);
         Assert.Equal(new long[] { 2, 4, 5, 6, 7 }, kept);
     }
 
@@ -205,7 +228,7 @@ public class SnapshotManagerTests : IDisposable
 
         // 새로 생성하여 로드 검증
         var manager2 = new SnapshotManager(_testDir);
-        var profile = manager2.GetProfile("류트", "전사");
+        var profile = manager2.GetProfileByKey("류트_전사");
         Assert.NotNull(profile);
         Assert.Equal("슈퍼파이터", profile.CustomName);
         Assert.Single(profile.History);

@@ -50,7 +50,7 @@ public sealed class CharacterWalletStore
     {
         _now = now ?? (() => DateTime.UtcNow);
         _path = Path.Combine(storageDir, FileName);
-        if (_store.TryLoad<CharacterWalletData>(_path, out var loaded) == LoadStatus.Loaded && loaded != null) _data = loaded;
+        _data = _store.Load<CharacterWalletData>(_path) ?? new();
     }
 
     /// <summary>방금 읽은 재화 중 캐릭터별인 것(계정 공통이 아닌 것)을 그 캐릭터의 최신 값으로 기록한다.</summary>
@@ -93,6 +93,30 @@ public sealed class CharacterWalletStore
         {
             if (on) _data.AutoGrow.Add(characterKey); else _data.AutoGrow.Remove(characterKey);
             return _store.Save(_path, _data);
+        }
+    }
+
+    /// <summary>캐릭터 합치기: from의 값을 into로 옮긴다. 둘 다 있으면 재화는 더 최근에 읽은 쪽, 키우기 모드는 하나라도 켜져 있으면 켠다.</summary>
+    /// <returns>저장하지 못했으면 false</returns>
+    public bool MoveCharacter(string from, string into)
+    {
+        lock (_lock)
+        {
+            var newer = _data.Characters.TryGetValue(from, out var f) && (!_data.Characters.TryGetValue(into, out var i) || f.AtUtc > i.AtUtc);
+            if (newer) _data.Characters[into] = f!;
+            if (_data.WeightMax.TryGetValue(from, out var w) && (newer || !_data.WeightMax.ContainsKey(into))) _data.WeightMax[into] = w;
+            if (_data.AutoGrow.Contains(from)) _data.AutoGrow.Add(into);
+            return RemoveCharacter(from);
+        }
+    }
+
+    /// <returns>저장하지 못했으면 false</returns>
+    public bool RemoveCharacter(string characterKey)
+    {
+        lock (_lock)
+        {
+            var changed = _data.Characters.Remove(characterKey) | _data.WeightMax.Remove(characterKey) | _data.AutoGrow.Remove(characterKey);
+            return !changed || _store.Save(_path, _data);
         }
     }
 

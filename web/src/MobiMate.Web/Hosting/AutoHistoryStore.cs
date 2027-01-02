@@ -28,7 +28,7 @@ public sealed class AutoHistoryStore
     public AutoHistoryStore(string storageDir)
     {
         _path = Path.Combine(storageDir, FileName);
-        if (_store.TryLoad<Dictionary<string, AutoHistoryEntry>>(_path, out var d) == LoadStatus.Loaded && d != null) _data = new(d, StringComparer.Ordinal);
+        if (_store.Load<Dictionary<string, AutoHistoryEntry>>(_path) is { } d) _data = new(d, StringComparer.Ordinal);
     }
 
     /// <summary>쓸 수 있는 이력인가(애매하다고 표시된 표식은 아니다)</summary>

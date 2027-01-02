@@ -59,12 +59,6 @@ public sealed class SseHub(ServerIdentity identity, MobiMateOptions options, IHo
             if (System.Net.IPAddress.TryParse(c.DeviceId, out var ip) && System.Net.IPAddress.IsLoopback(ip)) c.Channel.Writer.TryWrite(frame);
     }
 
-    public void SendTo(string deviceId, string evt, object data)
-    {
-        var frame = Frame(evt, data);
-        foreach (var c in _connections.Values.Where(c => c.DeviceId == deviceId)) c.Channel.Writer.TryWrite(frame);
-    }
-
     /// <summary>받은 로컬 주소가 조건에 맞는 연결을 닫는다 (LAN을 내릴 때).</summary>
     public int DisconnectWhere(Func<System.Net.IPAddress?, bool> localMatches)
     {

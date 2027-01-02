@@ -10,6 +10,8 @@ public sealed class IdentityFingerprintStore
 {
     public const string FileName = "identity_fingerprints.json";
     public const string ShadowFileName = "identity_shadow.jsonl";
+    /// <summary>비교 기록이 이 크기를 넘으면 ".old"로 넘기고 새로 쓴다(합쳐서 이 값의 두 배를 넘지 않는다).</summary>
+    public const long MaxShadowBytes = 5 * 1024 * 1024;
     private static readonly TimeSpan MinSaveInterval = TimeSpan.FromMinutes(2);
 
     private readonly object _lock = new();
@@ -25,7 +27,7 @@ public sealed class IdentityFingerprintStore
         _now = now ?? (() => DateTime.UtcNow);
         _path = Path.Combine(storageDir, FileName);
         _shadowPath = Path.Combine(storageDir, ShadowFileName);
-        if (_store.TryLoad<Dictionary<string, IdentityFingerprint>>(_path, out var loaded) == LoadStatus.Loaded && loaded != null)
+        if (_store.Load<Dictionary<string, IdentityFingerprint>>(_path) is { } loaded)
             _data = new Dictionary<string, IdentityFingerprint>(loaded, StringComparer.Ordinal);
     }
 
@@ -73,8 +75,9 @@ public sealed class IdentityFingerprintStore
                 at = _now(), key = now.Key, newRecord = first, realm = now.Realm, job = now.Job, level = now.Level, combat = now.Combat, deca = now.Deca, mcash = now.MCash,
                 skills = now.Skills.Count, charStorage = now.CharStorage.Count, accountStorage = now.AccountStorage.Count, vs = rows,
             }, new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping });
+            if (new FileInfo(_shadowPath) is { Exists: true, Length: > MaxShadowBytes }) File.Move(_shadowPath, _shadowPath + ".old", overwrite: true);
             File.AppendAllText(_shadowPath, line + Environment.NewLine);
         }
-        catch (IOException) { }   // 비교 기록은 덤이다: 실패해도 앱 동작에는 영향이 없다
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }   // 비교 기록은 덤이다: 실패해도 앱 동작에는 영향이 없다
     }
 }

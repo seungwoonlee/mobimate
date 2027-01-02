@@ -80,7 +80,7 @@ public static class CommsEndpoints
         {
             if (Validate(req) is { } err) return err;
             var p = new CustomPersona { Name = req.Name!.Trim(), TagEmoji = Emoji(req.Emoji), SystemPrompt = req.Prompt!.Trim() };
-            s.SaveCustomPersona(p);
+            if (!s.SaveCustomPersona(p)) return ApiResults.Error(503, "STORAGE_UNAVAILABLE", "페르소나를 저장하지 못했습니다. 잠시 후 다시 시도하세요.");
             hub.Broadcast("state.changed", new { keys = new[] { "personas" } });
             return ApiResults.Ok(p);
         });
@@ -93,7 +93,7 @@ public static class CommsEndpoints
             p.Name = req.Name!.Trim();
             p.TagEmoji = Emoji(req.Emoji);
             p.SystemPrompt = req.Prompt!.Trim();
-            s.SaveCustomPersona(p);
+            if (!s.SaveCustomPersona(p)) return ApiResults.Error(503, "STORAGE_UNAVAILABLE", "페르소나를 저장하지 못했습니다. 잠시 후 다시 시도하세요.");
             hub.Broadcast("state.changed", new { keys = new[] { "personas" } });
             return ApiResults.Ok(p);
         });

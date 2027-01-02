@@ -31,6 +31,13 @@ public static class GameEndpoints
     /// <summary>"서버_직업#2" → "서버_직업" (같은 서버·직업인지 가린다)</summary>
     private static string BaseOf(string key) { var i = key.IndexOf('#'); return i < 0 ? key : key[..i]; }
 
+    /// <summary>사용자지정 숙제를 바꾸고 최신 목록을 돌려준다. 저장하지 못했으면 503.</summary>
+    private static IResult Custom(CustomHomeworkStore c, Func<bool> change, string invalid)
+    {
+        try { return change() ? ApiResults.Ok(c.Snapshot()) : ApiResults.Error(400, "VALIDATION", invalid); }
+        catch (IOException ex) { return ApiResults.Error(503, "STORAGE_UNAVAILABLE", ex.Message); }
+    }
+
     public static void Map(WebApplication app)
     {
         var api = app.MapGroup("/api");
@@ -132,6 +139,7 @@ public static class GameEndpoints
             // 파일이 바뀌었으니 각 저장소가 다시 읽는다(10초 폴링을 기다리지 않는다)
             hw.Service.RefreshExternal(); snapshots.RefreshExternal(); accounts.RefreshExternal();
             if (wasCurrent) state.SetCurrentKey(req.Into);
+            v.MoveCharacterExtras(req.From, req.Into);
             hub.Broadcast("state.changed", new { keys = new[] { "accounts", "header", "profile" } });
             hub.Broadcast("homework.changed", new { characterKey = req.Into, ids = Array.Empty<string>(), reason = "merge" });
             return ApiResults.Ok(new { from = req.From, into = req.Into, r.Message, r.HistoryRecords, r.HomeworkItems });
@@ -142,7 +150,7 @@ public static class GameEndpoints
             if (string.IsNullOrWhiteSpace(key)) return ApiResults.Error(400, "VALIDATION", "캐릭터가 필요합니다.");
             if (!v.IsKnownCharacter(key)) return ApiResults.Error(404, "NOT_FOUND", "기록에 없는 캐릭터입니다.");
             if (v.IsCurrentCharacter(key)) return ApiResults.Error(409, "CONFLICT", "지금 접속 중인 캐릭터는 지울 수 없습니다.");
-            v.RemoveCharacter(key);
+            if (!v.RemoveCharacter(key)) return ApiResults.Error(503, "STORAGE_UNAVAILABLE", "캐릭터 기록을 지우지 못했습니다. 잠시 후 다시 시도하세요.");
             hub.Broadcast("state.changed", new { keys = new[] { "accounts" } });
             return ApiResults.Ok(new { removed = key });
         });
@@ -241,10 +249,10 @@ public static class GameEndpoints
         // ── 숙제 (FR-HW) ──
         // 숙제 탭의 사용자지정 칸(웹앱 전용): 칸 목록·이름은 공통, 켜짐은 캐릭터별
         api.MapGet("/custom-homework", (CustomHomeworkStore c) => ApiResults.Ok(c.Snapshot()));
-        api.MapPost("/custom-homework/columns", (CustomHomeworkStore c) => c.Add() ? ApiResults.Ok(c.Snapshot()) : ApiResults.Error(400, "VALIDATION", $"사용자지정은 {CustomHomeworkStore.MaxColumns}개까지 만들 수 있습니다."));
-        api.MapPut("/custom-homework/columns/{id}", (string id, CustomColumnRequest req, CustomHomeworkStore c) => c.Rename(id, req.Title ?? "") ? ApiResults.Ok(c.Snapshot()) : ApiResults.Error(400, "VALIDATION", "이름이 비었거나 없는 칸입니다."));
-        api.MapDelete("/custom-homework/columns/{id}", (string id, CustomHomeworkStore c) => c.Remove(id) ? ApiResults.Ok(c.Snapshot()) : ApiResults.Error(400, "VALIDATION", "마지막 한 칸은 지울 수 없습니다."));
-        api.MapPut("/custom-homework/checks", (CustomCheckRequest req, CustomHomeworkStore c) => c.Set(req.CharacterKey ?? "", req.Id ?? "", req.On) ? ApiResults.Ok(c.Snapshot()) : ApiResults.Error(400, "VALIDATION", "캐릭터나 칸을 찾을 수 없습니다."));
+        api.MapPost("/custom-homework/columns", (CustomHomeworkStore c) => Custom(c, () => c.Add(), $"사용자지정은 {CustomHomeworkStore.MaxColumns}개까지 만들 수 있습니다."));
+        api.MapPut("/custom-homework/columns/{id}", (string id, CustomColumnRequest req, CustomHomeworkStore c) => Custom(c, () => c.Rename(id, req.Title ?? ""), "이름이 비었거나 없는 칸입니다."));
+        api.MapDelete("/custom-homework/columns/{id}", (string id, CustomHomeworkStore c) => Custom(c, () => c.Remove(id), "마지막 한 칸은 지울 수 없습니다."));
+        api.MapPut("/custom-homework/checks", (CustomCheckRequest req, CustomHomeworkStore c) => Custom(c, () => c.Set(req.CharacterKey ?? "", req.Id ?? "", req.On), "캐릭터나 칸을 찾을 수 없습니다."));
 
         // 오토 이력: 주변 탭 버튼이 "서버|직업|칭호"를 이력에 넣고 뺀다
         api.MapPut("/auto-history", (AutoHistoryRequest req, AutoWatch w) =>
@@ -315,18 +323,6 @@ public static class GameEndpoints
                 var change = hw.Service.ResetAll(state.CurrentKey ?? GameViews.CharacterKey(state.Character), includeAccount.Value);
                 hw.Notify(change);
                 return ApiResults.Ok(change);
-            }
-            catch (IOException ex) { return ApiResults.Error(503, "STORAGE_UNAVAILABLE", ex.Message); }
-        });
-
-        // 나이트메어 드릴 점수(구역·랭킹)만 모든 캐릭터에서 초기화 (시즌이 바뀔 때). 화면이 확인 대화상자를 먼저 띄운다.
-        api.MapPost("/homework/reset-drill", (HomeworkWatcher hw, GameStateCache state) =>
-        {
-            try
-            {
-                var (count, change) = hw.Service.ResetDrillAllCharacters(state.CurrentKey ?? (state.Character == null ? "" : GameViews.CharacterKey(state.Character)));
-                if (change != null) hw.Notify(change);
-                return ApiResults.Ok(new { characters = count });
             }
             catch (IOException ex) { return ApiResults.Error(503, "STORAGE_UNAVAILABLE", ex.Message); }
         });

@@ -52,4 +52,14 @@ public class IdentityFingerprintStoreTests : IDisposable
         s.Observe(Fp("몰리_힐러", 7100));
         Assert.Single(File.ReadAllLines(Path.Combine(_dir, IdentityFingerprintStore.ShadowFileName)));
     }
+
+    [Fact]
+    public void AShadowFileOverTheLimit_IsMovedAside()
+    {
+        var path = Path.Combine(_dir, IdentityFingerprintStore.ShadowFileName);
+        using (var f = File.Create(path)) f.SetLength(IdentityFingerprintStore.MaxShadowBytes + 1);
+        Make().Observe(Fp("몰리_힐러", 7000));
+        Assert.Single(File.ReadAllLines(path));
+        Assert.Equal(IdentityFingerprintStore.MaxShadowBytes + 1, new FileInfo(path + ".old").Length);
+    }
 }
