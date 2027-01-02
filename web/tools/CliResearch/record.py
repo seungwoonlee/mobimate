@@ -5,7 +5,7 @@
 
 - 상태를 바꾸는 명령(execute_/complete_/play_/change_/stop_/stand_/write_)은 절대 호출하지 않는다.
 - 빠른 명령은 2초, 보통은 10초, 무거운 명령(목록류)은 60초마다 읽는다.
-- CLI 실행 파일이 바뀌면(게임 업데이트) capabilities와 숨은 명령 후보를 다시 확인해 기록한다.
+- CLI 실행 파일이 바뀌면(게임 업데이트) capabilities를 다시 확인해 기록한다.
 - 출력: web/tools/CliResearch/records/YYYY-MM-DD.jsonl (git에 넣지 않는다)  (한 줄 = {"t", "cmd", "changes": [[path, old, new], ...]} 또는 {"t", "event", ...})
 """
 import concurrent.futures as cf
@@ -25,10 +25,6 @@ NORMAL = ['get_my_info', 'get_daily_missions', 'get_weekly_missions', 'get_inven
           'get_growth_guide']   # 10초 (성장 가이드: 06:00 전후 RemainingCount·IsCompleted 변화 실측, 2026-12-19)
 SLOW = ['get_items', 'get_altering_works', 'get_near_npcs', 'get_instruments', 'get_music_scores',
         'get_social_actions', 'get_gatherable_items', 'get_craftable_items', 'get_alterable_items']      # 60초
-# 게임 데이터에 이름은 있지만 2026-10-22 현재 unknown_command인 조회 명령: 열리는지 감시한다
-HIDDEN = ['get_chats', 'get_camera_state', 'get_dialogue_host_state', 'get_login_state',
-          'get_quick_navigation_shortcuts', 'get_housing_inventory', 'get_housing_placements',
-          'get_housing_placement_mode_state', 'get_photo_mode_state', 'list_dev_actions', 'game_list_destinations']
 # 매 순간 바뀌어 사건 분석에 방해만 되는 필드(기록은 하되 10초에 한 번만)
 NOISY = ('Vitals.', 'WorldPosition.', 'ErinnNow', '.Distance', 'Performance.ElapsedSeconds', 'Performance.RemainingSeconds')
 
@@ -110,12 +106,11 @@ def main():
                 continue
 
             m = os.path.getmtime(CLI)
-            if m != exe_mtime:   # 시작 때와 CLI가 갱신될 때마다 명령 목록·숨은 명령을 다시 확인
+            if m != exe_mtime:   # 시작 때와 CLI가 갱신될 때마다 명령 목록을 다시 확인
                 caps = call('capabilities')
                 names = sorted(c.get('Command') for c in caps.get('commands', []))
-                hidden = {h: ('unknown' if call(h).get('error') == 'unknown_command' else 'OPEN') for h in HIDDEN}
                 write({'event': 'capabilities', 'cli_mtime': dt.datetime.fromtimestamp(m).isoformat(), 'commands': names,
-                       'loading': caps.get('loading'), 'hidden': hidden})
+                       'loading': caps.get('loading')})
                 exe_mtime = m
 
             run = [c for c in due if due[c] <= now]
