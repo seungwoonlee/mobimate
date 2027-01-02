@@ -32,7 +32,8 @@ public class AutoWatcherTests
         var status = new StatusMonitor(cli, new FakeGameProcess(), hub, options, NullLogger<StatusMonitor>.Instance);
         Assert.Equal(GameConnection.Connected, await status.CheckNowAsync());
         var auto = new AutoWatch();
-        var watcher = new AutoWatcher(new GameQueries(cli, new FakeGameProcess(), new QueryCache(), options), status, options, auto, hub, NullLogger<AutoWatcher>.Instance);
+        var dir = Path.Combine(Path.GetTempPath(), "mm-none-" + Guid.NewGuid().ToString("N"));   // 저장하지 않으므로 만들지 않는다
+        var watcher = new AutoWatcher(new GameQueries(cli, new FakeGameProcess(), new QueryCache(), options), status, options, auto, new EncounterWatch(new RudeStore(dir), new AutoHistoryStore(dir), hub, NullLogger<EncounterWatch>.Instance), hub, NullLogger<AutoWatcher>.Instance);
         cli.Calls.Clear();
 
         var now = DateTimeOffset.UtcNow;

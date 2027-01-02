@@ -78,7 +78,7 @@ public class DungeonClearedWatchTests
             using var host = new TestHost { WatchInterval = "00:00:00.200" };
             var c = await host.LocalAsync();
             await TestHost.Data(await c.GetAsync("/api/header"));   // 헤더가 맵·활동을 읽는다
-            await UntilAsync(() => host.CliCalls().Count(x => x.Contains("get_my_info")) >= 4, "감시가 읽기 시작");
+            await UntilAsync(() => host.CliCalls().Count(x => x.Contains("get_my_info")) >= 6, "감시가 읽기 시작");   // 맵이 바뀐 직후 세 틱은 던전인지 확인하느라 활동을 읽는다(FR-DT-37)
             var before = ActivityCalls(host);
             var infoBefore = host.CliCalls().Count(x => x.Contains("get_my_info"));
             await UntilAsync(() => host.CliCalls().Count(x => x.Contains("get_my_info")) >= infoBefore + 8, "감시가 더 읽음");

@@ -9,7 +9,7 @@ namespace MobiMate.Web.Services;
 /// 헤더를 읽을 때마다 GameStateCache·SnapshotManager(세션 변화량)를 갱신하고 SSE "header"로 다른 기기에도 알린다.
 /// </summary>
 public sealed class GameViews(GameQueries q, GameStateCache state, SnapshotManager snapshots, SseHub hub, CutoffCatalog cutoffs,
-    FavoritesStore favorites, AccountStore accounts, HomeworkService homework, WorkCategoryCatalog workKinds, CombatScoreGuard guard, MobiMateOptions options, IHostApplicationLifetime life, ILogger<GameViews> log, RankingService rankings, AutoWatch autoWatch, AccountWalletStore wallet, CharacterWalletStore charWallet, CoinPhaseStore coinPhase, RudeStore rude)
+    FavoritesStore favorites, AccountStore accounts, HomeworkService homework, WorkCategoryCatalog workKinds, CombatScoreGuard guard, MobiMateOptions options, IHostApplicationLifetime life, ILogger<GameViews> log, RankingService rankings, AutoWatch autoWatch, AccountWalletStore wallet, CharacterWalletStore charWallet, CoinPhaseStore coinPhase, RudeStore rude, EncounterWatch encounters)
 {
     private readonly ConcurrentDictionary<string, Dictionary<string, int>> _bagBaselines = new(StringComparer.OrdinalIgnoreCase);
     private readonly ConcurrentDictionary<string, byte> _unclassifiedWorks = new();   // 분류표에 없는 가공품은 한 번만 기록한다 (FR-DT-20)
@@ -390,6 +390,18 @@ public sealed class GameViews(GameQueries q, GameStateCache state, SnapshotManag
 
     private static object RudeView(RudeEntry e, bool unsure) => new { id = e.Id, memo = e.Memo, realm = e.Realm, job = e.Job, title = e.Title, markedAt = e.MarkedAt, count = e.Count, unsure };
 
+    private IEnumerable<object> Gone(List<(WatchedPlayer P, AutoSuspect? Left)> list)
+    {
+        var marks = rude.Match(list.Select(x => new NearPcItem(x.P.Realm, x.P.Title, 0, x.P.Level, x.P.Job, x.P.CombatScore, false, false, false, false, LivingScore: x.P.Living, AttractivenessScore: x.P.Attract)).ToList(), follow: false);
+        return list.Select((x, i) => new
+        {
+            reason = x.Left?.Reason.ToString().ToLowerInvariant(),   // missing(안 보임) / deserter(탈주) / null(끝까지 함께함)
+            job = x.P.Job, realm = x.P.Realm, level = x.P.Level, combatScore = x.P.CombatScore, title = x.P.Title,
+            seconds = (int)(x.Left?.For.TotalSeconds ?? 0), intensity = Math.Round(x.Left?.Intensity ?? 0, 2),
+            living = x.P.Living, attract = x.P.Attract, rude = marks[i] is { } m ? RudeView(m.Entry, m.Unsure) : null,
+        }).ToList();
+    }
+
     public async Task<CliData<object>> NearbyAsync(CancellationToken ct)
     {
         var r = await q.Get<List<NearPcItem>>("get_near_pcs", ct);
@@ -404,9 +416,9 @@ public sealed class GameViews(GameQueries q, GameStateCache state, SnapshotManag
         var suspects = autoWatch.Suspects();
         var absent = (Func<AutoSuspect, bool>)(x => x.Reason is AutoSuspicionReason.Missing or AutoSuspicionReason.Deserter);   // 안 보이는 사람(탈주 포함)은 목록에 없어 따로 보인다
         var present = suspects.Where(x => !absent(x)).ToDictionary(x => x.Key);
-        var left = suspects.Where(absent).ToList();
-        var leftRudes = rude.Match(left.Select(x => new NearPcItem(x.Player.Realm, x.Player.Title ?? "", 0, x.Player.Level, x.Player.Job, x.Player.CombatScore, false, false, false, false,
-            LivingScore: x.Player.Living, AttractivenessScore: x.Player.Attract)).ToList(), follow: false);
+        // 지금 목록에 없는 사람: 던전 안이면 한동안 안 보이는 사람, 나온 뒤면 마지막 던전에서 만난 사람(FR-DT-37). 둘 다 그 자리에서 비매너로 찜할 수 있다
+        var here = ranked.Select(e => WatchedPlayer.KeyOf(e.Pc)).ToHashSet();
+        var recent = encounters.Inside || autoWatch.InInstance() ? [] : encounters.Recent(DateTimeOffset.UtcNow).Where(x => !here.Contains(WatchedPlayer.KeyOf(x.Pc))).Select(x => (WatchedPlayer.From(x.Pc), x.Left)).ToList();
         var hist = autoWatch.History;
         var rudes = rude.Match(ranked.Select(e => e.Pc).ToList());
         var sameCount = ranked.Select(e => WatchedPlayer.HistoryKey(e.Pc.RealmName, e.Pc.JobName, e.Pc.Title)).Where(k => k != null).GroupBy(k => k!).ToDictionary(g => g.Key, g => g.Count());
@@ -418,12 +430,8 @@ public sealed class GameViews(GameQueries q, GameStateCache state, SnapshotManag
             myRealm = state.Character?.RealmName,   // 화면은 서버가 다른 사람에게만 "직업 (서버)"로 서버를 붙인다
             // 오토 의심 표식: 상황 파악을 못 하는 듯한 사람 — 누워 있음(lying)·혼자 전투 안 함(idle)·혼자 연주(playing)·혼자 멀리(far) / 함께 보이다가 사라진 사람(missing, 목록에 없어 따로 준다).
             // seconds = 조건이 이어진 초 카운터, intensity = 짙기 0..1 (기준을 넘으면 켜지고 점점 짙어진다. 풀리면 목록에서 바로 빠진다)
-            missing = left.Select((x, i) => new
-            {
-                reason = x.Reason.ToString().ToLowerInvariant(),   // missing(안 보임) / deserter(탈주)
-                job = x.Player.Job, realm = x.Player.Realm, level = x.Player.Level, combatScore = x.Player.CombatScore, title = x.Player.Title, seconds = (int)x.For.TotalSeconds, intensity = Math.Round(x.Intensity, 2),
-                living = x.Player.Living, attract = x.Player.Attract, rude = leftRudes[i] is { } lm ? RudeView(lm.Entry, lm.Unsure) : null,   // 떠난 뒤에도 비매너로 찜할 수 있게(2027-01-02)
-            }),
+            missing = Gone(suspects.Where(absent).Select(x => (x.Player, (AutoSuspect?)x)).ToList()),
+            recent = Gone(recent),
             rudeList = rude.All().Select(e => RudeView(e, false)),
             players = ranked.Select((e, i) => new
             {

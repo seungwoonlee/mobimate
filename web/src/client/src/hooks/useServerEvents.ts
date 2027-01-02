@@ -99,8 +99,8 @@ export function useServerEvents() {
           if ((data as { state?: string })?.state === 'connected') void queryClient.invalidateQueries({ type: 'active' });
           break;
         case 'toast': {
-          const t = data as { level?: string; message?: string };
-          if (t?.message) toast(t.message, (t.level as ToastLevel) ?? 'info');
+          const t = data as { level?: string; message?: string; seconds?: number };
+          if (t?.message) toast(t.message, (t.level as ToastLevel) ?? 'info', t.seconds);
           break;
         }
         case 'gather':

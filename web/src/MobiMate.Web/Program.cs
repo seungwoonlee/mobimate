@@ -113,6 +113,7 @@ builder.Services.AddSingleton(sp =>
 });
 builder.Services.AddSingleton<AutoWatch>();
 builder.Services.AddSingleton<SseHub>();
+builder.Services.AddSingleton<EncounterWatch>();
 builder.Services.AddSingleton<CombatScoreGuard>();
 builder.Services.AddSingleton<GameViews>();
 builder.Services.AddSingleton<GameActions>();

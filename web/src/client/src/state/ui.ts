@@ -35,7 +35,7 @@ interface UiState {
   closeSheet: () => void;
 
   toasts: Toast[];
-  toast: (message: string, level?: ToastLevel) => void;
+  /** seconds: 떠 있는 시간(없으면 danger 6초, 그 밖에는 3.8초) */ toast: (message: string, level?: ToastLevel, seconds?: number) => void;
   dismiss: (id: number) => void;
 
   sse: SseState;
@@ -102,10 +102,10 @@ export const useUi = create<UiState>((set, get) => ({
   closeSheet: () => set({ dockOpen: false }),
 
   toasts: [],
-  toast: (message, level = 'ok') => {
+  toast: (message, level = 'ok', seconds = level === 'danger' ? 6 : 3.8) => {
     const id = nextId++;
     set(s => ({ toasts: [...s.toasts.slice(-3), { id, level, message }] }));
-    window.setTimeout(() => set(s => ({ toasts: s.toasts.filter(t => t.id !== id) })), level === 'danger' ? 6000 : 3800);
+    window.setTimeout(() => set(s => ({ toasts: s.toasts.filter(t => t.id !== id) })), seconds * 1000);
   },
   dismiss: id => set(s => ({ toasts: s.toasts.filter(t => t.id !== id) })),
 

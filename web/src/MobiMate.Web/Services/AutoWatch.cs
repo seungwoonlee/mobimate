@@ -65,6 +65,9 @@ public sealed class AutoWatch
         if (entered) Entered?.Invoke();
     }
 
+    /// <summary>지금 감시 중인 지역의 이름인가. 막 나와 마을 사람을 읽은 값을 던전에서 만난 사람으로 넣지 않게 한다.</summary>
+    public bool IsSpace(string? space) { lock (_lock) return _space != null && _space == space?.Trim(); }
+
     public bool InInstance(DateTimeOffset? now = null)
     {
         lock (_lock) return _inInstance && (now ?? DateTimeOffset.UtcNow) - _instanceAt < InstanceFreshFor;
