@@ -19,7 +19,6 @@ public sealed record NicknameRequest(string? Nickname);
 public sealed record MergeCharactersRequest(string? From, string? Into);
 public sealed record FavoriteRequest(string? Name, bool? Favorite);
 public sealed record StockTargetRequest(string? Name, int? Target);
-public sealed record MarketWantRequest(List<string?>? Names);
 public sealed record AutoGrowRequest(string? Character, bool? On);
 public sealed record MembershipRequest(string? Character, int? Days);
 public sealed record AssignRequest(string? Character, string? Account);
@@ -167,7 +166,7 @@ public static class GameEndpoints
 
         // 계정 전체 보유량 (가방 탭): 캐릭터별로 마지막에 읽은 가방·캐릭터 창고와 계정 창고를 계정 단위로 합산한다.
         // 열은 그 계정의 모든 캐릭터다(아직 보유량을 읽지 못한 캐릭터도 atUtc=null로 넣어 빈 열로 보인다).
-        api.MapGet("/stock", (StockStore s, AccountStore accounts, GameStateCache state, FavoritesStore fav, SnapshotManager snapshots, MarketPriceService market) =>
+        api.MapGet("/stock", (StockStore s, AccountStore accounts, GameStateCache state, FavoritesStore fav, SnapshotManager snapshots) =>
         {
             var data = accounts.Snapshot();
             var profiles = snapshots.GetAllProfiles()
@@ -176,15 +175,9 @@ public static class GameEndpoints
             var times = s.ReadTimes();
             var keys = times.Keys.Concat(profiles.Keys).Distinct(StringComparer.Ordinal).ToList();
             var current = state.CurrentKey is { } ck ? AccountGrouper.AccountOf(data, ck) : null;
-            var prefs = s.Prefs();
-            var favorites = fav.Snapshot().Items;
-            // 거래소 가격: 저장된 값을 바로 쓰고, 1시간이 지났거나 처음 보는 이름이면 뒤에서 읽는다(기다리지 않는다)
             var groups = keys.GroupBy(k => AccountGrouper.AccountOf(data, k))
                 .Where(g => g.Any(times.ContainsKey))   // 보유량을 하나도 못 읽은 계정은 뺀다
                 .ToList();
-            var aggregated = groups.ToDictionary(g => g.Key, g => s.Aggregate(g));
-            market.Want(aggregated.Values.SelectMany(rs => rs.Select(r => r.Name)).Concat(prefs.Targets.Keys).Concat(favorites.Select(HomeworkText.StripTags)));
-            var prices = market.Snapshot();
             long Combat(string k) => profiles.TryGetValue(k, out var p) ? p.History.LastOrDefault()?.CombatScore ?? 0 : 0;
             string Label(string k) => profiles.TryGetValue(k, out var p) && !string.IsNullOrWhiteSpace(p.CustomName) ? p.CustomName : (profiles.TryGetValue(k, out var q) ? q.JobName : k);
             return ApiResults.Ok(new
@@ -198,24 +191,15 @@ public static class GameEndpoints
                         key = k, label = Label(k),
                         atUtc = times.TryGetValue(k, out var at) ? new DateTimeOffset(at, TimeSpan.Zero) : (DateTimeOffset?)null,
                     }).ToList(),
-                    rows = aggregated[g.Key].Select(r => new
+                    rows = s.Aggregate(g).Select(r => new
                     {
                         name = r.Name, category = r.Category, total = r.Total, account = r.Account,
                         holders = r.Holders.Select(h => new { character = h.Character, bag = h.Bag, storage = h.Storage }),
                     }),
                 }),
-                prefs,
-                favorites,
-                // 이름 → { price(데카, 매물 없으면 null), tradable }. 보유 0인 관리 재료도 여기서 찾는다
-                prices = prices.ToDictionary(kv => kv.Key, kv => new { price = kv.Value.Price, tradable = kv.Value.Tradable }),
+                prefs = s.Prefs(),
+                favorites = fav.Snapshot().Items,
             });
-        });
-        // 보유 0인 관리 재료처럼 서버가 모르는 이름의 가격도 읽게 한다(1시간 규칙은 같다)
-        api.MapPost("/stock/prices", (MarketWantRequest req, MarketPriceService market) =>
-        {
-            var names = (req.Names ?? new()).Select(n => n?.Trim() ?? "").Where(n => n.Length is >= 2 and <= 100).Distinct().Take(1000).ToList();
-            market.Want(names);
-            return ApiResults.Ok(new { count = names.Count });
         });
         api.MapPut("/stock/target", (StockTargetRequest req, StockStore s, SseHub hub) =>
         {
