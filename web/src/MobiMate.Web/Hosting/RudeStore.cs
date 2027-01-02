@@ -30,12 +30,12 @@ public sealed class RudeStore
     private readonly object _lock = new();
     private readonly string _path;
     private readonly JsonFileStore _store = new();
-    private readonly List<RudeEntry> _data = [];
+    private List<RudeEntry> _data = [];
 
     public RudeStore(string storageDir)
     {
         _path = Path.Combine(storageDir, FileName);
-        if (_store.TryLoad<List<RudeEntry>>(_path, out var d) == LoadStatus.Loaded && d != null) _data = d;
+        _data = _store.Load<List<RudeEntry>>(_path) ?? new();
     }
 
     /// <summary>최근에 찜한 순</summary>

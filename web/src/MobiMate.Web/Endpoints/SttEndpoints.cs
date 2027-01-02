@@ -156,7 +156,6 @@ public static class SttEndpoints
         api.MapPost("/devices/test", async (HttpContext ctx, SttService stt, CancellationToken ct) =>
         {
             if (SttGuard.CheckWrite(ctx) is { } bad) return bad;
-            if (SttGuard.CheckPcOnly(ctx) is { } notPc) return notPc;
             var o = await stt.TestMicAsync(TimeSpan.FromMilliseconds(1500), ct);
             if (o.Busy) return ApiResults.Error(StatusCodes.Status409Conflict, "STT_BUSY", "듣는 중이거나 시험 중입니다.");
             if (o.Failure != null) return ApiResults.Error(StatusCodes.Status503ServiceUnavailable, SttService.ErrorCode(o.Failure.Kind), o.Failure.Message);
@@ -171,7 +170,6 @@ public static class SttEndpoints
         api.MapPost("/qwen3/install", (HttpContext ctx, [FromKeyedServices("qwen3")] SttModelInstaller installer) =>
         {
             if (SttGuard.CheckWrite(ctx) is { } bad) return bad;
-            if (SttGuard.CheckPcOnly(ctx) is { } notPc) return notPc;
             var r = installer.Start();
             return ApiResults.Ok(new { started = r == SttInstallStart.Started, alreadyInstalled = r == SttInstallStart.AlreadyInstalled, install = SttModelInstaller.Dto(installer.State) });
         });
@@ -179,19 +177,17 @@ public static class SttEndpoints
         api.MapPost("/model/install", (HttpContext ctx, SttModelInstaller installer) =>
         {
             if (SttGuard.CheckWrite(ctx) is { } bad) return bad;
-            if (SttGuard.CheckPcOnly(ctx) is { } notPc) return notPc;
             var r = installer.Start();   // 이미 받는 중이거나 설치돼 있어도 오류가 아니다: 현재 상태를 돌려준다
             return ApiResults.Ok(new { started = r == SttInstallStart.Started, alreadyInstalled = r == SttInstallStart.AlreadyInstalled, install = SttModelInstaller.Dto(installer.State) });
         });
 
         // ── 학습 내용 (FR-VC-08 ⑥): 보기·끄기·지우기는 PC 본체에서만. 낱말에 이름이 섞일 수 있어 폰에서는 보지 못하게 한다. ──
-        api.MapGet("/vocab", (HttpContext ctx, VoiceVocabulary v) =>
-            SttGuard.CheckPcOnly(ctx) is { } bad ? bad : ApiResults.Ok(v.View()));
+        api.MapGet("/vocab", (VoiceVocabulary v) =>
+            ApiResults.Ok(v.View()));
 
         api.MapPut("/vocab", (HttpContext ctx, VocabLearningRequest req, VoiceVocabulary v) =>
         {
             if (SttGuard.CheckWrite(ctx) is { } bad) return bad;
-            if (SttGuard.CheckPcOnly(ctx) is { } notPc) return notPc;
             if (req.LearningOn is { } on) v.SetLearning(on);
             return ApiResults.Ok(v.View());
         });
@@ -199,7 +195,6 @@ public static class SttEndpoints
         api.MapPost("/vocab/pair", (HttpContext ctx, VocabPairRequest req, VoiceVocabulary v) =>
         {
             if (SttGuard.CheckWrite(ctx) is { } bad) return bad;
-            if (SttGuard.CheckPcOnly(ctx) is { } notPc) return notPc;
             if (string.IsNullOrEmpty(req.From) || string.IsNullOrEmpty(req.To)) return ApiResults.Error(StatusCodes.Status400BadRequest, "VALIDATION", "from과 to가 필요합니다.");
             var found = req.Action switch
             {
@@ -215,7 +210,6 @@ public static class SttEndpoints
         api.MapPost("/vocab/word", (HttpContext ctx, VocabWordRequest req, VoiceVocabulary v) =>
         {
             if (SttGuard.CheckWrite(ctx) is { } bad) return bad;
-            if (SttGuard.CheckPcOnly(ctx) is { } notPc) return notPc;
             if (string.IsNullOrEmpty(req.Word)) return ApiResults.Error(StatusCodes.Status400BadRequest, "VALIDATION", "word가 필요합니다.");
             return v.RemoveWord(req.Word) ? ApiResults.Ok(v.View()) : ApiResults.Error(StatusCodes.Status404NotFound, "NOT_FOUND", "그런 낱말이 없습니다.");
         });
@@ -252,7 +246,6 @@ public static class SttEndpoints
         api.MapPost("/vocab/clear", (HttpContext ctx, VoiceVocabulary v) =>
         {
             if (SttGuard.CheckWrite(ctx) is { } bad) return bad;
-            if (SttGuard.CheckPcOnly(ctx) is { } notPc) return notPc;
             v.Clear();
             return ApiResults.Ok(v.View());
         });
@@ -260,23 +253,20 @@ public static class SttEndpoints
         // 설치된 Ollama 모델 목록 (교정 모델 고르기용). 이 PC의 Ollama만 부른다.
         api.MapGet("/refine/models", async (HttpContext ctx, WebSettingsStore s) =>
         {
-            if (SttGuard.CheckPcOnly(ctx) is { } bad) return bad;
             var names = await new OllamaService().GetInstalledModelsAsync(ctx.RequestAborted);
             var models = names.Where(n => !n.Contains("embed", StringComparison.OrdinalIgnoreCase))
                 .Select(n => new { name = n, cloud = OllamaVoiceRefiner.IsCloud(n) }).OrderBy(m => m.cloud).ThenBy(m => m.name).ToList();
             return ApiResults.Ok(new { online = names.Count > 0, models, selected = s.Current.SttRefineModel ?? OllamaVoiceRefiner.DefaultModel });
         });
 
-        api.MapGet("/settings", (HttpContext ctx, WebSettingsStore s) =>
+        api.MapGet("/settings", (WebSettingsStore s) =>
         {
-            if (SttGuard.CheckPcOnly(ctx) is { } bad) return bad;
             return ApiResults.Ok(ToDto(s.Current));
         });
 
         api.MapPut("/settings", (HttpContext ctx, SttSettingsRequest req, WebSettingsStore s, HotkeyService hotkeys, IVoiceRefiner refiner, ISttEngineProvider engines) =>
         {
             if (SttGuard.CheckWrite(ctx) is { } bad) return bad;
-            if (SttGuard.CheckPcOnly(ctx) is { } notPc) return notPc;
             if (req.MaxSeconds is < 1 or > 60) return ApiResults.Error(StatusCodes.Status400BadRequest, "VALIDATION", "듣는 시간은 1~60초입니다.");
             if (req.SpacingLevel is < 0 or > 2) return ApiResults.Error(StatusCodes.Status400BadRequest, "VALIDATION", "띄어쓰기 강도는 0(보수적)~2(적극적)입니다.");
             if (req.RefineMs is < 500 or > 10000) return ApiResults.Error(StatusCodes.Status400BadRequest, "VALIDATION", "다듬기 제한 시간은 0.5~10초입니다.");

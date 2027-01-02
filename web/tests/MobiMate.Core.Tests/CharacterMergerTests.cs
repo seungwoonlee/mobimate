@@ -181,12 +181,19 @@ public class CharacterMergerTests : IDisposable
     }
 
     [Fact]
-    public void Preview_CountsWhatWillBeMerged()
+    public void Merge_WhenTheLastFileCannotBeWritten_RestoresTheFilesAlreadyWritten()
     {
         Seed();
-        var p = Merger().Preview(Dup, Orig);
-        Assert.True(p.FromExists && p.IntoExists && p.HasSnapshot && p.HasAssignment);
-        Assert.Equal(3, p.HistoryRecords);
-        Assert.Equal(1, p.HomeworkItems);
+        var before = Files();
+        // 읽기는 되지만 바꿔 쓰지는 못한다: 숙제·계정·스냅숏을 쓴 뒤 마지막 기록 DB에서 실패한다
+        using (new FileStream(Path.Combine(_dir, "character_history_db.json"), FileMode.Open, FileAccess.Read, FileShare.Read))
+        {
+            var r = Merger().Merge(Dup, Orig);
+            Assert.False(r.Ok);
+            Assert.Contains("원래대로 되돌림", r.Message);
+        }
+        Assert.Equal(before, Files());
+        Assert.Empty(Directory.GetFiles(_dir, "*.tmp*"));
+        Assert.True(Merger().Merge(Dup, Orig).Ok);
     }
 }

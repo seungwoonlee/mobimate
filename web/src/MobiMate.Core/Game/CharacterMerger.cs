@@ -1,8 +1,5 @@
 namespace MobiMate;
 
-/// <summary>합치기 미리보기: 합쳐질 기록의 양 (확인 대화상자용).</summary>
-public sealed record MergePreview(bool FromExists, bool IntoExists, int HistoryRecords, int HomeworkItems, bool HasSnapshot, bool HasAssignment);
-
 /// <summary>합치기 결과. Ok가 아니면 아무것도 바뀌지 않았다(또는 되돌렸다).</summary>
 public sealed record MergeResult(bool Ok, string Message, int HistoryRecords = 0, int HomeworkItems = 0);
 
@@ -51,25 +48,6 @@ public sealed class CharacterMerger
         accounts ??= new AccountData();
         accounts.Accounts ??= new(); accounts.Assign ??= new(); accounts.Order ??= new();
         return new Loaded(snaps ?? new(), profiles ?? new(), file, accounts);
-    }
-
-    public MergePreview Preview(string fromKey, string intoKey)
-    {
-        try
-        {
-            return SharedStorageLock.For(_dir).Run(() =>
-            {
-                var hw = new HomeworkStore(_dir);
-                var l = Read(hw, out _);
-                if (l == null) return new MergePreview(false, false, 0, 0, false, false);
-                var from = l.Profiles.FirstOrDefault(p => p.CharacterKey == fromKey);
-                var into = l.Profiles.Any(p => p.CharacterKey == intoKey);
-                var items = l.Homework.Characters.TryGetValue(fromKey, out var led) ? led.Items.Count : 0;
-                return new MergePreview(from != null, into, from?.History.Count ?? 0, items,
-                    l.Snaps.Any(s => s.GetKey() == fromKey), l.Accounts.Assign.ContainsKey(fromKey));
-            });
-        }
-        catch (IOException) { return new MergePreview(false, false, 0, 0, false, false); }
     }
 
     public MergeResult Merge(string fromKey, string intoKey)
@@ -176,7 +154,9 @@ public sealed class CharacterMerger
         {
             if (before[path] == after[path]) continue;   // 바뀐 파일만
             if (write()) { written.Add(path); continue; }
-            foreach (var w in written) Restore(w, originals[w]);
+            var broken = written.Where(w => !Restore(w, originals[w])).Select(Path.GetFileName).ToList();
+            if (broken.Count > 0)
+                return new MergeResult(false, $"저장하지 못해 합치기를 취소했지만 일부 파일을 원래대로 되돌리지 못했습니다: {string.Join(", ", broken)}");
             return new MergeResult(false, "저장하지 못해 합치기를 취소했습니다(원래대로 되돌림). 잠시 후 다시 시도하세요.");
         }
         return new MergeResult(true, $"{fromKey} → {intoKey} 합침 (기록 {movedRecords}건, 숙제 항목 {movedItems}개)", movedRecords, movedItems);
@@ -184,12 +164,21 @@ public sealed class CharacterMerger
 
     private static string HwPath(HomeworkStore hw) => hw.FilePath;
 
-    private static void Restore(string path, string? text)
+    /// <summary>원래 내용으로 되돌린다(없던 파일이면 지운다). 도중에 꺼져도 반쪽 파일이 남지 않게 임시 파일에 쓴 뒤 바꾼다.</summary>
+    private static bool Restore(string path, string? text)
     {
-        try { if (text != null) File.WriteAllText(path, text); }
+        try
+        {
+            if (text == null) { File.Delete(path); return true; }
+            var temp = path + ".restore.tmp";
+            File.WriteAllText(temp, text);
+            File.Move(temp, path, overwrite: true);
+            return true;
+        }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             System.Diagnostics.Trace.TraceWarning($"합치기 되돌리기 실패({path}): {ex.Message}");
+            return false;
         }
     }
 

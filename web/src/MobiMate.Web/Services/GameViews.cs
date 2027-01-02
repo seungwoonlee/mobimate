@@ -9,7 +9,7 @@ namespace MobiMate.Web.Services;
 /// 헤더를 읽을 때마다 GameStateCache·SnapshotManager(세션 변화량)를 갱신하고 SSE "header"로 다른 기기에도 알린다.
 /// </summary>
 public sealed class GameViews(GameQueries q, GameStateCache state, SnapshotManager snapshots, SseHub hub, CutoffCatalog cutoffs,
-    FavoritesStore favorites, AccountStore accounts, HomeworkService homework, WorkCategoryCatalog workKinds, CombatScoreGuard guard, MobiMateOptions options, IHostApplicationLifetime life, ILogger<GameViews> log, RankingService rankings, AutoWatch autoWatch, AccountWalletStore wallet, CharacterWalletStore charWallet, CoinPhaseStore coinPhase, RudeStore rude, EncounterWatch encounters)
+    FavoritesStore favorites, AccountStore accounts, HomeworkService homework, WorkCategoryCatalog workKinds, CombatScoreGuard guard, MobiMateOptions options, IHostApplicationLifetime life, ILogger<GameViews> log, RankingService rankings, AutoWatch autoWatch, AccountWalletStore wallet, CharacterWalletStore charWallet, CustomHomeworkStore customHomework, CoinPhaseStore coinPhase, RudeStore rude, EncounterWatch encounters)
 {
     private readonly ConcurrentDictionary<string, Dictionary<string, int>> _bagBaselines = new(StringComparer.OrdinalIgnoreCase);
     private readonly ConcurrentDictionary<string, byte> _unclassifiedWorks = new();   // 분류표에 없는 가공품은 한 번만 기록한다 (FR-DT-20)
@@ -463,7 +463,20 @@ public sealed class GameViews(GameQueries q, GameStateCache state, SnapshotManag
         // 계정 정보를 못 지워도(파일 잠김 등) 응답 형태는 그대로다: 기록은 이미 지웠으므로 경고만 남긴다
         if (!accounts.Update(d => { AccountGrouper.RemoveCharacter(d, key); return true; }))
             log.LogWarning("캐릭터 {Key}의 기록은 지웠지만 계정 정보를 갱신하지 못했습니다(accounts.json을 읽거나 쓸 수 없음).", key);
+        ForExtras(key, () => charWallet.RemoveCharacter(key), () => customHomework.RemoveCharacter(key));
         return true;
+    }
+
+    /// <summary>합치기 뒤처리: 합치기(CharacterMerger)가 다루지 않는 웹앱 전용 값(재화·키우기 모드·사용자지정 체크)을 옮긴다.</summary>
+    public void MoveCharacterExtras(string from, string into) =>
+        ForExtras(from, () => charWallet.MoveCharacter(from, into), () => customHomework.MoveCharacter(from, into));
+
+    /// <summary>캐릭터 기록은 이미 바뀌었으므로 여기서 저장에 실패해도 경고만 남긴다.</summary>
+    private void ForExtras(string key, Func<bool> wallet, Action custom)
+    {
+        if (!wallet()) log.LogWarning("캐릭터 {Key}의 재화·키우기 모드 표시를 저장하지 못했습니다.", key);
+        try { custom(); }
+        catch (IOException ex) { log.LogWarning(ex, "캐릭터 {Key}의 사용자지정 체크를 저장하지 못했습니다.", key); }
     }
 
     /// <summary>지금 접속한 캐릭터가 읽은 재화 중 계정 공통인 것을 그 계정의 최신 값으로 남긴다. 캐릭터를 모르면 하지 않는다.</summary>

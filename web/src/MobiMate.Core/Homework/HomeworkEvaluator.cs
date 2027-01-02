@@ -736,7 +736,7 @@ public static partial class HomeworkEvaluator
     /// 가려지면 "missionClearedHere"(자동 완료), 못 가리면 아직 끝나지 않은 항목 모두에 "missionCleared"(클리어 추정, 눌러서 확인)를 남긴다.
     /// - 이 묶음의 항목이 이미 하나라도 끝났으면 카운터는 그것으로 설명되므로 아무것도 하지 않는다(레이드·어비스는 미션 목표가 1이라 첫 클리어만 센다. 필드 보스는 택1).
     /// - 지역·보스로 가리는 것은 카운터가 **막 오른** 관찰에서만 한다. 그 뒤 다른 레이드 지역에 들어갔다고 그 레이드를 완료로 보면 안 된다.
-    /// - 처음 보는 값(이번 주기의 기준)이 이미 1 이상이면 언제 어디서 깼는지 모르므로 후보가 하나뿐일 때만 가리고 아니면 추정으로 둔다.
+    /// - 처음 보는 값이나 지켜보지 않은 동안 오른 값은 이 캐릭터의 근거가 아니므로 쓰지 않는다.
     /// - 미션 목록이 없거나 해당 미션이 없으면 아무것도 건드리지 않는다(기준값도 그대로).
     /// </summary>
     private static Dictionary<string, HomeworkSuggestion> ObserveClearMissions(HomeworkLedger character, HomeworkCatalog catalog, HomeworkObservation obs, DateTimeOffset now)
@@ -765,27 +765,21 @@ public static partial class HomeworkEvaluator
             counts[group] = current;
             if (current <= 0) continue;
             if (items.Any(d => character.Items.TryGetValue(d.Id, out var st) && st.Completed)) continue;   // 이미 이 묶음의 항목이 끝났다
-            if (items.Count == 0) continue;
-
             var description = HomeworkText.StripTags(matched[0].Description);
-            var justRose = before is { } b && current > b;
-            if (!justRose) continue;   // 계정 공유 카운터: 처음 본 값이나 지켜보지 않은 동안 오른 값은 이 캐릭터의 근거가 아니다
+            if (before is not { } b || current <= b) continue;   // 계정 공유 카운터: 처음 본 값이나 지켜보지 않은 동안 오른 값은 이 캐릭터의 근거가 아니다
             HomeworkDefinition? pick = null;
-            if (justRose)
+            var inArea = items.Where(d => AreaNow(d, space)).ToList();
+            if (inArea.Count == 1) pick = inArea[0];
+            else if (inArea.Count == 0)
             {
-                var inArea = items.Where(d => AreaNow(d, space)).ToList();
-                if (inArea.Count == 1) pick = inArea[0];
-                else if (inArea.Count == 0)
-                {
-                    var recent = items.Where(d => seen.TryGetValue(d.Id, out var t) && now - t <= ClearSignalRecent).ToList();
-                    if (recent.Count == 1) pick = recent[0];
-                }
+                var recent = items.Where(d => seen.TryGetValue(d.Id, out var t) && now - t <= ClearSignalRecent).ToList();
+                if (recent.Count == 1) pick = recent[0];
             }
             var open = items.Where(d => d.Active).ToList();
             if (pick == null && open.Count == 1) pick = open[0];
 
-            if (pick != null) result[pick.Id] = new HomeworkSuggestion("missionClearedHere", description, before!.Value, current);
-            else foreach (var d in open) result[d.Id] = new HomeworkSuggestion("missionCleared", description, before!.Value, current);
+            if (pick != null) result[pick.Id] = new HomeworkSuggestion("missionClearedHere", description, b, current);
+            else foreach (var d in open) result[d.Id] = new HomeworkSuggestion("missionCleared", description, b, current);
         }
         return result;
     }

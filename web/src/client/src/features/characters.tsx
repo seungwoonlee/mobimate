@@ -23,15 +23,6 @@ export function lastSeenText(iso: string, now = Date.now()): string {
   return h < 48 ? `${h}시간 전` : `${Math.floor(h / 24)}일 전`;
 }
 
-/** 가득 찰 때까지 남은 시간: "3시간 20분" / "2일 4시간" */
-export function waitText(minutes: number): string {
-  const m = Math.max(0, Math.round(minutes));
-  if (m < 60) return `${m}분`;
-  const h = Math.floor(m / 60);
-  if (h < 48) return m % 60 ? `${h}시간 ${m % 60}분` : `${h}시간`;
-  return `${Math.floor(h / 24)}일 ${h % 24}시간`;
-}
-
 /**
  * 가득 차는 시점 안내(2026-10-24 승운): 남은 시간이 아니라 현실 시각으로 알린다 — "오늘 오후 08:10에" / "내일 오전 03:10에" / "10/12 오후 08:00에".
  * 몇 시에 접속해야 하는지가 바로 보인다.

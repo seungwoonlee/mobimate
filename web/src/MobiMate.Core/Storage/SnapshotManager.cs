@@ -78,6 +78,14 @@ public class CharacterProfile
     public DateTime LastSeen { get; set; } = DateTime.Now;
     public List<CharacterHistoryRecord> History { get; set; } = new();
 
+    /// <summary>잠금 밖에서 읽을 복사본: 기록이 추가돼도 읽는 쪽 목록은 바뀌지 않는다.</summary>
+    internal CharacterProfile Copy()
+    {
+        var copy = (CharacterProfile)MemberwiseClone();
+        copy.History = new(History);
+        return copy;
+    }
+
     public string DisplayName => string.IsNullOrWhiteSpace(CustomName)
         ? $"[{RealmName}] {JobName}"
         : $"[{RealmName}] {CustomName} ({JobName})";
@@ -335,15 +343,13 @@ public class SnapshotManager
         lock (_lock) _shared.Run(() => SaveLocked(true, true));
     }
 
-    /// <summary>호환용 이름. 순서가 뒤집히지 않도록 더는 Task.Run을 쓰지 않고 공유 잠금 안에서 동기로 저장한다.</summary>
-    public CharacterProfile? GetProfile(string realm, string job) => GetProfileByKey($"{realm}_{job}");
-
+    /// <returns>복사본(고쳐도 저장되지 않는다)</returns>
     public CharacterProfile? GetProfileByKey(string key)
     {
         EnsureFresh();
         lock (_lock)
         {
-            return _characterDb.TryGetValue(key, out var p) ? p : null;
+            return _characterDb.TryGetValue(key, out var p) ? p.Copy() : null;
         }
     }
 
@@ -601,12 +607,13 @@ public class SnapshotManager
         }
     }
 
+    /// <returns>복사본(고쳐도 저장되지 않는다)</returns>
     public List<CharacterProfile> GetAllProfiles()
     {
         EnsureFresh();
         lock (_lock)
         {
-            return _characterDb.Values.OrderByDescending(p => p.LastSeen).ToList();
+            return _characterDb.Values.OrderByDescending(p => p.LastSeen).Select(p => p.Copy()).ToList();
         }
     }
 
@@ -892,17 +899,19 @@ public class SnapshotManager
         return _store.Load<List<CustomPersona>>(_customPersonasFile) ?? new List<CustomPersona>();
     }
 
-    public void SaveCustomPersona(CustomPersona persona)
+    /// <returns>목록을 읽지 못했거나 저장하지 못했으면 false (그때 파일은 그대로다)</returns>
+    public bool SaveCustomPersona(CustomPersona persona)
     {
-        if (persona == null || string.IsNullOrWhiteSpace(persona.Name)) return;
+        if (persona == null || string.IsNullOrWhiteSpace(persona.Name)) return false;
 
         lock (_lock)
         {
-            var list = LoadCustomPersonas();
+            if (_store.TryLoad<List<CustomPersona>>(_customPersonasFile, out var list) == LoadStatus.Failed) return false;
+            list ??= new();
             var idx = list.FindIndex(p => p.Id == persona.Id);
             if (idx >= 0) list[idx] = persona;
             else list.Add(persona);
-            _store.Save(_customPersonasFile, list);
+            return _store.Save(_customPersonasFile, list);
         }
     }
 

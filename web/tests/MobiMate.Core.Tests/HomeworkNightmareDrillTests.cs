@@ -107,56 +107,6 @@ public class HomeworkNightmareDrillTests : IDisposable
         Assert.Null(_catalog.Find("weekly_nightmare_rank_1"));
     }
 
-    // ── 시즌 초기화 버튼 (2026-11-06 승운, 메모리얼 사가는 2026-11-30에 뺐다) ──
-
-    private const string Alt = "에린_댄서";
-
-    [Fact]
-    public void ResetDrill_ClearsTheZoneAndTheRank_OfEveryCharacter_ButNothingElse()
-    {
-        var svc = NewService();
-        foreach (var who in new[] { Main, Alt })
-        {
-            svc.Set(who, Drill, count: 12);
-            svc.Set(who, Rank, count: 345);
-            svc.Set(who, "weekly_guild_regular", completed: true);
-        }
-
-        var (cleared, change) = svc.ResetDrillAllCharacters(Main);
-        Assert.Equal(2, cleared);
-        Assert.NotNull(change);
-        Assert.Equal(HomeworkChangeReason.Reset, change!.Reason);
-
-        var fresh = NewService();   // 다시 읽어도
-        foreach (var who in new[] { Main, Alt })
-        {
-            var all = fresh.GetAutoStatuses(new[] { who })[who];
-            Assert.Equal("unknown", all.Single(x => x.Id == Drill).State);
-            Assert.Null(all.Single(x => x.Id == Rank).Value);
-            Assert.Equal("done", all.Single(x => x.Id == "weekly_guild_regular").State);   // 다른 숙제도 그대로
-        }
-    }
-
-    [Fact]
-    public void ResetDrill_WithNothingToClear_ChangesNothing()
-    {
-        var svc = NewService();
-        svc.Set(Main, "weekly_guild_regular", completed: true);
-        var (cleared, change) = svc.ResetDrillAllCharacters(Main);
-        Assert.Equal(0, cleared);
-        Assert.Null(change);
-        Assert.Equal("done", Auto(svc, "weekly_guild_regular").State);
-    }
-
-    [Fact]
-    public void ResetDrill_CountsOnlyCharactersThatHadDrillRecords()
-    {
-        var svc = NewService();
-        svc.Set(Main, Drill, count: 3);
-        svc.Set(Alt, "weekly_guild_regular", completed: true);   // 드릴 기록 없음
-        Assert.Equal(1, svc.ResetDrillAllCharacters(Main).Characters);
-    }
-
     [Fact]
     public void WeeklyResetAndFullReset_DoNotClearTheSeasonItemsEither()
     {

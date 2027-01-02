@@ -36,7 +36,7 @@ public class RealCharacterTests : IDisposable
         var d = m.UpdateSnapshot(Info("", "", 0, 0), new List<CurrencyItem> { new("골드", 123) }, null);
         Assert.Equal(0, d.CombatScoreDiff);
         Assert.Empty(m.GetAllProfiles());
-        Assert.Null(m.GetProfile("에린", "밀레시안"));
+        Assert.Null(m.GetProfileByKey("에린_밀레시안"));
         m.UpdateSnapshot(null, null, null);
         Assert.Empty(m.GetAllProfiles());
     }

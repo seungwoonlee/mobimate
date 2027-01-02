@@ -38,7 +38,7 @@ public sealed class VoiceHistory
     {
         _now = now ?? (() => DateTime.UtcNow);
         _path = Path.Combine(storageDir, "stt", "history.json");
-        if (_store.TryLoad<HistoryData>(_path, out var loaded) == LoadStatus.Loaded && loaded != null) _data = loaded;
+        _data = _store.Load<HistoryData>(_path) ?? new();
         lock (_lock) Prune();
     }
 

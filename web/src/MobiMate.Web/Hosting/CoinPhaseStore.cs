@@ -36,7 +36,7 @@ public sealed class CoinPhaseStore
         _isMember = isMember ?? (_ => false);
         _path = Path.Combine(storageDir, FileName);
         _changesLog = Path.Combine(storageDir, "currency_changes.jsonl");
-        var loaded = _store.TryLoad<Dictionary<string, CoinPhaseEntry>>(_path, out var data) == LoadStatus.Loaded ? data : null;
+        var loaded = _store.Load<Dictionary<string, CoinPhaseEntry>>(_path);
         if (loaded != null)
             foreach (var (k, e) in loaded)
             {

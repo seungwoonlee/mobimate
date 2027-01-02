@@ -1,4 +1,4 @@
-import { batteryLevel, batteryTip, cardTone, lastSeenText, membershipLeft, sharedStamp, splitHwRows, waitText, fillText } from './characters';
+import { batteryLevel, batteryTip, cardTone, lastSeenText, membershipLeft, sharedStamp, splitHwRows, fillText } from './characters';
 import type { CoinView, HomeworkAuto } from '../api/types';
 
 const coin = (level: CoinView['level']): CoinView => ({ held: 1, expected: 1, cap: 100, percent: 0.5, level, minutesToFull: 60 });
@@ -48,14 +48,6 @@ describe('시간 표시', () => {
     expect(lastSeenText('2026-10-01T11:20:00Z', now)).toBe('40분 전');
     expect(lastSeenText('2026-10-01T04:00:00Z', now)).toBe('8시간 전');
     expect(lastSeenText('2026-09-28T12:00:00Z', now)).toBe('3일 전');
-  });
-
-  it('가득 찰 때까지 남은 시간', () => {
-    expect(waitText(45)).toBe('45분');
-    expect(waitText(60)).toBe('1시간');
-    expect(waitText(200)).toBe('3시간 20분');
-    expect(waitText(60 * 50)).toBe('2일 2시간');
-    expect(waitText(-5)).toBe('0분');
   });
 
   it('멤버십 남은 시간은 자동으로 줄고, 3일 이내면 경고', () => {

@@ -31,7 +31,7 @@ public sealed class AccountWalletStore
     {
         _now = now ?? (() => DateTime.UtcNow);
         _path = Path.Combine(storageDir, FileName);
-        if (_store.TryLoad<WalletData>(_path, out var loaded) == LoadStatus.Loaded && loaded != null) _data = loaded;
+        _data = _store.Load<WalletData>(_path) ?? new();
     }
 
     /// <summary>방금 읽은 재화를 그 계정의 최신 값으로 기록한다. 계정 공통 재화가 하나도 없으면 아무것도 하지 않는다.</summary>
