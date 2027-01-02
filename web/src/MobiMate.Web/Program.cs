@@ -57,7 +57,6 @@ builder.Services.AddSingleton(sp => new AutoHistoryStore(Dir(sp)));
 builder.Services.AddSingleton(sp => new RudeStore(Dir(sp)));
 builder.Services.AddSingleton(sp => new IdentityFingerprintStore(Dir(sp)));
 builder.Services.AddSingleton(sp => new StockStore(Dir(sp)));
-builder.Services.AddSingleton(sp => new MarketPriceService(Dir(sp), sp.GetRequiredService<IGameCli>(), sp.GetRequiredService<IGameProcess>(), sp.GetRequiredService<ILogger<MarketPriceService>>()));
 builder.Services.AddSingleton(sp => new CoinPhaseStore(Dir(sp), isMember: key =>
 {
     var data = sp.GetRequiredService<AccountStore>().Snapshot();

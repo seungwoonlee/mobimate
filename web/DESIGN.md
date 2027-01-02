@@ -348,7 +348,7 @@ public sealed class GatherJobService
 | 파일 | 맡는 주소 |
 |---|---|
 | `AuthEndpoints` | `/api/ping`, `/api/session`(이 PC인지 LAN인지), `/api/meta`, `/api/lan`, `/api/lan/share`, `/api/lan/firewall/open` |
-| `GameEndpoints` | 조회: `header`·`overview`·`characters`·`character`·`homework`·`custom-homework`·`cutoffs`·`inventory`·`stock`·`currencies`·`life`·`missions`·`nearby`·`status`·`class-image`. 명령: `actions/gather`·`actions/collect`·`actions/stop`. 기록: 숙제 체크, 계정 묶기, 멤버십, 비매너 찜(`rude`), 오토 표시(`auto-history`), 재료 시세(`stock/prices`) |
+| `GameEndpoints` | 조회: `header`·`overview`·`characters`·`character`·`homework`·`custom-homework`·`cutoffs`·`inventory`·`stock`·`currencies`·`life`·`missions`·`nearby`·`status`·`class-image`. 명령: `actions/gather`·`actions/collect`·`actions/stop`. 기록: 숙제 체크, 계정 묶기, 멤버십, 비매너 찜(`rude`), 오토 표시(`auto-history`) |
 | `CommsEndpoints` | `chat/game`, `chatter/line`, `personas`, `ai/*`, `settings`, `events`(SSE), `client-errors` |
 | `SttEndpoints` | `/api/stt/*`: 시작·정지, 상태, 설정, 모델 설치, 학습 낱말, 인식 기록 |
 | `RankingEndpoints` | `/api/rankings/*`: 넥슨 랭킹 페이지의 북마크릿이 보낸 순위를 받는다 |
